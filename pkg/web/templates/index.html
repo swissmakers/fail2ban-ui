@@ -1216,7 +1216,8 @@
               <select id="advancedIntegrationSelect" class="settings-w-medium w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="" data-i18n="settings.advanced.integration_none">Select integration</option>
                 <option value="mikrotik">MikroTik</option>
-                <option value="pfsense">pfSense</option>
+                <option value="pfsense">pfSense (REST API pkg)</option>
+                <option value="pfsense-nexus">pfSense (Netgate Nexus)</option>
                 <option value="opnsense">OPNsense</option>
                 <option value="unifi">UniFi Network</option>
               </select>
@@ -1290,6 +1291,8 @@
               <a href="https://github.com/jaredhendrickson13/pfsense-api/releases" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 underline" data-i18n="settings.advanced.pfsense.install_link">Install the REST API package</a>
               <span class="mx-1">-</span>
               <a href="https://pfrest.org/AUTHENTICATION_AND_AUTHORIZATION/" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 underline" data-i18n="settings.advanced.pfsense.api_key_setup">Set up an API key</a>
+              <span class="mx-1">-</span>
+              <span class="text-amber-600" data-i18n="settings.advanced.pfsense.eol_note">The REST API package is in maintenance mode; for pfSense Plus 25.07+ prefer the Netgate Nexus integration.</span>
             </p>
             <div class="settings-row">
               <div class="settings-row-label">
@@ -1322,6 +1325,55 @@
               </div>
               <div class="settings-row-control">
                 <input type="checkbox" id="pfSenseSkipTLS" class="settings-switch">
+              </div>
+            </div>
+          </fieldset>
+          <fieldset id="advancedPfSenseNexusFields" class="hidden" disabled>
+            <p class="settings-note text-xs text-gray-500">
+              <span data-i18n="settings.advanced.pfsense_nexus.note">Uses the official Netgate Nexus API built into pfSense Plus 25.07+.</span>
+              <a href="https://docs.netgate.com/pfsense/en/latest/nexus/" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 underline" data-i18n="settings.advanced.pfsense_nexus.api_docs">Netgate Nexus documentation</a>
+            </p>
+            <div class="settings-row">
+              <div class="settings-row-label">
+                <label class="block text-sm font-medium text-gray-700" for="pfSenseNexusBaseURL" data-i18n="settings.advanced.pfsense_nexus.base_url">Base URL</label>
+                <p class="text-xs text-gray-500 mt-1" data-i18n="settings.advanced.pfsense_nexus.base_url_hint">Nexus GUI and API listen on port 8443 (HTTPS) or 8080 (HTTP), as shown under System > Advanced > Netgate Nexus.</p>
+              </div>
+              <div class="settings-row-control">
+                <input id="pfSenseNexusBaseURL" type="url" class="settings-w-wide w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="https://firewall.local:8443">
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label">
+                <label class="block text-sm font-medium text-gray-700" for="pfSenseNexusUsername" data-i18n="settings.advanced.pfsense_nexus.username">Username</label>
+              </div>
+              <div class="settings-row-control">
+                <input id="pfSenseNexusUsername" type="text" class="settings-w-medium w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500" autocomplete="off">
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label">
+                <label class="block text-sm font-medium text-gray-700" for="pfSenseNexusPassword" data-i18n="settings.advanced.pfsense_nexus.password">Password</label>
+                <p class="text-xs text-gray-500 mt-1" data-i18n="settings.advanced.pfsense_nexus.password_hint">Nexus has no static API tokens: the user logs in per operation. The user must belong to a group with API modify capability (User Manager on the Nexus node).</p>
+              </div>
+              <div class="settings-row-control">
+                <input id="pfSenseNexusPassword" type="password" class="settings-w-medium w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="settings.advanced.pfsense_nexus.password_placeholder" placeholder="Password of the pfSense Nexus user">
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label">
+                <label class="block text-sm font-medium text-gray-700" for="pfSenseNexusAlias" data-i18n="settings.advanced.pfsense_nexus.alias">Alias name</label>
+                <p class="text-xs text-gray-500 mt-1" data-i18n="settings.advanced.pfsense_nexus.alias_hint">Nexus alias names only allow alpha-numeric characters and underscores (e.g. banned).</p>
+              </div>
+              <div class="settings-row-control">
+                <input id="pfSenseNexusAlias" type="text" class="settings-w-medium w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500">
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label">
+                <label for="pfSenseNexusSkipTLS" class="block text-sm font-medium text-gray-700" data-i18n="settings.skip_tls_verify">Skip TLS certificate verification</label>
+              </div>
+              <div class="settings-row-control">
+                <input type="checkbox" id="pfSenseNexusSkipTLS" class="settings-switch">
               </div>
             </div>
           </fieldset>
