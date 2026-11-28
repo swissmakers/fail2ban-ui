@@ -310,6 +310,15 @@ function formatDateTime(value) {
   return year + '.' + month + '.' + day + ', ' + hours + ':' + minutes + ':' + seconds;
 }
 
+// Without the seconds, and without the date when the time is from today.
+function formatDateTimeShort(value, now) {
+  var full = formatDateTime(value);
+  if (!full || full === value) return full;
+  var minutes = full.slice(0, -3);
+  var today = formatDateTime(now || new Date()).slice(0, 10);
+  return minutes.slice(0, 10) === today ? minutes.slice(12) : minutes;
+}
+
 function renderStatCard(card) {
   var isCard = card.variant === 'card';
   var wrapperClass = isCard ? 'bg-white rounded-lg shadow p-4' : 'border border-gray-200 rounded-lg p-4 bg-gray-50';
