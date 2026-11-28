@@ -584,7 +584,6 @@
   "servers.form.new_server": "Nouveau serveur",
   "servers.form.success": "Serveur enregistré avec succès.",
   "servers.badge.default": "Par défaut",
-  "servers.badge.enabled": "Activé",
   "servers.badge.disabled": "Désactivé",
   "servers.badge.restart_needed": "Redémarrage requis",
   "servers.actions.edit": "Modifier",

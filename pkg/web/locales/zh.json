@@ -587,7 +587,6 @@
   "servers.form.new_server": "新服务器",
   "servers.form.success": "服务器保存成功。",
   "servers.badge.default": "默认",
-  "servers.badge.enabled": "已启用",
   "servers.badge.disabled": "已禁用",
   "servers.badge.restart_needed": "需要重启",
   "servers.actions.edit": "编辑",

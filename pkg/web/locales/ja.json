@@ -587,7 +587,6 @@
   "servers.form.new_server": "新規サーバー",
   "servers.form.success": "サーバーが正常に保存されました。",
   "servers.badge.default": "デフォルト",
-  "servers.badge.enabled": "有効",
   "servers.badge.disabled": "無効",
   "servers.badge.restart_needed": "再起動が必要",
   "servers.actions.edit": "編集",

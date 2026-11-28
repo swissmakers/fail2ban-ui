@@ -584,7 +584,6 @@
   "servers.form.new_server": "Nou servidor",
   "servers.form.success": "Servidor desat correctament.",
   "servers.badge.default": "Per defecte",
-  "servers.badge.enabled": "Habilitat",
   "servers.badge.disabled": "Deshabilitat",
   "servers.badge.restart_needed": "Requereix reinici",
   "servers.actions.edit": "Edita",

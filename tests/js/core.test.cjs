@@ -60,3 +60,20 @@ test('banToastBurst stays a summary while events keep coming and resets after a 
   assert.equal(fresh.summary, false);
   assert.equal(fresh.count, 1);
 });
+
+const { formatDateTime, formatDateTimeShort } = context;
+
+test('formatDateTimeShort drops the seconds, and the date for a time of today', () => {
+  const now = new Date(2026, 10, 28, 14, 0, 0);
+  assert.equal(formatDateTimeShort(new Date(2026, 10, 28, 9, 5, 7), now), '09:05');
+  assert.equal(formatDateTimeShort(new Date(2026, 10, 28, 0, 0, 0), now), '00:00');
+  assert.equal(formatDateTimeShort(new Date(2026, 10, 27, 23, 59, 59), now), '2026.11.27, 23:59');
+  assert.equal(formatDateTimeShort(new Date(2025, 10, 28, 9, 5, 7), now), '2025.11.28, 09:05');
+  assert.equal(formatDateTimeShort(new Date(2026, 10, 28, 9, 5, 7).toISOString(), now), '09:05');
+});
+
+test('formatDateTimeShort treats empty, never and unreadable values like formatDateTime', () => {
+  for (const value of ['', null, undefined, '0001-01-01T00:00:00Z', 'not a date']) {
+    assert.equal(formatDateTimeShort(value), formatDateTime(value));
+  }
+});

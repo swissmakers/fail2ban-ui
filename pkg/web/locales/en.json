@@ -587,7 +587,6 @@
   "servers.form.new_server": "New server",
   "servers.form.success": "Server saved successfully.",
   "servers.badge.default": "Default",
-  "servers.badge.enabled": "Enabled",
   "servers.badge.disabled": "Disabled",
   "servers.badge.restart_needed": "Restart required",
   "servers.actions.edit": "Edit",
