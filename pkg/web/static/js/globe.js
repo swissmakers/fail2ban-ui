@@ -111,7 +111,11 @@ function renderInsightsGlobe() {
 
   var countries = (latestBanInsights && latestBanInsights.countries) || [];
   if (!countries.length) {
-    container.innerHTML = '<p class="text-sm text-gray-400 text-center py-16">' + escapeHtml(t('logs.modal.threat_map_empty', 'No geo data available.')) + '</p>';
+    showInsightsGlobeMessage(t('logs.modal.threat_map_empty', 'No geo data available.'));
+    return;
+  }
+  if (!insightsGlobeSupported()) {
+    showInsightsGlobeMessage(t('logs.modal.threat_map_no_webgl', 'The 3D map needs WebGL, which this browser does not provide.'));
     return;
   }
 
@@ -148,23 +152,31 @@ function renderInsightsGlobe() {
   var width = container.clientWidth || 600;
   var height = container.clientHeight || 420;
 
-  var globe = Globe()
-    .width(width)
-    .height(height)
-    .backgroundColor('rgba(0,0,0,0)')
-    .showAtmosphere(true)
-    .atmosphereColor('#3b82f6')
-    .atmosphereAltitude(0.15)
-    .globeImageUrl(assetUrl('/static/images/earth-dark.jpg'))
-    .pointsData(points)
-    .pointLat('lat')
-    .pointLng('lng')
-    .pointAltitude('alt')
-    .pointRadius('radius')
-    .pointColor('color')
-    .pointLabel('label')
-    .pointsMerge(false)
-    (container);
+  var globe;
+  try {
+    globe = Globe()
+      .width(width)
+      .height(height)
+      .backgroundColor('rgba(0,0,0,0)')
+      .showAtmosphere(true)
+      .atmosphereColor('#3b82f6')
+      .atmosphereAltitude(0.15)
+      .globeImageUrl(assetUrl('/static/images/earth-dark.jpg'))
+      .pointsData(points)
+      .pointLat('lat')
+      .pointLng('lng')
+      .pointAltitude('alt')
+      .pointRadius('radius')
+      .pointColor('color')
+      .pointLabel('label')
+      .pointsMerge(false)
+      (container);
+  } catch (err) {
+    console.error('Error starting the threat globe:', err);
+    destroyInsightsGlobe();
+    showInsightsGlobeMessage(t('logs.modal.threat_map_no_webgl', 'The 3D map needs WebGL, which this browser does not provide.'));
+    return;
+  }
 
   globe.pointOfView({ lat: 30, lng: 10, altitude: 2.2 });
 
@@ -188,6 +200,31 @@ function renderInsightsGlobe() {
     }
   });
   _globeResizeObserver.observe(container);
+
+  var canvas = container.querySelector('canvas');
+  if (canvas) {
+    canvas.addEventListener('webglcontextlost', function() {
+      destroyInsightsGlobe();
+      showInsightsGlobeMessage(t('logs.modal.threat_map_no_webgl', 'The 3D map needs WebGL, which this browser does not provide.'));
+    });
+  }
+}
+
+// One plain line in place of the globe.
+function showInsightsGlobeMessage(text) {
+  var container = document.getElementById('insightsGlobe');
+  if (container) {
+    container.innerHTML = '<p class="text-sm text-gray-400 text-center py-16">' + escapeHtml(text) + '</p>';
+  }
+}
+
+function insightsGlobeSupported() {
+  try {
+    var canvas = document.createElement('canvas');
+    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+  } catch (err) {
+    return false;
+  }
 }
 
 // =========================================================================

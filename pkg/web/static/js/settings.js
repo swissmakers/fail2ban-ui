@@ -20,14 +20,12 @@ function loadSettings() {
       
       const uiPortInput = document.getElementById('uiPort');
       const portEnvHint = document.getElementById('portEnvHint');
-      const portEnvValue = document.getElementById('portEnvValue');
       const portRestartHint = document.getElementById('portRestartHint');
       
       if (data.portEnvSet) {
         uiPortInput.value = data.port || data.portFromEnv || 8080;
         uiPortInput.readOnly = true;
         uiPortInput.classList.add('bg-gray-100', 'cursor-not-allowed');
-        portEnvValue.textContent = data.portFromEnv || data.port || 8080;
         portEnvHint.style.display = 'block';
         portRestartHint.style.display = 'none';
       } else {
@@ -49,14 +47,12 @@ function loadSettings() {
       const callbackURLInput = document.getElementById('callbackURL');
       callbackURLInput.value = data.callbackUrl || '';
       const callbackUrlEnvHint = document.getElementById('callbackUrlEnvHint');
-      const callbackUrlEnvValue = document.getElementById('callbackUrlEnvValue');
       const callbackUrlDefaultHint = document.getElementById('callbackUrlDefaultHint');
 
       if (data.callbackUrlEnvSet) {
         callbackURLInput.value = data.callbackUrlFromEnv || data.callbackUrl || '';
         callbackURLInput.readOnly = true;
         callbackURLInput.classList.add('bg-gray-100', 'cursor-not-allowed');
-        callbackUrlEnvValue.textContent = data.callbackUrlFromEnv || data.callbackUrl || '';
         callbackUrlEnvHint.style.display = 'block';
         callbackUrlDefaultHint.style.display = 'none';
       } else {
@@ -74,7 +70,7 @@ function loadSettings() {
           callbackSecretInput.type = 'password';
         }
         if (toggleLink) {
-          setI18nText(toggleLink, 'settings.callback_secret.show', 'show secret');
+          setI18nText(toggleLink, 'settings.callback_secret.show', 'Show secret');
         }
       }
       
@@ -101,9 +97,6 @@ function loadSettings() {
       applyWebhookSettings(data.webhook || {});
       applyElasticsearchSettings(data.elasticsearch || {});
       applyThreatIntelSettings(data.threatIntel || {});
-      updateAlertProviderFields();
-      updateThreatIntelProviderFields();
-      updateAlertFieldsState();
 
       const select = document.getElementById('alertCountries');
       for (let i = 0; i < select.options.length; i++) {
@@ -136,9 +129,7 @@ function loadSettings() {
       document.getElementById('defaultJailEnable').checked = data.defaultJailEnable || false;
       loadedDefaultJailEnable = !!data.defaultJailEnable;
       
-      const geoipProvider = data.geoipProvider || 'builtin';
-      document.getElementById('geoipProvider').value = geoipProvider;
-      onGeoIPProviderChange(geoipProvider);
+      document.getElementById('geoipProvider').value = data.geoipProvider || 'builtin';
       document.getElementById('geoipDatabasePath').value = data.geoipDatabasePath || '/usr/share/GeoIP/GeoLite2-Country.mmdb';
       document.getElementById('maxLogLines').value = data.maxLogLines || 50;
       document.getElementById('eventRetentionDays').value = (typeof data.eventRetentionDays === 'number') ? data.eventRetentionDays : 180;
@@ -158,7 +149,7 @@ function loadSettings() {
       loadedJailActionSettings = jailActionSettings(data);
 
       applyAdvancedActionsSettings(data.advancedActions || {});
-      updateAdvancedActionsState();
+      updateSettingsVisibility();
       loadPermanentBlockLog();
       setSettingsDirty(false);
       updateSettingsNav();
@@ -224,24 +215,34 @@ function saveSettings(event) {
   }
 
   const defaultJailEnable = document.getElementById('defaultJailEnable').checked;
-  if (defaultJailEnableTurnedOn(loadedDefaultJailEnable, defaultJailEnable) &&
-      !confirm(t('settings.confirm.default_jail_enable', 'Enable Jails by Default starts every jail that is not explicitly disabled, on all servers. This includes all jails that Fail2ban ships in jail.conf, also for services that are not installed. Fail2ban can fail to start when their log files are missing, and many jails can overload small hosts. Continue?'))) {
-    return;
-  }
-
   const jailActions = readJailActionSettings();
-  if (jailActionSettingsChanged(loadedJailActionSettings, jailActions) &&
-      !confirm(t('settings.confirm.ban_action_change', 'Changing the ban action or chain restarts every jail on all servers. Fail2ban removes each active ban with the old action and adds it again with the new one. With many active bans this can take minutes or hours (firewallcmd-rich-rules is slow), and Fail2ban does not respond to the UI until it finishes. Continue?'))) {
-    return;
-  }
-  
+  const askDefaultJailEnable = defaultJailEnableTurnedOn(loadedDefaultJailEnable, defaultJailEnable);
+  const askBanActionChange = jailActionSettingsChanged(loadedJailActionSettings, jailActions);
+  return (askDefaultJailEnable ? confirmAction({
+    title: t('settings.confirm.default_jail_enable_title', 'Enable jails by default'),
+    message: t('settings.confirm.default_jail_enable', 'Enable jails by default starts every jail that is not explicitly disabled, on all servers. This includes all jails that Fail2ban ships in jail.conf, also for services that are not installed. Fail2ban can fail to start when their log files are missing, and many jails can overload small hosts. Continue?'),
+    confirmLabel: t('settings.confirm.default_jail_enable_title', 'Enable jails by default')
+  }) : Promise.resolve(true))
+    .then(confirmed => confirmed && (!askBanActionChange || confirmAction({
+      title: t('settings.confirm.ban_action_change_title', 'Change ban action'),
+      message: t('settings.confirm.ban_action_change', 'Changing the ban action or chain restarts every jail on all servers. Fail2ban removes each active ban with the old action and adds it again with the new one. With many active bans this can take minutes or hours (firewallcmd-rich-rules is slow), and Fail2ban does not respond to the UI until it finishes. Continue?'),
+      confirmLabel: t('settings.confirm.ban_action_change_title', 'Change ban action')
+    })))
+    .then(confirmed => confirmed ? postSettings(defaultJailEnable, jailActions) : undefined);
+}
+
+function postSettings(defaultJailEnable, jailActions) {
   showLoading(true);
   
-  const smtpPort = parseInt(document.getElementById('smtpPort').value, 10);
+  const smtpPortField = document.getElementById('smtpPort');
+  let smtpPort = parseInt(smtpPortField.value, 10);
   if (isNaN(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
-    showToast(t('settings.toast.smtp_port_invalid', 'SMTP port must be between 1 and 65535'), 'error');
-    showLoading(false);
-    return;
+    if (!smtpPortField.matches(':disabled')) {
+      showToast(t('settings.toast.smtp_port_invalid', 'SMTP port must be between 1 and 65535'), 'error');
+      showLoading(false);
+      return;
+    }
+    smtpPort = 587;
   }
 
   const authMethod = document.getElementById('smtpAuthMethod').value || 'auto';
@@ -388,61 +389,64 @@ function initSettingsNav() {
 }
 
 // =========================================================================
-//  Alert Provider
+//  Dependent Settings
 // =========================================================================
 
-function updateAlertProviderFields() {
-  const selected = document.getElementById('alertProvider').value;
-  const emailDiv = document.getElementById('alertEmailFields');
-  const webhookDiv = document.getElementById('alertWebhookFields');
-  const esDiv = document.getElementById('alertElasticsearchFields');
-  if (emailDiv) emailDiv.classList.toggle('hidden', selected !== 'email');
-  if (webhookDiv) webhookDiv.classList.toggle('hidden', selected !== 'webhook');
-  if (esDiv) esDiv.classList.toggle('hidden', selected !== 'elasticsearch');
-  // Hidden SMTP fields must not block the form submit.
+// Maps each dependent settings block to whether it applies to the current values.
+function settingsBlockVisibility(values) {
+  return {
+    bantimeIncrementOptions: values.bantimeIncrement,
+    alertDeliveryFields: values.alertsForBans || values.alertsForUnbans,
+    alertEmailFields: values.alertProvider === 'email',
+    alertWebhookFields: values.alertProvider === 'webhook',
+    alertElasticsearchFields: values.alertProvider === 'elasticsearch',
+    smtpCredentialFields: values.smtpAuthMethod !== 'none',
+    // An API key replaces username and password on the server.
+    elasticsearchCredentialFields: values.elasticsearchApiKey.trim() === '',
+    geoipDatabasePathContainer: values.geoipProvider === 'maxmind',
+    threatIntelAlienVaultFields: values.threatIntelProvider === 'alienvault',
+    threatIntelAbuseIPDBFields: values.threatIntelProvider === 'abuseipdb',
+    // The threshold only counts while automatic blocking is on. The integration stays editable,
+    // because manual blocks use it too.
+    advancedActionsOptions: values.advancedActionsEnabled,
+    advancedMikrotikFields: values.advancedIntegration === 'mikrotik',
+    advancedPfSenseFields: values.advancedIntegration === 'pfsense',
+    advancedOPNsenseFields: values.advancedIntegration === 'opnsense',
+    advancedUniFiFields: values.advancedIntegration === 'unifi'
+  };
+}
+
+function readSettingsVisibilityValues() {
+  const value = id => document.getElementById(id).value;
+  const checked = id => document.getElementById(id).checked;
+  return {
+    bantimeIncrement: checked('bantimeIncrement'),
+    alertsForBans: checked('emailAlertsForBans'),
+    alertsForUnbans: checked('emailAlertsForUnbans'),
+    alertProvider: value('alertProvider'),
+    smtpAuthMethod: value('smtpAuthMethod'),
+    elasticsearchApiKey: value('elasticsearchApiKey'),
+    geoipProvider: value('geoipProvider'),
+    threatIntelProvider: value('threatIntelProvider'),
+    advancedActionsEnabled: checked('advancedActionsEnabled'),
+    advancedIntegration: value('advancedIntegrationSelect')
+  };
+}
+
+// A hidden block is also disabled, so its required or invalid fields do not block the submit.
+// saveSettings reads the fields directly and still saves their values.
+function updateSettingsVisibility() {
+  const visible = settingsBlockVisibility(readSettingsVisibilityValues());
+  Object.keys(visible).forEach(function(id) {
+    const block = document.getElementById(id);
+    if (!block) return;
+    block.classList.toggle('hidden', !visible[id]);
+    block.disabled = !visible[id];
+  });
   SMTP_REQUIRED_FIELDS.forEach(function(id) {
     const field = document.getElementById(id);
-    if (field) field.required = selected === 'email';
+    if (field) field.required = visible.alertEmailFields;
   });
-}
-
-function updateSmtpAuthFields() {
-  const authMethod = document.getElementById('smtpAuthMethod').value;
-  const isNone = authMethod === 'none';
-  const smtpUsername = document.getElementById('smtpUsername');
-  const smtpPassword = document.getElementById('smtpPassword');
-  if (smtpUsername) smtpUsername.disabled = isNone;
-  if (smtpPassword) smtpPassword.disabled = isNone;
-}
-
-function updateAlertFieldsState() {
-  const alertsForBans = document.getElementById('emailAlertsForBans').checked;
-  const alertsForUnbans = document.getElementById('emailAlertsForUnbans').checked;
-  const alertsEnabled = alertsForBans || alertsForUnbans;
-
-  const emailFields = [
-    document.getElementById('destEmail'),
-    document.getElementById('smtpHost'),
-    document.getElementById('smtpPort'),
-    document.getElementById('smtpUsername'),
-    document.getElementById('smtpPassword'),
-    document.getElementById('smtpFrom'),
-    document.getElementById('smtpAuthMethod'),
-    document.getElementById('smtpUseTLS'),
-    document.getElementById('smtpInsecureSkipVerify'),
-    document.getElementById('sendTestEmailBtn')
-  ];
-  emailFields.forEach(field => {
-    if (field) field.disabled = !alertsEnabled;
-  });
-
-  // Re-apply auth method field state after enabling
-  if (alertsEnabled) {
-    updateSmtpAuthFields();
-  }
-
-  const providerSelect = document.getElementById('alertProvider');
-  if (providerSelect) providerSelect.disabled = !alertsEnabled;
 }
 
 // =========================================================================
@@ -579,18 +583,6 @@ function collectThreatIntelSettings() {
   };
 }
 
-function updateThreatIntelProviderFields() {
-  var selected = document.getElementById('threatIntelProvider').value;
-  var alienDiv = document.getElementById('threatIntelAlienVaultFields');
-  var abuseDiv = document.getElementById('threatIntelAbuseIPDBFields');
-  if (alienDiv) {
-    alienDiv.classList.toggle('hidden', selected !== 'alienvault');
-  }
-  if (abuseDiv) {
-    abuseDiv.classList.toggle('hidden', selected !== 'abuseipdb');
-  }
-}
-
 function copyElasticsearchTemplate(btn) {
   const pre = document.getElementById('esIndexTemplate');
   if (!pre) return;
@@ -608,16 +600,6 @@ function copyElasticsearchTemplate(btn) {
 // =========================================================================
 //  Advanced Actions
 // =========================================================================
-
-// The threshold only counts while automatic blocking is on. The integration stays editable,
-// because manual blocks use it too.
-function updateAdvancedActionsState() {
-  const enabled = document.getElementById('advancedActionsEnabled').checked;
-  const field = document.getElementById('advancedThresholdField');
-  if (field) field.classList.toggle('opacity-50', !enabled);
-  const threshold = document.getElementById('advancedThreshold');
-  if (threshold) threshold.disabled = !enabled;
-}
 
 function applyAdvancedActionsSettings(cfg) {
   cfg = cfg || {};
@@ -677,8 +659,6 @@ function applyAdvancedActionsSettings(cfg) {
   if (unifiList) unifiList.value = unifi.trafficListName || 'Fail2Ban-Permanent-Block';
   const unifiTLS = document.getElementById('unifiSkipTLS');
   if (unifiTLS) unifiTLS.checked = !!unifi.skipTLSVerify;
-
-  updateAdvancedIntegrationFields();
 }
 
 function collectAdvancedActionsSettings() {
@@ -720,14 +700,6 @@ function collectAdvancedActionsSettings() {
   };
 }
 
-function updateAdvancedIntegrationFields() {
-  const selected = document.getElementById('advancedIntegrationSelect').value;
-  document.getElementById('advancedMikrotikFields').classList.toggle('hidden', selected !== 'mikrotik');
-  document.getElementById('advancedPfSenseFields').classList.toggle('hidden', selected !== 'pfsense');
-  document.getElementById('advancedOPNsenseFields').classList.toggle('hidden', selected !== 'opnsense');
-  document.getElementById('advancedUniFiFields').classList.toggle('hidden', selected !== 'unifi');
-}
-
 // =========================================================================
 //  Permanent Block Log
 // =========================================================================
@@ -752,7 +724,7 @@ function renderPermanentBlockLogRow(block) {
     + '  <td class="px-3 py-2 text-sm">' + escapeHtml(block.integration) + '</td>'
     + '  <td class="px-3 py-2 text-sm ' + statusClass + '">' + escapeHtml(block.status) + '</td>'
     + '  <td class="px-3 py-2 text-sm">' + (message || '&nbsp;') + '</td>'
-    + '  <td class="px-3 py-2 text-xs text-gray-500">' + escapeHtml(block.serverId || '') + '</td>'
+    + '  <td class="px-3 py-2 text-xs text-gray-500" title="' + escapeHtml(block.serverId || '') + '">' + escapeHtml(serverDisplayName(block.serverId, serversCache)) + '</td>'
     + '  <td class="px-3 py-2 text-xs text-gray-500">' + escapeHtml(formatDateTime(block.updatedAt)) + '</td>'
     + '  <td class="px-3 py-2 text-right">'
     + '    <button type="button" class="text-sm text-blue-600 hover:text-blue-800" onclick="advancedUnblockIP(\'' + escapeHtml(block.ip) + '\', event)" data-i18n="settings.advanced.unblock_btn">Remove</button>'
@@ -764,7 +736,7 @@ function renderPermanentBlockLog(blocks) {
   const container = document.getElementById('permanentBlockLog');
   if (!container) return;
   if (!blocks.length) {
-    container.innerHTML = '<p class="text-sm text-gray-500 p-4" data-i18n="settings.advanced.log_empty">No permanent blocks recorded yet.</p>';
+    container.innerHTML = '<div class="p-4">' + renderEmptyState({ compact: true, title: 'No permanent blocks yet', titleKey: 'settings.advanced.log_empty', body: 'IP addresses that Fail2ban-UI blocks on the firewall integration are listed here.', bodyKey: 'settings.advanced.log_empty_body' }) + '</div>';
     updateTranslations();
     return;
   }
@@ -817,15 +789,22 @@ function renderPermanentBlockLog(blocks) {
 
 function clearPermanentBlockLog() {
   var msg = t('settings.advanced.clear_log_confirm',
-    'This will permanently delete the entire block log. Fail2ban UI will assume that no IPs are currently blocked on the external firewall.\n\nThis action cannot be undone. Continue?');
-  if (!confirm(msg)) return;
-  fetch(appPath('/api/advanced-actions/blocks'), { method: 'DELETE' })
-    .then(readJsonResponse)
-    .then(function() {
-      showToast(t('settings.advanced.clear_log_success', 'Permanent block log cleared.'), 'success');
-      loadPermanentBlockLog();
-    })
-    .catch(function(err) { showToast(err.message, 'error'); });
+    'This will permanently delete the entire block log. Fail2ban-UI will assume that no IPs are currently blocked on the external firewall.\n\nThis action cannot be undone. Continue?');
+  return confirmAction({
+    title: t('settings.advanced.clear_log_title', 'Clear permanent block log'),
+    message: msg,
+    confirmLabel: t('settings.advanced.clear_log_button', 'Clear log'),
+    danger: true
+  }).then(function(confirmed) {
+    if (!confirmed) return;
+    return fetch(appPath('/api/advanced-actions/blocks'), { method: 'DELETE' })
+      .then(readJsonResponse)
+      .then(function() {
+        showToast(t('settings.advanced.clear_log_success', 'Permanent block log cleared.'), 'success');
+        loadPermanentBlockLog();
+      })
+      .catch(function(err) { showToast(err.message, 'error'); });
+  });
 }
 
 // =========================================================================
@@ -882,22 +861,10 @@ function advancedUnblockIP(ip, event) {
 //  Misc
 // =========================================================================
 
-const advancedIntegrationSelect = document.getElementById('advancedIntegrationSelect');
-if (advancedIntegrationSelect) {
-  advancedIntegrationSelect.addEventListener('change', updateAdvancedIntegrationFields);
-}
-
-const alertProviderSelect = document.getElementById('alertProvider');
-if (alertProviderSelect) {
-  alertProviderSelect.addEventListener('change', updateAlertProviderFields);
-}
-const threatIntelProviderSelect = document.getElementById('threatIntelProvider');
-if (threatIntelProviderSelect) {
-  threatIntelProviderSelect.addEventListener('change', updateThreatIntelProviderFields);
-}
-const smtpAuthMethodSelect = document.getElementById('smtpAuthMethod');
-if (smtpAuthMethodSelect) {
-  smtpAuthMethodSelect.addEventListener('change', updateSmtpAuthFields);
+const settingsFormElement = document.getElementById('settingsForm');
+if (settingsFormElement) {
+  settingsFormElement.addEventListener('change', updateSettingsVisibility);
+  settingsFormElement.addEventListener('input', updateSettingsVisibility);
 }
 
 function toggleCallbackSecretVisibility() {
@@ -909,26 +876,15 @@ function toggleCallbackSecretVisibility() {
   // The backend masks stored secrets with a sentinel; revealing it would only
   // show the placeholder string, so explain instead of "revealing".
   if (input.value === '__f2bui_secret_unchanged__') {
-    setI18nText(link, 'settings.callback_secret.hidden', 'secret is stored on the server and never displayed');
+    setI18nText(link, 'settings.callback_secret.hidden', 'Secret is stored on the server and never displayed');
     return;
   }
 
   const isPassword = input.type === 'password';
   input.type = isPassword ? 'text' : 'password';
   if (isPassword) {
-    setI18nText(link, 'settings.callback_secret.hide', 'hide secret');
+    setI18nText(link, 'settings.callback_secret.hide', 'Hide secret');
   } else {
-    setI18nText(link, 'settings.callback_secret.show', 'show secret');
-  }
-}
-
-function onGeoIPProviderChange(provider) {
-  const dbPathContainer = document.getElementById('geoipDatabasePathContainer');
-  if (dbPathContainer) {
-    if (provider === 'maxmind') {
-      dbPathContainer.style.display = 'block';
-    } else {
-      dbPathContainer.style.display = 'none';
-    }
+    setI18nText(link, 'settings.callback_secret.show', 'Show secret');
   }
 }

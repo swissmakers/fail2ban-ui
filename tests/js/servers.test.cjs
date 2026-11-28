@@ -12,8 +12,25 @@ for (const name of ['utils.js', 'servers.js']) {
   const filename = path.join(jsDir, name);
   vm.runInContext(fs.readFileSync(filename, 'utf8'), context, { filename });
 }
-const { serverHealthBadge, aggregateServerHealth, applyServerHealthUpdate } = context;
+const { serverHealthBadge, aggregateServerHealth, applyServerHealthUpdate, serverSubtitleText } = context;
 const plain = value => JSON.parse(JSON.stringify(value));
+
+const subtitleCases = [
+  ['a name equal to the hostname is shown once', { name: 'web01.example.com', type: 'local', hostname: 'web01.example.com' }, 'web01.example.com - LOCAL'],
+  ['the hostname comparison ignores case', { name: 'Web01.example.com', type: 'local', hostname: 'web01.example.com' }, 'Web01.example.com - LOCAL'],
+  ['a different hostname is kept', { name: 'Edge proxy', type: 'local', hostname: 'proxy01.example.com' }, 'Edge proxy - LOCAL - proxy01.example.com'],
+  ['no hostname', { name: 'Fail2ban', type: 'local' }, 'Fail2ban - LOCAL'],
+  ['a missing type means local and a missing name the ID', { id: 'local' }, 'local - LOCAL'],
+  ['SSH with port', { name: 'Mail', type: 'ssh', host: 'mail01.example.com', port: 3082 }, 'Mail - SSH - mail01.example.com:3082'],
+  ['an SSH host equal to the name keeps only the port', { name: 'mail01.example.com', type: 'ssh', host: 'mail01.example.com', port: 22 }, 'mail01.example.com - SSH - Port 22'],
+  ['agent', { name: 'web02.example.com', type: 'agent', agentUrl: 'https://web02.example.com:9700' }, 'web02.example.com - AGENT']
+];
+
+for (const [name, server, expected] of subtitleCases) {
+  test('serverSubtitleText: ' + name, () => {
+    assert.equal(serverSubtitleText(server), expected);
+  });
+}
 
 const badgeCases = [
   ['ok', { state: 'ok' }, { state: 'ok', dotClass: 'bg-green-500', textClass: 'text-green-600', label: 'Healthy' }],
@@ -350,7 +367,7 @@ function editorHarness(servers, mobile = false) {
     escapeHtml: value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])),
     formatDateTime: value => value || '', sortServersForDisplay: values => values,
     updateTranslations() {}, showLoading() {}, showToast() {}, appPath: value => value,
-    confirm: () => true
+    confirmAction: () => Promise.resolve(true)
   });
   for (const name of ['utils.js', 'servers.js']) {
     vm.runInContext(fs.readFileSync(path.join(jsDir, name), 'utf8'), context);
@@ -456,6 +473,7 @@ test('deleting the edited server closes its editor without closing a different s
     };
     h.context.editServer('b');
     const pending = h.context.deleteServer('b');
+    await new Promise(setImmediate);
     if (switchWhileWaiting) h.context.editServer('a');
     complete({ json: async () => ({}) });
     await pending;

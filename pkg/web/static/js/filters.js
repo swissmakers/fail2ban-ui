@@ -173,27 +173,32 @@ function deleteFilter() {
     return;
   }
 
-  if (!confirm(t('filters.confirm.delete', 'Are you sure you want to delete the filter "{name}"? This action cannot be undone.').replace('{name}', filterName))) {
-    return;
-  }
-  fetch(withServerParam('/api/filters/' + encodeURIComponent(filterName)), {
-    method: 'DELETE',
-    headers: serverHeaders()
-  })
-    .then(readJsonResponse)
-    .then(function(data) {
-      if (!data.operationId) showToast(apiMessage(data, 'filters.toast.delete_success', 'Filter deleted successfully'), 'success');
-      if (currentServerId !== actionServerId) return;
-      loadFilters();
-      document.getElementById('testResults').innerHTML = '';
-      document.getElementById('testResults').classList.add('hidden');
-      document.getElementById('logLinesTextarea').value = '';
-      resetFilterContentView();
+  return confirmAction({
+    title: t('filters.confirm.delete_title', 'Delete filter'),
+    message: t('filters.confirm.delete', 'Are you sure you want to delete the filter "{name}"? This action cannot be undone.').replace('{name}', filterName),
+    confirmLabel: t('filters.confirm.delete_title', 'Delete filter'),
+    danger: true
+  }).then(function(confirmed) {
+    if (!confirmed) return;
+    return fetch(withServerParam('/api/filters/' + encodeURIComponent(filterName)), {
+      method: 'DELETE',
+      headers: serverHeaders()
     })
-    .catch(function(err) {
-      console.error('Error deleting filter:', err);
-      if (!err.operation) showToast(t('filters.toast.delete_error', 'Error deleting filter') + ': ' + err.message, 'error');
-    });
+      .then(readJsonResponse)
+      .then(function(data) {
+        if (!data.operationId) showToast(apiMessage(data, 'filters.toast.delete_success', 'Filter deleted successfully'), 'success');
+        if (currentServerId !== actionServerId) return;
+        loadFilters();
+        document.getElementById('testResults').innerHTML = '';
+        document.getElementById('testResults').classList.add('hidden');
+        document.getElementById('logLinesTextarea').value = '';
+        resetFilterContentView();
+      })
+      .catch(function(err) {
+        console.error('Error deleting filter:', err);
+        if (!err.operation) showToast(t('filters.toast.delete_error', 'Error deleting filter') + ': ' + err.message, 'error');
+      });
+  });
 }
 
 // =========================================================================
@@ -249,7 +254,7 @@ function renderTestResults(output, filterPath) {
 
   if (filterPath) {
     html += '<div class="mb-3 p-2 bg-gray-800 rounded text-sm">';
-    html += '<span class="text-gray-400">' + escapeHtml(t('filter_debug.used_filter', 'Used Filter:')) + '</span> ';
+    html += '<span class="text-gray-400">' + escapeHtml(t('filter_debug.used_filter', 'Used filter:')) + '</span> ';
     html += '<span class="text-yellow-300 font-mono">' + escapeHtml(filterPath) + '</span>';
     html += '</div>';
   }
@@ -261,6 +266,7 @@ function renderTestResults(output, filterPath) {
   testResultsEl.innerHTML = html;
   testResultsEl.classList.remove('hidden');
   updateTranslations();
+  testResultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // =========================================================================
@@ -273,17 +279,28 @@ function showFilterSection() {
   testResultsEl.classList.add('hidden');
   document.getElementById('logLinesTextarea').value = '';
   resetFilterContentView();
+  var noServer = document.getElementById('filterNoServer');
+  document.getElementById('filterDebugCard').classList.toggle('hidden', !currentServerId);
+  noServer.classList.toggle('hidden', !!currentServerId);
   if (!currentServerId) {
-    var notice = document.getElementById('filterNotice');
-    if (notice) {
-      notice.classList.remove('hidden');
-      notice.textContent = t('filter_debug.not_available', 'Filter debug is only available when a Fail2ban server is selected.');
-    }
+    document.getElementById('filterNotice').classList.add('hidden');
+    noServer.innerHTML = renderNoServerState('Filter Debug tests filters on a server. Enable a server or add a new one first.', 'filter_debug.not_available');
+    updateTranslations();
     document.getElementById('filterSelect').innerHTML = '';
     document.getElementById('deleteFilterBtn').disabled = true;
     return;
   }
+  noServer.innerHTML = '';
   loadFilters();
+}
+
+// Reopens the visible page when a server gets enabled or the last one disabled.
+function syncFilterSectionServer() {
+  var section = document.getElementById('filterSection');
+  var noServer = document.getElementById('filterNoServer');
+  if (!section || !noServer || section.classList.contains('hidden')) return;
+  if (noServer.classList.contains('hidden') === !!currentServerId) return;
+  showFilterSection();
 }
 
 const filterSelectElement = document.getElementById('filterSelect');

@@ -247,6 +247,9 @@ function fetchTimelineEvents(options) {
   var offset = options.reset ? 0 : state.items.length;
   var token = ++insightsTimeline.eventsToken;
   state.loading = true;
+  if (options.reset && !state.items.length) {
+    renderTimelineEventList();
+  }
 
   var query = '?since=' + encodeURIComponent(range.since.toISOString())
     + '&until=' + encodeURIComponent(range.until.toISOString())
@@ -272,6 +275,7 @@ function fetchTimelineEvents(options) {
       console.error('Error fetching timeline events:', err);
       if (token === insightsTimeline.eventsToken) {
         state.loading = false;
+        renderTimelineEventList();
       }
     });
 }
@@ -328,7 +332,7 @@ function buildTimelineOption(isDark) {
 
   return {
     animation: false,
-    grid: { left: 48, right: 16, top: 32, bottom: 28 },
+    grid: { left: 48, right: 40, top: 32, bottom: 28 },
     legend: {
       top: 0,
       right: 0,
@@ -441,8 +445,14 @@ function renderTimelineEventList() {
   }
 
   if (!state.items.length) {
-    container.innerHTML = '<p class="text-sm text-gray-400 text-center py-6">'
-      + escapeHtml(t('logs.timeline.empty', 'No events in this time range.')) + '</p>';
+    container.innerHTML = '<div class="py-4">' + (state.loading ? renderLoadingState() : renderEmptyState({
+      compact: true,
+      title: 'No events in this time range', titleKey: 'logs.timeline.empty',
+      body: 'Choose a longer range to see older events.', bodyKey: 'logs.timeline.empty_body',
+      action: insightsTimeline.range.presetHours < 720 || !insightsTimeline.range.anchoredToNow
+        ? { label: 'Show last 30 days', labelKey: 'logs.timeline.empty_action', onclick: 'setTimelinePreset(720)' }
+        : null
+    })) + '</div>';
     if (moreContainer) moreContainer.innerHTML = '';
     return;
   }
@@ -450,16 +460,13 @@ function renderTimelineEventList() {
   var html = '';
   for (var i = 0; i < state.items.length; i++) {
     var event = state.items[i];
-    var isUnban = (event.eventType || 'ban') === 'unban';
-    var typeBadge = isUnban
-      ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">' + t('logs.badge.unbanned', 'Unbanned') + '</span>'
-      : '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">' + t('logs.badge.banned', 'Banned') + '</span>';
+    var typeBadge = renderEventStateLabel(event.eventType === 'unban' ? 'unbanned' : 'banned');
     var expanded = !!state.expanded[event.id];
     var country = (typeof countryLabel === 'function') ? countryLabel(event.country) : (event.country || '');
 
     html += '<div class="border border-gray-200 rounded-md bg-white">'
       + '<button type="button" class="w-full flex flex-wrap items-center gap-2 px-3 py-2 text-left text-sm hover:bg-gray-50" onclick="toggleTimelineEventDetail(' + event.id + ')">'
-      + '<svg class="h-4 w-4 text-gray-400 transition-transform' + (expanded ? ' rotate-90' : '') + '" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>'
+      + renderIcon('chevron-right', 'text-gray-400 transition-transform' + (expanded ? ' rotate-90' : ''))
       + '<span class="text-xs text-gray-500 whitespace-nowrap">' + escapeHtml(formatDateTime(event.occurredAt || event.createdAt)) + '</span>'
       + '<span class="font-mono text-gray-900">' + escapeHtml(event.ip || '') + '</span>'
       + typeBadge
@@ -496,7 +503,7 @@ function renderTimelineEventDetailContent(event) {
   html += '</div>';
 
   if (!event._detailLoaded) {
-    return html + '<p class="text-xs text-gray-400">' + escapeHtml(t('loading', 'Loading...')) + '</p>';
+    return html + '<p class="text-xs text-gray-400">' + escapeHtml(t('loading', 'Loading…')) + '</p>';
   }
   if (event.logs && event.logs.trim()) {
     var logsHtml;
@@ -668,14 +675,14 @@ function renderIncidentCompare() {
     var slotLabel = t('logs.timeline.compare_incident_' + slot.toLowerCase(), 'Incident ' + slot);
     if (incident) {
       var detail = incident.loading
-        ? t('loading', 'Loading...')
+        ? t('loading', 'Loading…')
         : t('logs.timeline.ip_count', '{count} IPs').replace('{count}', formatNumber(incident.ips.length))
           + (incident.truncated ? ' ' + t('logs.timeline.ip_count_capped', '(limit reached)') : '');
       chipsHtml += '<span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs">'
         + '<b>' + escapeHtml(slotLabel) + '</b> '
         + escapeHtml(formatDateTime(incident.since) + ' - ' + formatDateTime(incident.until))
         + ' - ' + escapeHtml(detail)
-        + '<button type="button" class="text-blue-500 hover:text-blue-800" onclick="clearIncident(\'' + slot + '\')" title="' + escapeHtml(t('logs.timeline.compare_clear', 'Clear')) + '" aria-label="' + escapeHtml(t('logs.timeline.compare_clear', 'Clear')) + '">&times;</button>'
+        + '<button type="button" class="inline-flex text-blue-500 hover:text-blue-800" onclick="clearIncident(\'' + slot + '\')" title="' + escapeHtml(t('logs.timeline.compare_clear', 'Clear')) + '" aria-label="' + escapeHtml(t('logs.timeline.compare_clear', 'Clear')) + '">' + renderIcon('x') + '</button>'
         + '</span>';
     } else {
       chipsHtml += '<span class="inline-flex items-center px-3 py-1 rounded-full bg-gray-100 text-gray-400 text-xs">'
@@ -688,7 +695,7 @@ function renderIncidentCompare() {
   var overlap = computeIncidentOverlap();
   if (overlap === null) {
     overlapEl.innerHTML = (a && b)
-      ? '<p class="text-xs text-gray-400">' + escapeHtml(t('loading', 'Loading...')) + '</p>'
+      ? '<p class="text-xs text-gray-400">' + escapeHtml(t('loading', 'Loading…')) + '</p>'
       : '<p class="text-xs text-gray-400">' + escapeHtml(t('logs.timeline.compare_pin_hint', 'Pin two incidents to compare their IPs.')) + '</p>';
   } else if (!overlap.length) {
     overlapEl.innerHTML = '<p class="text-xs text-gray-500">' + escapeHtml(t('logs.timeline.compare_overlap_empty', 'No overlapping IPs between the two incidents.')) + '</p>';
@@ -877,7 +884,7 @@ function confirmBulkBlock() {
   var btn = document.getElementById('bulkBlockConfirmBtn');
   if (btn) {
     btn.disabled = true;
-    btn.textContent = t('loading', 'Loading...');
+    btn.textContent = t('loading', 'Loading…');
   }
 
   fetch(appPath('/api/advanced-actions/blocks'), {

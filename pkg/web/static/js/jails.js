@@ -14,6 +14,10 @@ function createJail() {
     showToast(t('jails.toast.name_required', 'Jail name is required'), 'error');
     return;
   }
+  if (hasLogpathPlaceholder(content)) {
+    showToast(t('jails.toast.logpath_required', 'Replace the logpath placeholder with the log file of the service.'), 'error');
+    return;
+  }
   fetch(withServerParam('/api/jails'), {
     method: 'POST',
     headers: serverHeaders({ 'Content-Type': 'application/json' }),
@@ -60,7 +64,7 @@ function saveJailConfig() {
     .then(function(data) {
       data = data || {};
       if (data.warning) {
-        var warnMsg = t('filter_debug.save_reload_warning', 'Config saved, but fail2ban reload failed') + ': ' + data.warning;
+        var warnMsg = t('filter_debug.save_reload_warning', 'Config saved, but Fail2ban reload failed') + ': ' + data.warning;
         if (data.jailAutoDisabled && data.jailName) {
           warnMsg = t('filter_debug.jail_auto_disabled', "Jail '%s' was automatically disabled.").replace('%s', data.jailName) + ' ' + warnMsg;
           var toggleId = 'toggle-' + data.jailName.replace(/[^a-zA-Z0-9]/g, '_');
@@ -97,15 +101,24 @@ function updateJailConfigFromFilter() {
   }
 
   const jailName = (jailNameInput && jailNameInput.value.trim()) || selectedFilter;
-  const config = `[${jailName}]
-enabled = false
-filter = ${selectedFilter}
-logpath = /var/log/auth.log
-maxretry = 5
-bantime = 3600
-findtime = 600`;
+  contentTextarea.value = newJailTemplate(jailName, selectedFilter, t('jails.create.logpath_placeholder', 'log file of the service'));
+}
 
-  contentTextarea.value = config;
+// The filter does not tell which log file the service writes, so the template
+// leaves logpath as a marked placeholder that createJail refuses to save.
+function newJailTemplate(jailName, filterName, logpathHint) {
+  return '[' + jailName + ']\n'
+    + 'enabled = false\n'
+    + 'filter = ' + filterName + '\n'
+    + 'logpath = <' + logpathHint + '>\n'
+    + 'maxretry = 5\n'
+    + 'bantime = 3600\n'
+    + 'findtime = 600';
+}
+
+// A logpath value in angle brackets is the unfilled template placeholder.
+function hasLogpathPlaceholder(content) {
+  return /^\s*logpath\s*=\s*<[^>\n]*>\s*$/im.test(content || '');
 }
 
 // =========================================================================
@@ -203,25 +216,30 @@ function saveManageJailsSingle(checkbox) {
 
 function deleteJail(jailName) {
   var actionServerId = currentServerId;
-  if (!confirm(t('jails.confirm.delete', 'Are you sure you want to delete the jail "{name}"? This action cannot be undone.').replace('{name}', jailName))) {
-    return;
-  }
-  fetch(withServerParam('/api/jails/' + encodeURIComponent(jailName)), {
-    method: 'DELETE',
-    headers: serverHeaders()
-  })
-    .then(readJsonResponse)
-    .then(function(data) {
-      if (!data.operationId) showToast(apiMessage(data, 'jails.toast.delete_success', 'Jail deleted successfully'), 'success');
-      if (currentServerId === actionServerId) {
-        openManageJailsModal({ silent: true });
-        refreshData({ silent: true, summaryOnly: true });
-      }
+  return confirmAction({
+    title: t('modal.delete_jail', 'Delete jail'),
+    message: t('jails.confirm.delete', 'Are you sure you want to delete the jail "{name}"? This action cannot be undone.').replace('{name}', jailName),
+    confirmLabel: t('modal.delete_jail', 'Delete jail'),
+    danger: true
+  }).then(function(confirmed) {
+    if (!confirmed) return;
+    return fetch(withServerParam('/api/jails/' + encodeURIComponent(jailName)), {
+      method: 'DELETE',
+      headers: serverHeaders()
     })
-    .catch(function(err) {
-      console.error('Error deleting jail:', err);
-      if (!err.operation) showToast(t('jails.toast.delete_error', 'Error deleting jail') + ': ' + (err.message || err), 'error');
-    });
+      .then(readJsonResponse)
+      .then(function(data) {
+        if (!data.operationId) showToast(apiMessage(data, 'jails.toast.delete_success', 'Jail deleted successfully'), 'success');
+        if (currentServerId === actionServerId) {
+          openManageJailsModal({ silent: true });
+          refreshData({ silent: true, summaryOnly: true });
+        }
+      })
+      .catch(function(err) {
+        console.error('Error deleting jail:', err);
+        if (!err.operation) showToast(t('jails.toast.delete_error', 'Error deleting jail') + ': ' + (err.message || err), 'error');
+      });
+  });
 }
 
 // =========================================================================
@@ -360,25 +378,25 @@ function testLogpath() {
         output += '<div class="ml-4 mb-2">';
         output += '<div class="flex items-center gap-2">';
         if (isLocalServer) {
-          output += '<span class="font-medium text-sm">' + t('jails.logpath_test.in_container', 'In fail2ban-ui Container:') + '</span>';
+          output += '<span class="font-medium text-sm">' + t('jails.logpath_test.in_container', 'In fail2ban-ui container:') + '</span>';
         } else {
-          output += '<span class="font-medium text-sm">' + t('jails.logpath_test.on_remote', 'On Remote Server:') + '</span>';
+          output += '<span class="font-medium text-sm">' + t('jails.logpath_test.on_remote', 'On remote server:') + '</span>';
         }
         if (error) {
-          output += '<span class="text-red-600 font-bold">&#10007;</span>';
+          output += renderIcon('x', 'text-red-600');
           output += '<span class="text-red-600 text-sm">' + t('common.error', 'Error') + ': ' + escapeHtml(error) + '</span>';
         } else if (found) {
-          output += '<span class="text-green-600 font-bold">&#10003;</span>';
+          output += renderIcon('check', 'text-green-600');
           output += '<span class="text-green-600 text-sm">'
             + t('jails.logpath_test.found_files', 'Found {count} file(s)').replace('{count}', files.length)
             + '</span>';
         } else if (inaccessible) {
-          output += '<span class="text-yellow-600 font-bold">&#9888;</span>';
+          output += renderIcon('exclamation', 'text-yellow-600');
           output += '<span class="text-yellow-600 text-sm">'
             + escapeHtml(t('jails.logpath_test.inaccessible', message || 'Cannot verify: the connector cannot read the log directory. Check its directory permissions. Fail2Ban must validate the configuration before the jail can be enabled.'))
             + '</span>';
         } else {
-          output += '<span class="text-red-600 font-bold">&#10007;</span>';
+          output += renderIcon('x', 'text-red-600');
           if (isLocalServer) {
             output += '<span class="text-red-600 text-sm">' + t('jails.logpath_test.not_found_container', 'Not found (logs may not be mounted to container)') + '</span>';
           } else {

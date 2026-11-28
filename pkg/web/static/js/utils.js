@@ -270,3 +270,63 @@ function sortServersForDisplay(servers) {
     return an.localeCompare(bn, undefined, { numeric: true, sensitivity: 'base' });
   });
 }
+
+// The ID is shown only for a server that no longer exists.
+function serverDisplayName(serverId, servers) {
+  var server = (servers || []).find(function(s) { return s && s.id === serverId; });
+  return server && server.name ? server.name : (serverId || '');
+}
+
+// Icon from the sprite at the start of index.html. Add 'icon-lg' to className for 24px instead of 16px.
+function renderIcon(name, className) {
+  return '<svg class="icon' + (className ? ' ' + className : '') + '" aria-hidden="true" focusable="false"><use href="#icon-' + name + '"></use></svg>';
+}
+
+var EVENT_STATE_LABELS = {
+  banned: { key: 'logs.badge.banned', fallback: 'Banned', tint: 'bg-red-100 text-red-800' },
+  unbanned: { key: 'logs.badge.unbanned', fallback: 'Unbanned', tint: 'bg-green-100 text-green-800' },
+  recurring: { key: 'logs.badge.recurring', fallback: 'Recurring', tint: 'bg-yellow-100 text-yellow-800' }
+};
+
+// Label for an event state. Text replaces the state name, for example with a count.
+function renderEventStateLabel(state, text) {
+  var style = Object.prototype.hasOwnProperty.call(EVENT_STATE_LABELS, state) ? EVENT_STATE_LABELS[state] : EVENT_STATE_LABELS.banned;
+  var label = text !== undefined ? String(text) : t(style.key, style.fallback);
+  return '<span class="event-state-label ' + style.tint + '">' + escapeHtml(label) + '</span>';
+}
+
+// Shared empty state: a short heading line, one sentence and at most one action.
+// Texts with a key follow language changes; texts without a key are shown as given.
+// An action with minAccess is left out for users without that access level.
+function renderEmptyState(state) {
+  var compact = !!state.compact;
+  var action = state.action;
+  if (action && action.minAccess && typeof hasAccess === 'function' && !hasAccess(action.minAccess)) {
+    action = null;
+  }
+  var html = '<div>';
+  if (state.title) {
+    html += '<p class="' + (compact ? 'text-sm' : 'text-base') + ' font-semibold text-gray-800"'
+      + (state.titleKey ? ' data-i18n="' + state.titleKey + '"' : '') + '>'
+      + escapeHtml(state.titleKey ? t(state.titleKey, state.title) : state.title) + '</p>';
+  }
+  if (state.body) {
+    html += '<p class="mt-1 text-sm text-gray-500"'
+      + (state.bodyKey ? ' data-i18n="' + state.bodyKey + '"' : '') + '>'
+      + escapeHtml(state.bodyKey ? t(state.bodyKey, state.body) : state.body) + '</p>';
+  }
+  if (action) {
+    var buttonClass = compact
+      ? 'mt-2 text-sm font-medium text-blue-600 hover:text-blue-800'
+      : 'mt-4 bg-blue-600 text-white text-sm px-4 py-2 rounded hover:bg-blue-700 transition-colors';
+    html += '<button type="button" class="' + buttonClass + '" onclick="' + action.onclick + '"'
+      + (action.labelKey ? ' data-i18n="' + action.labelKey + '"' : '') + '>'
+      + escapeHtml(action.labelKey ? t(action.labelKey, action.label) : action.label) + '</button>';
+  }
+  return html + '</div>';
+}
+
+// Shared loading state for lists and panels that wait for data.
+function renderLoadingState(text) {
+  return '<p class="text-sm text-gray-500" role="status">' + escapeHtml(text || t('loading', 'Loading…')) + '</p>';
+}

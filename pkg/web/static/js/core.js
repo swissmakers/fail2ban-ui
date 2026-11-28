@@ -46,7 +46,7 @@ function showToast(message, type, duration) {
   var closeBtn = document.createElement('button');
   closeBtn.className = 'flex-shrink-0 ml-2 mt-0.5 opacity-60 hover:opacity-100 focus:outline-none';
   closeBtn.setAttribute('aria-label', t('modal.close', 'Close'));
-  closeBtn.innerHTML = '<i class="fas fa-times text-sm"></i>';
+  closeBtn.innerHTML = renderIcon('x');
 
   wrapper.appendChild(textSpan);
   wrapper.appendChild(closeBtn);
@@ -82,12 +82,12 @@ function banEventToastHTML(event, operationId) {
 
   var title = isUnban ? t('toast.unban.title', 'IP unblocked') : t('toast.ban.title', 'New block occurred');
   var action = isUnban ? t('toast.unban.action', 'unblocked from') : t('toast.ban.action', 'banned in');
-  var icon = isUnban ? 'fas fa-check-circle text-green-400' : 'fas fa-shield-alt text-red-500';
+  var icon = isUnban ? renderIcon('check-circle', 'text-green-400') : renderIcon('shield-check', 'text-red-500');
 
   return ''
     + '<div class="flex items-start gap-3">'
     + '  <div class="flex-shrink-0 mt-1">'
-    + '    <i class="' + icon + '"></i>'
+    + '    ' + icon
     + '  </div>'
     + '  <div class="flex-1 min-w-0">'
     + '    <div class="font-semibold text-sm">' + escapeHtml(title) + '</div>'
@@ -101,7 +101,7 @@ function banEventToastHTML(event, operationId) {
     + '    </div>'
     + '  </div>'
     + '  <button type="button"' + (operationId ? ' data-dismiss-operation="' + escapeHtml(operationId) + '"' : '') + ' class="flex-shrink-0 ml-2 mt-0.5 text-gray-400 hover:text-white focus:outline-none" aria-label="' + escapeHtml(t('modal.close', 'Close')) + '">'
-    + '    <i class="fas fa-times text-sm"></i>'
+    + '    ' + renderIcon('x')
     + '  </button>'
     + '</div>';
 }
@@ -133,11 +133,11 @@ function banEventBurstToastHTML(burst, event) {
     .replace('{count}', burst.count);
   var jails = burst.jails.slice(0, 3).join(', ') + (burst.jails.length > 3 ? ', …' : '');
   var server = event.serverName || event.serverId || t('common.unknown', 'Unknown');
-  var icon = isUnban ? 'fas fa-check-circle text-green-400' : 'fas fa-shield-alt text-red-500';
+  var icon = isUnban ? renderIcon('check-circle', 'text-green-400') : renderIcon('shield-check', 'text-red-500');
   return ''
     + '<div class="flex items-start gap-3">'
     + '  <div class="flex-shrink-0 mt-1">'
-    + '    <i class="' + icon + '"></i>'
+    + '    ' + icon
     + '  </div>'
     + '  <div class="flex-1 min-w-0">'
     + '    <div class="font-semibold text-sm">' + escapeHtml(title) + '</div>'
@@ -145,7 +145,7 @@ function banEventBurstToastHTML(burst, event) {
     + '    <div class="text-xs text-gray-400 mt-1">' + escapeHtml(server) + '</div>'
     + '  </div>'
     + '  <button type="button" class="flex-shrink-0 ml-2 mt-0.5 text-gray-400 hover:text-white focus:outline-none" aria-label="' + escapeHtml(t('modal.close', 'Close')) + '">'
-    + '    <i class="fas fa-times text-sm"></i>'
+    + '    ' + renderIcon('x')
     + '  </button>'
     + '</div>';
 }

@@ -151,7 +151,7 @@ function operationKindLabel(kind) {
     'jail.delete': t('operations.kind.jail_delete', 'Delete jail'),
     'filter.create': t('operations.kind.filter_create', 'Create filter'),
     'filter.delete': t('operations.kind.filter_delete', 'Delete filter'),
-    'server.restart': t('operations.kind.server_restart', 'Restart or reload Fail2Ban'),
+    'server.restart': t('operations.kind.server_restart', 'Restart or reload Fail2ban'),
     'server.sync': t('operations.kind.server_sync', 'Apply shared configuration'),
     'jail.ban': t('operations.kind.jail_ban', 'Ban IP'),
     'jail.unban': t('operations.kind.jail_unban', 'Unban IP')
@@ -248,7 +248,7 @@ function renderOperations() {
     var server = (typeof serversCache !== 'undefined' ? serversCache : []).find(function(s) { return s.id === operation.serverId; });
     var warning = operationWarning(operation);
     var variant = operation.state === 'failed' ? 'error' : warning ? 'warning' : operation.state === 'succeeded' ? 'success' : 'info';
-    var icon = active ? 'fas fa-circle-notch fa-spin' : variant === 'error' || variant === 'warning' ? 'fas fa-exclamation-circle' : 'fas fa-check';
+    var icon = active ? renderIcon('refresh', 'animate-spin mt-1') : renderIcon(variant === 'error' || variant === 'warning' ? 'exclamation-circle' : 'check', 'mt-1');
     var detail = '';
     if (active && operationsStatusError) {
       detail = operationsStatusError;
@@ -264,7 +264,7 @@ function renderOperations() {
     var hostKeyError = isSSHHostKeyError(operation.error);
     var errorMessage = hostKeyError ? t('servers.card.host_key_error', 'SSH host key changed') : operation.error;
     var html = '<div class="flex items-start gap-3">'
-      + '<i class="' + icon + ' mt-1" aria-hidden="true"></i>'
+      + icon
       + '<div class="flex-1 min-w-0">'
       + '<div class="text-sm font-semibold break-words">' + escapeHtml(operationToastTitle(operation)) + '</div>'
       + '<div class="text-xs opacity-80 mt-1">' + escapeHtml(server ? server.name : operation.serverId)
@@ -273,12 +273,12 @@ function renderOperations() {
       + (active ? '<div class="text-xs opacity-80 mt-1" aria-hidden="true" data-operation-elapsed="' + escapeHtml(id) + '" hidden></div>' : '')
       + (detail ? '<p class="text-xs mt-2 break-words">' + escapeHtml(detail) + '</p>' : '')
       + (errorMessage ? '<p class="text-xs mt-2 break-words">' + escapeHtml(errorMessage) + '</p>' : '')
-      + (hostKeyError && hasAccess('admin') ? '<button type="button" class="mt-2 text-xs underline opacity-80 hover:opacity-100" data-operation-servers>' + escapeHtml(t('dashboard.manage_servers', 'Manage Servers')) + '</button>' : '')
+      + (hostKeyError && hasAccess('admin') ? '<button type="button" class="mt-2 text-xs underline opacity-80 hover:opacity-100" data-operation-servers>' + escapeHtml(t('dashboard.manage_servers', 'Manage servers')) + '</button>' : '')
       + (warning ? '<p class="text-xs mt-2 break-words">' + escapeHtml(warning) + '</p>' : '')
       + (result.configurationRestored ? '<p class="text-xs mt-2 break-words">' + escapeHtml(result.message || t('operations.configuration_restored', 'The original configuration was restored.')) + '</p>' : '')
       + (operationCanCancel(operation) ? '<button type="button" class="mt-2 text-xs underline opacity-80 hover:opacity-100" data-cancel-operation="' + escapeHtml(id) + '">' + escapeHtml(t('operations.cancel_queued', 'Cancel queued task')) + '</button>' : '')
       + '</div>'
-      + (!active ? '<button type="button" class="flex-shrink-0 opacity-60 hover:opacity-100" data-dismiss-operation="' + escapeHtml(id) + '" aria-label="' + escapeHtml(t('modal.close', 'Close')) + '"><i class="fas fa-times text-sm" aria-hidden="true"></i></button>' : '')
+      + (!active ? '<button type="button" class="flex-shrink-0 opacity-60 hover:opacity-100" data-dismiss-operation="' + escapeHtml(id) + '" aria-label="' + escapeHtml(t('modal.close', 'Close')) + '">' + renderIcon('x') + '</button>' : '')
       + '</div>';
     var banEvent = operationBanEvent(operation);
     if (operation.state === 'succeeded' && !warning && banEvent) {

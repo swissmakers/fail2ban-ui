@@ -70,7 +70,7 @@ for (const jails of [[], null]) {
     const h = createHarness([{ status: 200, body: { jails } }]);
     await openManage(h);
     assert.deepEqual(h.opened, ['manageJailsModal']);
-    assert.match(h.elements.jailsList.innerHTML, /No jails found for this server\./);
+    assert.match(h.elements.jailsList.innerHTML, /No jails on this server/);
     assert.deepEqual(h.toasts, []);
     assert.deepEqual(h.loading, [true, false]);
   });
@@ -97,7 +97,7 @@ test('populated lists still render jail controls', async () => {
   assert.deepEqual(h.opened, ['manageJailsModal']);
   assert.match(h.elements.jailsList.innerHTML, /sshd/);
   assert.match(h.elements.jailsList.innerHTML, /checked/);
-  assert.doesNotMatch(h.elements.jailsList.innerHTML, /No jails found/);
+  assert.doesNotMatch(h.elements.jailsList.innerHTML, /No jails on this server/);
   assert.equal(h.listeners.length, 1);
   assert.equal(h.listeners[0].event, 'change');
 });
@@ -111,7 +111,7 @@ test('clears previous jail rows when the next list is empty', async () => {
   await openManage(h);
   assert.deepEqual(h.opened, ['manageJailsModal', 'manageJailsModal']);
   assert.doesNotMatch(h.elements.jailsList.innerHTML, /sshd|<input/);
-  assert.match(h.elements.jailsList.innerHTML, /No jails found/);
+  assert.match(h.elements.jailsList.innerHTML, /No jails on this server/);
 });
 
 for (const response of [
@@ -132,17 +132,21 @@ for (const response of [
     if (response.body && response.body.error) {
       assert.ok(h.toasts[0].message.includes(response.body.error));
     }
-    assert.doesNotMatch(h.elements.jailsList.innerHTML, /No jails found/);
+    assert.doesNotMatch(h.elements.jailsList.innerHTML, /No jails on this server/);
     assert.deepEqual(h.loading, [true, false]);
   });
 }
 
-test('requires a selected server before requesting jails', async () => {
+test('without a server the dialog explains what is missing instead of requesting jails', async () => {
   const h = createHarness([], '');
+  h.context.updateTranslations = () => {};
+  h.context.renderNoServerState = (body, key, onclick) => '<p>' + body + '</p><button onclick="' + onclick + '"></button>';
   await openManage(h);
   assert.deepEqual(h.requests, []);
-  assert.deepEqual(h.opened, []);
-  assert.equal(h.toasts[0].type, 'info');
+  assert.deepEqual(h.opened, ['manageJailsModal']);
+  assert.match(h.elements.jailsList.innerHTML, /Enable a server or add a new one first\./);
+  assert.match(h.elements.jailsList.innerHTML, /closeModal\('manageJailsModal'\); openServerManager\(\)/);
+  assert.deepEqual(h.toasts, []);
 });
 
 test('jail changes start immediately instead of sharing a debounce timer', async () => {
@@ -159,12 +163,12 @@ test('jails still loading are not presented as an empty server', async () => {
   const h = createHarness([{ status: 200, body: { available: false, stale: true, jails: null } }]);
   await openManage(h);
   assert.match(h.elements.jailsList.innerHTML, /Loading jails…/);
-  assert.doesNotMatch(h.elements.jailsList.innerHTML, /No jails found|snapshot|Activity/);
+  assert.doesNotMatch(h.elements.jailsList.innerHTML, /No jails on this server|snapshot|Activity/);
 });
 
 test('a failed initial jail read explains the connection problem', async () => {
   const h = createHarness([{ status: 200, body: { available: false, stale: true, staleReason: 'refresh_failed', jails: null } }]);
   await openManage(h);
   assert.match(h.elements.jailsList.innerHTML, /Unable to load jails\. Check the server connection\./);
-  assert.doesNotMatch(h.elements.jailsList.innerHTML, /Loading jails|No jails found|snapshot|Activity/);
+  assert.doesNotMatch(h.elements.jailsList.innerHTML, /Loading jails|No jails on this server|snapshot|Activity/);
 });

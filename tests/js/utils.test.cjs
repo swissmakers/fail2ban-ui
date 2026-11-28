@@ -145,3 +145,75 @@ test('readJsonResponse: non-JSON 502 rejects with the status', async () => {
     return true;
   });
 });
+
+const display = vm.createContext({ translations: { 'logs.badge.recurring': 'Wiederkehrend' } });
+for (const name of ['core.js', 'utils.js']) {
+  const file = path.join(__dirname, '../../pkg/web/static/js', name);
+  vm.runInContext(fs.readFileSync(file, 'utf8'), display, { filename: file });
+}
+
+test('serverDisplayName shows the name, and the ID only for a removed server', () => {
+  const servers = [{ id: 'srv-70c1a10117e68021', name: 'web01.example.com' }, { id: 'local', name: '' }];
+  assert.equal(display.serverDisplayName('srv-70c1a10117e68021', servers), 'web01.example.com');
+  assert.equal(display.serverDisplayName('local', servers), 'local', 'a server without a name falls back to its ID');
+  assert.equal(display.serverDisplayName('srv-gone', servers), 'srv-gone');
+  assert.equal(display.serverDisplayName('', servers), '');
+  assert.equal(display.serverDisplayName(undefined, null), '');
+});
+
+test('renderEventStateLabel uses one tint per state and translated, escaped text', () => {
+  assert.equal(display.renderEventStateLabel('banned'), '<span class="event-state-label bg-red-100 text-red-800">Banned</span>');
+  assert.equal(display.renderEventStateLabel('unbanned'), '<span class="event-state-label bg-green-100 text-green-800">Unbanned</span>');
+  assert.equal(display.renderEventStateLabel('recurring'), '<span class="event-state-label bg-yellow-100 text-yellow-800">Wiederkehrend</span>');
+  assert.equal(display.renderEventStateLabel('recurring', '3×'), '<span class="event-state-label bg-yellow-100 text-yellow-800">3×</span>');
+  assert.match(display.renderEventStateLabel('toString', '<b>'), /bg-red-100 text-red-800">&lt;b&gt;</);
+});
+
+test('renderIcon references one sprite symbol and hides it from assistive technology', () => {
+  assert.equal(display.renderIcon('x'), '<svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>');
+  assert.equal(display.renderIcon('menu', 'icon-lg text-white'), '<svg class="icon icon-lg text-white" aria-hidden="true" focusable="false"><use href="#icon-menu"></use></svg>');
+});
+
+test('every icon used by the UI exists in the sprite, and the sprite has no unused symbols', () => {
+  const template = fs.readFileSync(path.join(__dirname, '../../pkg/web/templates/index.html'), 'utf8');
+  const jsDir = path.join(__dirname, '../../pkg/web/static/js');
+  const scripts = fs.readdirSync(jsDir).filter(n => n.endsWith('.js')).map(n => fs.readFileSync(path.join(jsDir, n), 'utf8')).join('\n');
+  const symbols = [...template.matchAll(/<symbol id="icon-([a-z-]+)"/g)].map(m => m[1]);
+  const used = new Set([
+    ...[...template.matchAll(/<use href="#icon-([a-z-]+)"/g)].map(m => m[1]),
+    ...[...scripts.matchAll(/renderIcon\(\s*'([a-z-]+)'/g)].map(m => m[1]),
+    ...[...scripts.matchAll(/'([a-z-]+)' : '([a-z-]+)'/g)].flatMap(m => [m[1], m[2]]).filter(n => symbols.includes(n))
+  ]);
+  assert.equal(new Set(symbols).size, symbols.length, 'duplicate symbol ids');
+  assert.deepEqual([...used].filter(n => !symbols.includes(n)).sort(), []);
+  assert.deepEqual(symbols.filter(n => !used.has(n)).sort(), []);
+});
+
+test('renderEmptyState renders a heading line, one sentence and one action', () => {
+  const html = display.renderEmptyState({
+    title: 'No server enabled', titleKey: 'dashboard.no_enabled_servers_title',
+    body: 'Enable a server.', action: { label: 'Manage servers', labelKey: 'dashboard.manage_servers', onclick: 'openServerManager()' }
+  });
+  assert.match(html, /<p class="text-base font-semibold text-gray-800" data-i18n="dashboard.no_enabled_servers_title">No server enabled<\/p>/);
+  assert.match(html, /<p class="mt-1 text-sm text-gray-500">Enable a server\.<\/p>/);
+  assert.match(html, /<button type="button" class="mt-4 bg-blue-600[^"]*" onclick="openServerManager\(\)" data-i18n="dashboard.manage_servers">Manage servers<\/button>/);
+  assert.equal((html.match(/<button/g) || []).length, 1);
+  const compact = display.renderEmptyState({ compact: true, title: 'No matching events', body: 'Search "<x>".' });
+  assert.match(compact, /text-sm font-semibold/);
+  assert.match(compact, /Search &quot;&lt;x&gt;&quot;\./);
+  assert.doesNotMatch(compact, /<button/);
+});
+
+test('renderEmptyState leaves out an action the user may not use', () => {
+  const state = { title: 'No server enabled', action: { label: 'Manage servers', onclick: 'openServerManager()', minAccess: 'admin' } };
+  display.hasAccess = () => false;
+  assert.doesNotMatch(display.renderEmptyState(state), /<button/);
+  display.hasAccess = () => true;
+  assert.match(display.renderEmptyState(state), /<button/);
+  delete display.hasAccess;
+});
+
+test('renderLoadingState is one status line', () => {
+  assert.equal(display.renderLoadingState(), '<p class="text-sm text-gray-500" role="status">Loading…</p>');
+  assert.equal(display.renderLoadingState('Loading jails…'), '<p class="text-sm text-gray-500" role="status">Loading jails…</p>');
+});

@@ -112,3 +112,35 @@ test('automatic disable rereads the original server after selection changes', as
   await pending;
   assert.equal(h.first.checked, false);
 });
+
+test('a new jail template never pre-fills the log file of another service', () => {
+  const { context } = harness();
+  const template = context.newJailTemplate('nginx-limit-req', 'nginx-limit-req', 'log file of the service');
+  assert.match(template, /^\[nginx-limit-req\]\nenabled = false\nfilter = nginx-limit-req\n/);
+  assert.match(template, /^logpath = <log file of the service>$/m);
+  assert.doesNotMatch(template, /auth\.log|\/var\/log/);
+  assert.equal(context.hasLogpathPlaceholder(template), true);
+});
+
+for (const [name, content, expected] of [
+  ['filled path', '[x]\nlogpath = /var/log/nginx/error.log', false],
+  ['Fail2ban variable', '[x]\nlogpath = %(nginx_error_log)s', false],
+  ['translated placeholder', '[x]\nlogpath = <Logdatei des Dienstes>', true],
+  ['placeholder with spaces around', '[x]\n  logpath  =  <log file>  \nmaxretry = 5', true],
+  ['commented placeholder', '[x]\n# logpath = <log file>', false],
+  ['no logpath line', '[x]\nenabled = false', false],
+  ['empty', '', false]
+]) {
+  test('hasLogpathPlaceholder: ' + name, () => {
+    assert.equal(harness().context.hasLogpathPlaceholder(content), expected);
+  });
+}
+
+test('creating a jail with the unfilled placeholder is refused before any request', () => {
+  const h = harness();
+  const fields = { newJailName: { value: 'nginx-limit-req' }, newJailContent: { value: '[nginx-limit-req]\nfilter = nginx-limit-req\nlogpath = <log file of the service>' } };
+  h.context.document.getElementById = id => fields[id] || null;
+  h.context.createJail();
+  assert.equal(h.requests.length, 0);
+  assert.deepEqual(h.toasts, [{ message: 'Replace the logpath placeholder with the log file of the service.', type: 'error' }]);
+});

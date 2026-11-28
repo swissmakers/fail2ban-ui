@@ -21,7 +21,7 @@ function validateMaxRetry(value) {
   if (isNaN(num) || num < 1) {
     return {
       valid: false,
-      message: t('settings.validation.max_retry', 'Max retry must be a positive integer (minimum 1)')
+      message: t('settings.validation.max_retry', 'Failures before a ban must be a positive integer (minimum 1)')
     };
   }
   return { valid: true };
@@ -217,8 +217,11 @@ function validateAllSettings() {
     }
   }
 
+  // A hidden settings block is disabled. Its fields are saved as they are and not validated.
   const destEmail = document.getElementById('destEmail');
-  if (destEmail) {
+  if (destEmail && destEmail.matches(':disabled')) {
+    clearFieldError('destEmail');
+  } else if (destEmail) {
     const emailValidation = validateEmail(destEmail.value);
     if (!emailValidation.valid) {
       showFieldError('destEmail', emailValidation.message);
