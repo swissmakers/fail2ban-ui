@@ -198,7 +198,7 @@ func (s snapshotVariableSource) findVariable(varName string) (string, error) {
 			return value, nil
 		}
 	}
-	return "", fmt.Errorf("variable '%s' not found in Fail2Ban configuration files", varName)
+	return "", fmt.Errorf("variable '%s' not found in fail2ban configuration files", varName)
 }
 
 // Searches for a variable definition in all .local files first, then .conf files under /etc/fail2ban/ and subdirectories.
@@ -274,7 +274,7 @@ func findVariableDefinition(varName, fail2banPath string) (string, error) {
 	}
 
 	debugf("findVariableDefinition: variable '%s' not found", varName)
-	return "", fmt.Errorf("variable '%s' not found in Fail2Ban configuration files", varName)
+	return "", fmt.Errorf("variable '%s' not found in fail2ban configuration files", varName)
 }
 
 // =========================================================================

@@ -168,7 +168,7 @@ func TestLogpathHandler(c *gin.Context) {
 					"inaccessible":  true,
 					"files":         []string{},
 					"error":         "",
-					"message":       "Cannot verify: the connector cannot read the log directory. Check its directory permissions. Fail2Ban must validate the configuration before the jail can be enabled.",
+					"message":       "Cannot verify: the connector cannot read the log directory. Check its directory permissions. Fail2ban must validate the configuration before the jail can be enabled.",
 				})
 				continue
 			}

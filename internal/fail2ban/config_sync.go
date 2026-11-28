@@ -221,7 +221,7 @@ func (m *Manager) SyncServerConfig(ctx context.Context, id string) error {
 	}
 	state.markAppliedLocked(generation)
 	state.mu.Unlock()
-	log.Printf("applied Fail2Ban configuration on %s", conn.Server().Name)
+	log.Printf("applied Fail2ban configuration on %s", conn.Server().Name)
 	return nil
 }
 
