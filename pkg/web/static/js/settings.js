@@ -411,6 +411,7 @@ function settingsBlockVisibility(values) {
     advancedActionsOptions: values.advancedActionsEnabled,
     advancedMikrotikFields: values.advancedIntegration === 'mikrotik',
     advancedPfSenseFields: values.advancedIntegration === 'pfsense',
+    advancedPfSenseNexusFields: values.advancedIntegration === 'pfsense-nexus',
     advancedOPNsenseFields: values.advancedIntegration === 'opnsense',
     advancedUniFiFields: values.advancedIntegration === 'unifi'
   };
@@ -636,6 +637,18 @@ function applyAdvancedActionsSettings(cfg) {
   const pfTLS = document.getElementById('pfSenseSkipTLS');
   if (pfTLS) pfTLS.checked = !!pf.skipTLSVerify;
 
+  const pfn = cfg.pfSenseNexus || {};
+  const pfnURL = document.getElementById('pfSenseNexusBaseURL');
+  if (pfnURL) pfnURL.value = pfn.baseUrl || '';
+  const pfnUser = document.getElementById('pfSenseNexusUsername');
+  if (pfnUser) pfnUser.value = pfn.username || '';
+  const pfnPass = document.getElementById('pfSenseNexusPassword');
+  if (pfnPass) pfnPass.value = pfn.password || '';
+  const pfnAlias = document.getElementById('pfSenseNexusAlias');
+  if (pfnAlias) pfnAlias.value = pfn.alias || '';
+  const pfnTLS = document.getElementById('pfSenseNexusSkipTLS');
+  if (pfnTLS) pfnTLS.checked = !!pfn.skipTLSVerify;
+
   const opn = cfg.opnsense || {};
   const opnURL = document.getElementById('opnsenseBaseURL');
   if (opnURL) opnURL.value = opn.baseUrl || '';
@@ -680,6 +693,13 @@ function collectAdvancedActionsSettings() {
       apiToken: document.getElementById('pfSenseToken').value.trim(),
       alias: document.getElementById('pfSenseAlias').value.trim(),
       skipTLSVerify: document.getElementById('pfSenseSkipTLS').checked,
+    },
+    pfSenseNexus: {
+      baseUrl: document.getElementById('pfSenseNexusBaseURL').value.trim(),
+      username: document.getElementById('pfSenseNexusUsername').value.trim(),
+      password: document.getElementById('pfSenseNexusPassword').value,
+      alias: document.getElementById('pfSenseNexusAlias').value.trim(),
+      skipTLSVerify: document.getElementById('pfSenseNexusSkipTLS').checked,
     },
     opnsense: {
       baseUrl: document.getElementById('opnsenseBaseURL').value.trim(),
