@@ -1,6 +1,6 @@
 # Sponsors
 
-Fail2Ban UI is built and maintained by a small team at [Swissmakers GmbH](https://swissmakers.ch)
+Fail2ban-UI is built and maintained by a small team at [Swissmakers GmbH](https://swissmakers.ch)
 in our free time, and it is free forever. Sponsorship pays for build and release
 infrastructure, image hosting, the firewall test lab (MikroTik, pfSense,
 OPNsense) and all the rest of our work.

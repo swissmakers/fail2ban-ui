@@ -16,7 +16,7 @@ services:
 
     container_name: fail2ban-ui
     #privileged: true # needed if you want to use a container-local fail2ban instance (because fail2ban.sock is owned by root)
-    # a single all-in-one container is planned, currently you need to use the fail2ban container from linuxserver, see docker-compose-allinone.yml for an example
+    # a single all-in-one container is planned, currently you need to use the fail2ban container from linuxserver, see docker-compose-allinone.example.yml for an example
     network_mode: host
 
     environment:
