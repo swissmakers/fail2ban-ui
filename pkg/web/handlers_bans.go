@@ -40,12 +40,6 @@ import (
 	"github.com/swissmakers/fail2ban-ui/internal/storage"
 )
 
-type SummaryResponse struct {
-	ServerID         string              `json:"serverId"`
-	Jails            []fail2ban.JailInfo `json:"jails"`
-	JailLocalWarning bool                `json:"jailLocalWarning,omitempty"`
-}
-
 // =========================================================================
 //  Dashboard
 // =========================================================================
