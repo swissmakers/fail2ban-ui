@@ -30,8 +30,8 @@ Thanks for contributing. This project is security-adjacent; changes should be de
 * Keep public-facing behavior documented (docs or inline help).
 * Do not introduce new external network calls by default; make them opt-in where possible.
 * For changes affecting auth or callback handling, include a short threat-model note in the PR description.
-* To add a UI language, copy `pkg/web/locales/en.json`, translate every value, and save it as `pkg/web/locales/<lang>.json` with a lowercase locale code (for example `ch`, `ch_de`, `es`, `pt_br`).
+* To add a UI language, copy `pkg/web/locales/en.json`, translate every value, and save it as `pkg/web/locales/<lang>.json` with a lowercase locale code (for example `es`, `de_ch`, `pt_br`).
 
 ## Reporting security issues
 
-If you believe you found a security issue, please do not open a public issue. Use a private disclosure channel appropriate for the project (for example, contact Swissmakers GmbH via website) and provide reproduction steps and impact assessment.
+If you believe you found a security issue, do not open a public issue. Report it privately as described in [SECURITY.md](SECURITY.md), with the steps to reproduce it and an impact assessment.

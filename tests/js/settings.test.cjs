@@ -19,7 +19,7 @@ function harness(body, status = 200, confirmAnswer = true) {
     } },
     $: () => ({ val: () => 'en' }),
     validateAllSettings: () => true,
-    confirm: message => { confirms.push(message); return confirmAnswer; },
+    confirmAction: options => { confirms.push(options); return Promise.resolve(confirmAnswer); },
     getIgnoreIPsArray: () => [],
     loadTranslations() {}, checkAndApplyLOTRTheme() {},
     showLoading: value => loading.push(value),
@@ -85,6 +85,9 @@ test('a changed ban action asks first and saves when confirmed', async () => {
   const h = withLoadedActions(harness({}), { ...loadedActions, banaction: 'nftables-allports' });
   await h.context.saveSettings({ preventDefault() {} });
   assert.equal(h.confirms.length, 1);
+  assert.equal(h.confirms[0].title, 'Change ban action');
+  assert.equal(h.confirms[0].confirmLabel, 'Change ban action');
+  assert.match(h.confirms[0].message, /restarts every jail on all servers/);
   assert.equal(JSON.parse(h.requests[0].options.body).banaction, 'nftables-allports');
   await h.context.saveSettings({ preventDefault() {} });
   assert.equal(h.confirms.length, 1, 'a saved change must not ask again');
@@ -184,29 +187,147 @@ test('a failed save keeps the unsaved hint', async () => {
   assert.equal(classes.has('hidden'), false);
 });
 
-test('the threshold is only editable while automatic blocking is on', () => {
-  const h = harness({});
-  const doc = h.context.document;
-  const dimmed = new Set();
-  doc.getElementById('advancedThresholdField').classList = {
-    toggle: (name, on) => { if (on) dimmed.add(name); else dimmed.delete(name); }
-  };
-  doc.getElementById('advancedActionsEnabled').checked = false;
-  h.context.updateAdvancedActionsState();
-  assert.equal(doc.getElementById('advancedThreshold').disabled, true);
-  assert.equal(dimmed.has('opacity-50'), true);
-  assert.notEqual(doc.getElementById('advancedIntegrationSelect').disabled, true, 'manual blocks still need the integration');
-  doc.getElementById('advancedActionsEnabled').checked = true;
-  h.context.updateAdvancedActionsState();
-  assert.equal(doc.getElementById('advancedThreshold').disabled, false);
-  assert.equal(dimmed.has('opacity-50'), false);
+const visibilityDefaults = {
+  bantimeIncrement: false, alertsForBans: true, alertsForUnbans: false, alertProvider: 'email',
+  smtpAuthMethod: 'auto', elasticsearchApiKey: '', geoipProvider: 'builtin', threatIntelProvider: 'none',
+  advancedActionsEnabled: false, advancedIntegration: ''
+};
+
+function visibility(overrides) {
+  const { context } = harness({});
+  return { ...context.settingsBlockVisibility({ ...visibilityDefaults, ...overrides }) };
+}
+
+test('bantime increment options show only while bantime increment is on', () => {
+  assert.equal(visibility({}).bantimeIncrementOptions, false);
+  assert.equal(visibility({ bantimeIncrement: true }).bantimeIncrementOptions, true);
 });
 
-test('every checkbox in the page template has the same size', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../../pkg/web/templates/index.html'), 'utf8');
-  const boxes = html.match(/<input type="checkbox"[^>]*>/g);
-  assert.ok(boxes.length >= 18);
-  for (const box of boxes) {
+test('alert delivery shows while alerts for bans or unbans are on', () => {
+  assert.equal(visibility({ alertsForBans: false, alertsForUnbans: false }).alertDeliveryFields, false);
+  assert.equal(visibility({ alertsForBans: true, alertsForUnbans: false }).alertDeliveryFields, true);
+  assert.equal(visibility({ alertsForBans: false, alertsForUnbans: true }).alertDeliveryFields, true);
+});
+
+test('only the selected alert provider block shows', () => {
+  for (const provider of ['email', 'webhook', 'elasticsearch']) {
+    const v = visibility({ alertProvider: provider });
+    assert.deepEqual([v.alertEmailFields, v.alertWebhookFields, v.alertElasticsearchFields],
+      ['email', 'webhook', 'elasticsearch'].map(p => p === provider), provider);
+  }
+});
+
+test('SMTP credentials hide when the authentication method is none', () => {
+  for (const method of ['auto', 'login', 'plain', 'cram-md5']) {
+    assert.equal(visibility({ smtpAuthMethod: method }).smtpCredentialFields, true, method);
+  }
+  assert.equal(visibility({ smtpAuthMethod: 'none' }).smtpCredentialFields, false);
+});
+
+test('Elasticsearch username and password hide while an API key is entered', () => {
+  assert.equal(visibility({ elasticsearchApiKey: '' }).elasticsearchCredentialFields, true);
+  assert.equal(visibility({ elasticsearchApiKey: '   ' }).elasticsearchCredentialFields, true);
+  assert.equal(visibility({ elasticsearchApiKey: 'abc' }).elasticsearchCredentialFields, false);
+  assert.equal(visibility({ elasticsearchApiKey: '__f2bui_secret_unchanged__' }).elasticsearchCredentialFields, false, 'a stored key arrives masked, not empty');
+});
+
+test('provider specific enrichment fields follow their provider', () => {
+  assert.equal(visibility({}).geoipDatabasePathContainer, false);
+  assert.equal(visibility({ geoipProvider: 'maxmind' }).geoipDatabasePathContainer, true);
+  const none = visibility({});
+  assert.deepEqual([none.threatIntelAlienVaultFields, none.threatIntelAbuseIPDBFields], [false, false]);
+  const alien = visibility({ threatIntelProvider: 'alienvault' });
+  assert.deepEqual([alien.threatIntelAlienVaultFields, alien.threatIntelAbuseIPDBFields], [true, false]);
+  const abuse = visibility({ threatIntelProvider: 'abuseipdb' });
+  assert.deepEqual([abuse.threatIntelAlienVaultFields, abuse.threatIntelAbuseIPDBFields], [false, true]);
+});
+
+test('advanced action options show only while automatic blocking is on', () => {
+  assert.equal(visibility({}).advancedActionsOptions, false);
+  assert.equal(visibility({ advancedActionsEnabled: true }).advancedActionsOptions, true);
+  const ids = { mikrotik: 'advancedMikrotikFields', pfsense: 'advancedPfSenseFields', opnsense: 'advancedOPNsenseFields', unifi: 'advancedUniFiFields' };
+  for (const [integration, id] of Object.entries(ids)) {
+    const v = visibility({ advancedActionsEnabled: true, advancedIntegration: integration });
+    for (const other of Object.values(ids)) assert.equal(v[other], other === id, integration + ' ' + other);
+  }
+});
+
+function withBlocks(h) {
+  const hidden = {};
+  for (const id of Object.keys(visibility({}))) {
+    hidden[id] = new Set();
+    h.context.document.getElementById(id).classList = {
+      toggle: (name, on) => { if (on) hidden[id].add(name); else hidden[id].delete(name); }
+    };
+  }
+  return hidden;
+}
+
+test('hidden blocks are also disabled so their fields do not block the submit', () => {
+  const h = harness({});
+  const doc = h.context.document;
+  const classes = withBlocks(h);
+  doc.getElementById('alertProvider').value = 'email';
+  h.context.updateSettingsVisibility();
+  assert.equal(classes.bantimeIncrementOptions.has('hidden'), true);
+  assert.equal(doc.getElementById('bantimeIncrementOptions').disabled, true);
+  assert.equal(doc.getElementById('alertDeliveryFields').disabled, true);
+  doc.getElementById('bantimeIncrement').checked = true;
+  doc.getElementById('emailAlertsForUnbans').checked = true;
+  h.context.updateSettingsVisibility();
+  assert.equal(classes.bantimeIncrementOptions.has('hidden'), false);
+  assert.equal(doc.getElementById('bantimeIncrementOptions').disabled, false);
+  assert.equal(classes.alertDeliveryFields.has('hidden'), false);
+  assert.equal(doc.getElementById('smtpHost').required, true);
+  doc.getElementById('alertProvider').value = 'webhook';
+  h.context.updateSettingsVisibility();
+  assert.equal(doc.getElementById('smtpHost').required, false);
+});
+
+test('values of hidden fields are still saved', async () => {
+  const h = harness({});
+  const doc = h.context.document;
+  doc.getElementById('bantimeIncrement').checked = false;
+  doc.getElementById('bantimeMaxtime').value = '5w';
+  doc.getElementById('elasticsearchApiKey').value = 'key';
+  doc.getElementById('elasticsearchUsername').value = 'elastic';
+  doc.getElementById('advancedActionsEnabled').checked = false;
+  doc.getElementById('advancedThreshold').value = '7';
+  await h.context.saveSettings({ preventDefault() {} });
+  const body = JSON.parse(h.requests[0].options.body);
+  assert.equal(body.bantimeMaxtime, '5w');
+  assert.equal(body.elasticsearch.username, 'elastic');
+  assert.equal(body.advancedActions.threshold, 7);
+});
+
+const template = fs.readFileSync(path.join(__dirname, '../../pkg/web/templates/index.html'), 'utf8');
+const settingsSection = template.slice(template.indexOf('<div id="settingsSection"'), template.indexOf('Settings Page END'));
+
+test('every settings section link scrolls to a card headed with the same text', () => {
+  const links = [...settingsSection.matchAll(/<a href="#(\w+)" class="settings-nav-link[^"]*"[^>]*data-i18n="([\w.]+)"/g)];
+  assert.deepEqual(links.map(m => m[1]), ['settingsGeneral', 'settingsFail2ban', 'settingsAlerts', 'settingsData', 'settingsAdvanced']);
+  for (const [, id, key] of links) {
+    const card = settingsSection.slice(settingsSection.indexOf('<div id="' + id + '"'));
+    assert.equal(card.match(/<h3 [^>]*data-i18n="([\w.]+)"/)[1], key, id);
+  }
+});
+
+test('every dependent block exists in the template as a fieldset', () => {
+  for (const id of Object.keys(visibility({}))) {
+    assert.match(settingsSection, new RegExp('<fieldset id="' + id + '"'), id);
+  }
+});
+
+test('settings use labelled switches and other checkboxes keep the standard size', () => {
+  const boxes = template.match(/<input type="checkbox"[^>]*>/g);
+  const switches = settingsSection.match(/<input type="checkbox"[^>]*>/g);
+  assert.ok(switches.length >= 15);
+  for (const box of switches) {
+    assert.match(box, /class="settings-switch"/, box);
+    const id = box.match(/id="(\w+)"/)[1];
+    assert.match(settingsSection, new RegExp('<label for="' + id + '"'), id);
+  }
+  for (const box of boxes.filter(b => !switches.includes(b))) {
     assert.match(box, /class="h-4 w-4 shrink-0 rounded border-gray-300 text-blue-600 accent-blue-600[ "]/, box);
   }
 });
@@ -230,6 +351,16 @@ test('a cancelled Enable Jails by Default sends nothing', async () => {
   const h = withDefaultJailEnable(harness({}, 200, false), false, true);
   await h.context.saveSettings({ preventDefault() {} });
   assert.equal(h.confirms.length, 1);
+  assert.equal(h.requests.length, 0);
+  assert.deepEqual(h.loading, []);
+});
+
+test('both changes ask in turn, and cancelling the second still sends nothing', async () => {
+  const h = withDefaultJailEnable(withLoadedActions(harness({}), { ...loadedActions, chain: 'FORWARD' }), false, true);
+  const answers = [true, false];
+  h.context.confirmAction = options => { h.confirms.push(options); return Promise.resolve(answers.shift()); };
+  await h.context.saveSettings({ preventDefault() {} });
+  assert.deepEqual(h.confirms.map(c => c.title), ['Enable jails by default', 'Change ban action']);
   assert.equal(h.requests.length, 0);
   assert.deepEqual(h.loading, []);
 });

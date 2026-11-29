@@ -1,7 +1,7 @@
 {
   "name": "fail2ban-ui",
   "version": "1.5.2",
-  "description": "Fail2Ban-UI is a Swiss-made management platform for Fail2Ban. It provides a central place to monitor, configure, and manage Fail2Ban across one or more hosts, supporting both local and remote Fail2Ban servers.",
+  "description": "Fail2ban-UI is a Swiss-made management platform for Fail2ban. It provides a central place to monitor, configure, and manage Fail2ban across one or more hosts, supporting both local and remote Fail2ban servers.",
   "main": "index.js",
   "scripts": {
     "test": "node --test tests/js/*.test.cjs"

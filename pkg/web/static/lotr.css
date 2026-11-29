@@ -26,8 +26,6 @@ html:root[data-theme="dark"] body.lotr-mode {
   --f2b-modal-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(201, 162, 77, 0.2);
   --f2b-log-highlight-bg: #5e2410;
   --f2b-log-highlight-text: #ffd8a6;
-  --f2b-tooltip-bg: #0e100b;
-  --f2b-tooltip-text: var(--lotr-parchment);
   --f2b-mark-bg: #6e5216;
   --f2b-mark-text: #fff1cc;
   --f2b-toast-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.85);
@@ -66,7 +64,6 @@ html:root[data-theme="dark"] body.lotr-mode {
   --f2b-ui-bg-blue-100: rgba(201, 162, 77, 0.14);
   --f2b-ui-bg-blue-500: #a8842e;
   --f2b-ui-bg-blue-600: #9a7a2a;
-  --f2b-ui-bg-blue-700: #6e561d;
   --f2b-ui-bg-green-600: #2f5d3a;
   --f2b-ui-bg-red-500: #8e2318;
   --f2b-ui-bg-green-soft: #142419;
@@ -75,7 +72,6 @@ html:root[data-theme="dark"] body.lotr-mode {
   --f2b-ui-bg-red-soft: #2e130e;
   --f2b-ui-bg-hover: rgba(201, 162, 77, 0.09);
   --f2b-ui-bg-blue-50-hover: rgba(201, 162, 77, 0.16);
-  --f2b-ui-bg-blue-500-hover: #b8933a;
   --f2b-ui-bg-blue-600-hover: #a8842e;
   --f2b-ui-bg-blue-700-hover: rgba(201, 162, 77, 0.18);
   --f2b-ui-bg-red-50-hover: #3d1810;
@@ -86,7 +82,6 @@ html:root[data-theme="dark"] body.lotr-mode {
   --f2b-ui-link-hover: var(--lotr-gold-pale);
   --f2b-ui-text-blue-700: var(--lotr-gold-bright);
   --f2b-ui-text-blue-800: var(--lotr-gold-pale);
-  --f2b-ui-text-amber-600: #e6a03c;
   --f2b-ui-text-amber-700: #f0c060;
   --f2b-ui-text-yellow: #f0c060;
   --f2b-ui-text-yellow-800: #f6d98e;

@@ -43,6 +43,82 @@ function openModal(modalId) {
 }
 
 // =========================================================================
+//  Confirmation Dialog
+// =========================================================================
+
+var CONFIRM_BUTTON_BASE_CLASS = 'w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm';
+var confirmDialogPending = null;
+
+function confirmButtonClass(danger) {
+  return CONFIRM_BUTTON_BASE_CLASS + (danger
+    ? ' bg-red-600 hover:bg-red-700 focus:ring-red-500'
+    : ' bg-blue-600 hover:bg-blue-700 focus:ring-blue-500');
+}
+
+// Index of the button that receives focus on Tab, so focus never leaves the dialog.
+function confirmFocusIndex(count, current, backwards) {
+  if (count < 1) return -1;
+  if (current < 0) return backwards ? count - 1 : 0;
+  return (current + (backwards ? count - 1 : 1)) % count;
+}
+
+// Asks in the app instead of the browser. Resolves true only when the user confirms.
+function confirmAction(options) {
+  options = options || {};
+  var modal = document.getElementById('confirmActionModal');
+  if (!modal) return Promise.resolve(false);
+  if (confirmDialogPending) confirmDialogPending.finish(false);
+  var title = document.getElementById('confirmActionTitle');
+  var message = document.getElementById('confirmActionMessage');
+  var confirmButton = document.getElementById('confirmActionConfirm');
+  var cancelButton = document.getElementById('confirmActionCancel');
+  var opener = document.activeElement;
+  title.textContent = options.title || '';
+  message.textContent = options.message || '';
+  confirmButton.textContent = options.confirmLabel || '';
+  confirmButton.className = confirmButtonClass(!!options.danger);
+  if (options.cancelLabel) {
+    cancelButton.removeAttribute('data-i18n');
+    cancelButton.textContent = options.cancelLabel;
+  } else {
+    setI18nText(cancelButton, 'modal.cancel', 'Cancel');
+  }
+
+  return new Promise(function(resolve) {
+    function onKeydown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        finish(false);
+      } else if (event.key === 'Tab') {
+        var buttons = [cancelButton, confirmButton];
+        event.preventDefault();
+        buttons[confirmFocusIndex(buttons.length, buttons.indexOf(document.activeElement), event.shiftKey)].focus();
+      }
+    }
+    function onConfirm() { finish(true); }
+    function onCancel() { finish(false); }
+    function finish(confirmed) {
+      if (confirmDialogPending !== pending) return;
+      confirmDialogPending = null;
+      document.removeEventListener('keydown', onKeydown, true);
+      confirmButton.removeEventListener('click', onConfirm);
+      cancelButton.removeEventListener('click', onCancel);
+      closeModal('confirmActionModal');
+      if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus();
+      resolve(confirmed);
+    }
+    var pending = { finish: finish };
+    confirmDialogPending = pending;
+    document.addEventListener('keydown', onKeydown, true);
+    confirmButton.addEventListener('click', onConfirm);
+    cancelButton.addEventListener('click', onCancel);
+    openModal('confirmActionModal');
+    cancelButton.focus();
+  });
+}
+
+// =========================================================================
 //  Whois and Logs Modal
 // =========================================================================
 
@@ -83,20 +159,20 @@ function openWhoisModal(eventIndex) {
   var event = latestBanEvents[eventIndex];
   document.getElementById('whoisModalIP').textContent = event.ip || t('common.not_available', 'N/A');
   var contentEl = document.getElementById('whoisModalContent');
-  contentEl.textContent = t('loading', 'Loading...');
+  contentEl.textContent = t('loading', 'Loading…');
   openModal('whoisModal');
   ensureBanEventDetail(event)
     .then(function() {
       if (!event.whois || !event.whois.trim()) {
         closeModal('whoisModal');
-        showToast(t('modal.toast.no_whois', 'No whois data available for this event'), 'info');
+        showToast(t('modal.toast.no_whois', 'No Whois data available for this event'), 'info');
         return;
       }
       contentEl.textContent = event.whois;
     })
     .catch(function(err) {
       closeModal('whoisModal');
-      showToast(t('modal.toast.whois_error', 'Error loading whois data') + ': ' + err.message, 'error');
+      showToast(t('modal.toast.whois_error', 'Error loading Whois data') + ': ' + err.message, 'error');
     });
 }
 
@@ -121,7 +197,7 @@ function openLogsModal(eventIndex) {
   document.getElementById('logsModalIP').textContent = event.ip || t('common.not_available', 'N/A');
   document.getElementById('logsModalJail').textContent = event.jail || t('common.not_available', 'N/A');
   var contentEl = document.getElementById('logsModalContent');
-  contentEl.textContent = t('loading', 'Loading...');
+  contentEl.textContent = t('loading', 'Loading…');
   openModal('logsModal');
   ensureBanEventDetail(event)
     .then(function() {
@@ -274,7 +350,7 @@ function openBanInsightsModal() {
         + '      <p class="font-mono text-base text-gray-900">' + escapeHtml(stat.ip || ' - ') + '</p>'
         + '      <p class="text-xs text-gray-500 mt-1">' + escapeHtml(statCountry) + '</p>'
         + '    </div>'
-        + '    <span class="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">' + formatNumber(stat.count || 0) + '×</span>'
+        + '    ' + renderEventStateLabel('recurring', formatNumber(stat.count || 0) + '×')
         + '  </div>'
         + '  <div class="mt-3 flex justify-between text-xs text-gray-500">'
         + '    <span>' + t('logs.overview.last_seen', 'Last seen') + '</span>'
@@ -287,22 +363,25 @@ function openBanInsightsModal() {
   updateTranslations();
   openModal('banInsightsModal');
   var modal = document.getElementById('banInsightsModal');
+  var loadErrorShown = false;
+  var showLoadError = function(err) {
+    console.error('Error loading chart libraries:', err);
+    if (loadErrorShown) return;
+    loadErrorShown = true;
+    showToast(t('logs.modal.charts_load_error', 'Could not load the charts. Check the connection and open Ban insights again.'), 'error');
+  };
   // The chart libraries are ~3 MB, so they load only when insights are opened.
-  Promise.all([
-    loadScriptOnce(assetUrl('/static/vendor/globe/globe.gl.min.js')),
-    loadScriptOnce(assetUrl('/static/vendor/echarts/echarts.min.js'))
-  ])
+  // The timeline and the globe start separately: a browser without WebGL still gets the timeline.
+  loadScriptOnce(assetUrl('/static/vendor/echarts/echarts.min.js'))
     .then(function() {
-      if (modal.classList.contains('hidden')) {
-        return;
-      }
-      renderInsightsGlobe();
-      initInsightsTimeline();
+      if (!modal.classList.contains('hidden')) initInsightsTimeline();
     })
-    .catch(function(err) {
-      console.error('Error loading chart libraries:', err);
-      showToast(t('logs.modal.charts_load_error', 'Could not load the charts. Check the connection and open Ban Insights again.'), 'error');
-    });
+    .catch(showLoadError);
+  loadScriptOnce(assetUrl('/static/vendor/globe/globe.gl.min.js'))
+    .then(function() {
+      if (!modal.classList.contains('hidden')) renderInsightsGlobe();
+    })
+    .catch(showLoadError);
 }
 
 // =========================================================================
@@ -331,8 +410,14 @@ var manageJailsRequestServer = null;
 
 function openManageJailsModal(options) {
   options = options || {};
+  var actions = document.getElementById('manageJailsActions');
+  if (actions) actions.classList.toggle('hidden', !currentServerId);
   if (!currentServerId) {
-    showToast(t('servers.selector.none', 'Please add and select a Fail2ban server first.'), 'info');
+    document.getElementById('jailsList').innerHTML = '<div class="p-3">'
+      + renderNoServerState('Jails belong to a server. Enable a server or add a new one first.', 'modal.jails_no_server', 'closeModal(\'manageJailsModal\'); openServerManager()')
+      + '</div>';
+    updateTranslations();
+    if (!options.silent) openModal('manageJailsModal');
     return;
   }
   var requestedServerId = currentServerId;
@@ -363,44 +448,45 @@ function openManageJailsModal(options) {
           + '      onclick="openJailConfigModal(\'' + jsEscapedJailName + '\')"'
           + '      class="text-xs px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors whitespace-nowrap"'
           + '      data-i18n="modal.filter_config_edit"'
-          + '      title="' + escapeHtml(t('modal.filter_config_edit', 'Edit Filter / Jail')) + '"'
+          + '      title="' + escapeHtml(t('modal.filter_config_edit', 'Edit filter / jail')) + '"'
           + '    >'
-          + escapeHtml(t('modal.filter_config_edit', 'Edit Filter / Jail'))
+          + escapeHtml(t('modal.filter_config_edit', 'Edit filter / jail'))
           + '    </button>'
           + '    <button'
           + '      type="button"'
           + '      onclick="deleteJail(\'' + jsEscapedJailName + '\')"'
-          + '      class="text-xs px-3 py-1.5 bg-red-500 text-white rounded hover:bg-red-600 transition-colors whitespace-nowrap"'
-          + '      title="' + escapeHtml(t('modal.delete_jail', 'Delete Jail')) + '"'
+          + '      class="inline-flex text-xs px-3 py-1.5 bg-red-500 text-white rounded hover:bg-red-600 transition-colors whitespace-nowrap"'
+          + '      title="' + escapeHtml(t('modal.delete_jail', 'Delete jail')) + '"'
+          + '      aria-label="' + escapeHtml(t('modal.delete_jail', 'Delete jail')) + '"'
           + '    >'
-          + '      <i class="fas fa-trash"></i>'
+          + '      ' + renderIcon('trash')
           + '    </button>'
-          + '    <label class="inline-flex relative items-center cursor-pointer">'
-          + '      <input'
-          + '        type="checkbox"'
-          + '        data-jail-name="' + escapedJailName + '" data-confirmed-enabled="' + String(!!jail.enabled) + '"'
-          + '        id="toggle-' + jail.jailName.replace(/[^a-zA-Z0-9]/g, '_') + '"'
-          + '        class="sr-only peer"'
+          + '    <input'
+          + '      type="checkbox"'
+          + '      data-jail-name="' + escapedJailName + '" data-confirmed-enabled="' + String(!!jail.enabled) + '"'
+          + '      id="toggle-' + jail.jailName.replace(/[^a-zA-Z0-9]/g, '_') + '"'
+          + '      class="settings-switch" aria-label="' + escapedJailName + '"'
           + isEnabled
-          + '      />'
-          + '      <div'
-          + '        class="jail-toggle-track w-11 h-6 bg-gray-200 rounded-full peer-focus:ring-4 peer-focus:ring-blue-300 peer-checked:bg-blue-600 transition-colors"'
-          + '      ></div>'
-          + '      <span'
-          + '        class="jail-toggle-thumb absolute left-1 top-1/2 -translate-y-1/2 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-5"'
-          + '      ></span>'
-          + '    </label>'
+          + '    />'
           + '  </div>'
           + '</div>';
       }).join('');
 
-      document.getElementById('jailsList').innerHTML = data.available === false
-        ? '<p class="p-3 text-gray-500">' + escapeHtml(data.staleReason === 'refresh_failed' || data.refreshError
-          ? t('modal.jails_unavailable', 'Unable to load jails. Check the server connection.')
-          : t('modal.loading_jails', 'Loading jails…')) + '</p>'
-        : html ||
-        '<p class="p-3 text-gray-500" data-i18n="modal.toast.no_jails">' +
-        escapeHtml(t('modal.toast.no_jails', 'No jails found for this server.')) + '</p>';
+      var emptyState;
+      if (data.available === false) {
+        emptyState = data.staleReason === 'refresh_failed' || data.refreshError
+          ? renderEmptyState({
+            title: 'Server not reachable', titleKey: 'dashboard.status.unavailable_title',
+            body: 'Unable to load jails. Check the server connection.', bodyKey: 'modal.jails_unavailable'
+          })
+          : renderLoadingState(t('modal.loading_jails', 'Loading jails…'));
+      } else if (!html) {
+        emptyState = renderEmptyState({
+          title: 'No jails on this server', titleKey: 'modal.no_jails_title',
+          body: 'Create a jail to protect a service on this server.', bodyKey: 'modal.no_jails_body'
+        });
+      }
+      document.getElementById('jailsList').innerHTML = emptyState ? '<div class="p-3">' + emptyState + '</div>' : html;
 
       document.querySelectorAll('#jailsList input[type="checkbox"]').forEach(function(checkbox) {
         checkbox.addEventListener('change', function() {

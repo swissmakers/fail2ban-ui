@@ -304,13 +304,6 @@ type execution struct {
 	id     string
 }
 
-func ID(ctx context.Context) string {
-	if x, ok := ctx.Value(executionKey{}).(*execution); ok {
-		return x.id
-	}
-	return ""
-}
-
 func Report(ctx context.Context, phase, message string) error {
 	x, ok := ctx.Value(executionKey{}).(*execution)
 	if !ok {

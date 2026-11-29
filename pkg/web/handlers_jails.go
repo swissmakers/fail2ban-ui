@@ -19,7 +19,6 @@ package web
 import (
 	"errors"
 	"net/http"
-	"regexp"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -168,7 +167,7 @@ func TestLogpathHandler(c *gin.Context) {
 					"inaccessible":  true,
 					"files":         []string{},
 					"error":         "",
-					"message":       "Cannot verify: the connector cannot read the log directory. Check its directory permissions. Fail2Ban must validate the configuration before the jail can be enabled.",
+					"message":       "Cannot verify: the connector cannot read the log directory. Check its directory permissions. Fail2ban must validate the configuration before the jail can be enabled.",
 				})
 				continue
 			}
@@ -217,35 +216,6 @@ func ManageJailsHandler(c *gin.Context) {
 	resp := snapshotMetadata(view)
 	resp["jails"] = view.Configured
 	c.JSON(http.StatusOK, resp)
-}
-
-var jailErrorPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`Errors in jail '([^']+)'`),
-	regexp.MustCompile(`Have not found any log file for (\S+) jail`),
-}
-
-func parseJailErrorsFromReloadOutput(output string) []string {
-	var problematicJails []string
-	for line := range strings.SplitSeq(output, "\n") {
-		for _, pattern := range jailErrorPatterns {
-			for _, matches := range pattern.FindAllStringSubmatch(line, -1) {
-				if len(matches) > 1 {
-					problematicJails = append(problematicJails, matches[1])
-				}
-			}
-		}
-	}
-
-	seen := make(map[string]bool)
-	uniqueJails := []string{}
-	for _, jail := range problematicJails {
-		if !seen[jail] {
-			seen[jail] = true
-			uniqueJails = append(uniqueJails, jail)
-		}
-	}
-
-	return uniqueJails
 }
 
 // Enables/disables jails and reloads Fail2ban.

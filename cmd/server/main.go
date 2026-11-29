@@ -172,7 +172,7 @@ func main() {
 		log.Println("--- Middle-earth Security Realm activated ---")
 		log.Println("🎭 LOTR Mode: The guardians of Middle-earth stand ready!")
 	} else {
-		log.Println("--- Fail2Ban-UI started in", gin.Mode(), "mode ---")
+		log.Println("--- Fail2ban-UI started in", gin.Mode(), "mode ---")
 	}
 	if bp := shared.BasePath(); bp != "" {
 		log.Printf("HTTP base path: %s (from BASE_PATH)\n", bp)
@@ -198,7 +198,7 @@ func main() {
 
 	// Stop catching signals so a second one kills an unresponsive shutdown
 	stop()
-	log.Println("Shutdown signal received, stopping Fail2Ban-UI ...")
+	log.Println("Shutdown signal received, stopping Fail2ban-UI ...")
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
@@ -210,7 +210,7 @@ func main() {
 		log.Printf("background operations will reconcile on restart: %v", err)
 	}
 	fail2ban.GetManager().Close()
-	log.Println("Fail2Ban-UI stopped.")
+	log.Println("Fail2ban-UI stopped.")
 }
 
 func printWelcomeBanner(bindAddress, appPort string, isLOTRMode bool) {
@@ -246,7 +246,7 @@ Listening on: http://%s:%s
   /'\_   _/'\
   \___)=(___/
 
-Fail2Ban UI - A Swissmade Management Interface
+Fail2ban-UI - A Swissmade Management Interface
 ----------------------------------------------
 Developers:   https://swissmakers.ch
 Mode:         %s

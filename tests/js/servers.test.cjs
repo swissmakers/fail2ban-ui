@@ -12,8 +12,41 @@ for (const name of ['utils.js', 'servers.js']) {
   const filename = path.join(jsDir, name);
   vm.runInContext(fs.readFileSync(filename, 'utf8'), context, { filename });
 }
-const { serverHealthBadge, aggregateServerHealth, applyServerHealthUpdate } = context;
+const { serverHealthBadge, aggregateServerHealth, applyServerHealthUpdate, serverSubtitleText, serverConnectionText } = context;
 const plain = value => JSON.parse(JSON.stringify(value));
+
+const subtitleCases = [
+  ['a name equal to the hostname is shown once', { name: 'web01.example.com', type: 'local', hostname: 'web01.example.com' }, 'web01.example.com - LOCAL'],
+  ['the hostname comparison ignores case', { name: 'Web01.example.com', type: 'local', hostname: 'web01.example.com' }, 'Web01.example.com - LOCAL'],
+  ['a different hostname is kept', { name: 'Edge proxy', type: 'local', hostname: 'proxy01.example.com' }, 'Edge proxy - LOCAL - proxy01.example.com'],
+  ['no hostname', { name: 'Fail2ban', type: 'local' }, 'Fail2ban - LOCAL'],
+  ['a missing type means local and a missing name the ID', { id: 'local' }, 'local - LOCAL'],
+  ['SSH with port', { name: 'Mail', type: 'ssh', host: 'mail01.example.com', port: 3082 }, 'Mail - SSH - mail01.example.com:3082'],
+  ['an SSH host equal to the name keeps only the port', { name: 'mail01.example.com', type: 'ssh', host: 'mail01.example.com', port: 22 }, 'mail01.example.com - SSH - Port 22'],
+  ['agent', { name: 'web02.example.com', type: 'agent', agentUrl: 'https://web02.example.com:9700' }, 'web02.example.com - AGENT']
+];
+
+for (const [name, server, expected] of subtitleCases) {
+  test('serverSubtitleText: ' + name, () => {
+    assert.equal(serverSubtitleText(server), expected);
+  });
+}
+
+const connectionCases = [
+  ['local without an address', { name: 'Fail2ban', type: 'local' }, 'LOCAL'],
+  ['a hostname equal to the name is left out', { name: 'Web01.example.com', type: 'local', hostname: 'web01.example.com' }, 'LOCAL'],
+  ['a different hostname is kept', { name: 'Edge proxy', type: 'local', hostname: 'proxy01.example.com' }, 'LOCAL - proxy01.example.com'],
+  ['SSH with port', { name: 'Mail', type: 'ssh', host: 'mail01.example.com', port: 3082 }, 'SSH - mail01.example.com:3082'],
+  ['an SSH host equal to the name keeps only the port', { name: 'mail01.example.com', type: 'ssh', host: 'mail01.example.com', port: 22 }, 'SSH - Port 22'],
+  ['an agent shows its URL, also when the host equals the name', { name: 'web02.example.com', type: 'agent', hostname: 'web02.example.com', agentUrl: 'https://web02.example.com:9700' }, 'AGENT - https://web02.example.com:9700'],
+  ['an agent without URL falls back to the hostname', { name: 'Agent', type: 'agent', hostname: 'web02.example.com' }, 'AGENT - web02.example.com']
+];
+
+for (const [name, server, expected] of connectionCases) {
+  test('serverConnectionText: ' + name, () => {
+    assert.equal(serverConnectionText(server), expected);
+  });
+}
 
 const badgeCases = [
   ['ok', { state: 'ok' }, { state: 'ok', dotClass: 'bg-green-500', textClass: 'text-green-600', label: 'Healthy' }],
@@ -102,7 +135,7 @@ function cardHarness(servers, expanded = []) {
     translations: {}, serversCache: servers,
     document: { getElementById: id => ({ serverManagerList: list, serverManagerListEmpty: emptyState }[id]) },
     escapeHtml: value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])),
-    formatDateTime: value => value || '',
+    formatDateTime: value => value || '', formatDateTimeShort: value => value || '',
     sortServersForDisplay: values => values,
     updateTranslations() {}
   });
@@ -199,6 +232,30 @@ test('server cards wrap fingerprints and keep all actions accessible without hor
   assert.doesNotMatch(html, /makeDefaultServer\(|deleteServer\(|Set default|>Delete</);
 });
 
+test('server cards leave out what is the default or belongs to the edit form', () => {
+  const h = cardHarness([
+    { id: 'srv-1', name: 'web01.example.com', type: 'local', hostname: 'web01.example.com', enabled: true, isDefault: true,
+      socketPath: '/var/run/fail2ban/fail2ban.sock', tags: ['prod', 'web'],
+      health: { state: 'ok', checkedAt: '2026-10-08T12:00:10Z' }, configSync: { lastApplied: '2026-10-07T09:30:00Z' } },
+    { id: 'srv-2', name: 'Second instance', type: 'local', enabled: false,
+      socketPath: '/run/f2b-second/fail2ban.sock', configPath: '/etc/fail2ban-second', configSync: { lastApplied: '2026-10-01T08:00:00Z' } }
+  ]);
+  h.context.renderServerManagerList();
+  const card = id => h.list.innerHTML.split('data-server-card="' + id + '"')[1].split('data-server-editor-slot')[0];
+  const first = card('srv-1');
+  const second = card('srv-2');
+  assert.doesNotMatch(first, /servers\.badge\.enabled|servers\.badge\.disabled|servers\.card\.server_id|Socket path|Configuration path/);
+  assert.match(first, /<span class="break-all">LOCAL<\/span><span class="text-xs break-words">prod, web<\/span>/);
+  const status = first.match(/<p class="server-card-status[^"]*">.*?<\/p>/)[0];
+  assert.match(status, /Healthy.*Last checked: 2026-10-08T12:00:10Z.*Configuration last applied: 2026-10-07T09:30:00Z/);
+  assert.equal(first.match(/Configuration last applied/g).length, 1);
+  assert.match(second, /servers\.badge\.disabled/);
+  assert.match(second, /Socket path: <code[^>]*>\/run\/f2b-second\/fail2ban\.sock<\/code>/);
+  assert.match(second, /Configuration path: <code[^>]*>\/etc\/fail2ban-second<\/code>/);
+  assert.doesNotMatch(second, /server-card-status/);
+  assert.match(second, /<p class="mt-2 text-xs"><span[^>]*>Configuration last applied: 2026-10-01T08:00:00Z<\/span><\/p>/);
+});
+
 test('an opened diagnostics section remains open during background server refreshes', () => {
   const servers = [{ id: 'ssh', enabled: true, hostKeyError: true, health: { state: 'down', error: sshHostKeyDiagnostic } }];
   const h = cardHarness(servers, ['ssh']);
@@ -278,8 +335,8 @@ function editorHarness(servers, mobile = false) {
       for (const child of this.children) child.parentNode = null;
       this.children = [];
       if (this.id === 'serverManagerList') {
-        for (const match of value.matchAll(/data-server-editor-slot="([^"]+)"/g)) {
-          this.appendChild(new Element('', { 'data-server-editor-slot': match[1] }));
+        for (const match of value.matchAll(/data-server-(card|editor-slot)="([^"]+)"/g)) {
+          this.appendChild(new Element('', { ['data-server-' + match[1]]: match[2] }));
         }
       }
     }
@@ -310,7 +367,7 @@ function editorHarness(servers, mobile = false) {
     querySelectorAll(selector) {
       const result = [];
       for (const child of this.children) {
-        if (selector === '[data-server-editor-slot]' && child.attributes['data-server-editor-slot']) result.push(child);
+        if (child.attributes[selector.slice(1, -1)]) result.push(child);
         result.push(...child.querySelectorAll(selector));
       }
       return result;
@@ -329,7 +386,8 @@ function editorHarness(servers, mobile = false) {
   for (const id of ['serverId', 'serverName', 'serverType', 'serverHost', 'serverPort', 'serverSocket',
     'serverConfigPath', 'serverHostname', 'serverSSHUser', 'serverSSHKey', 'serverSSHKeySelect',
     'serverAgentUrl', 'serverAgentSecret', 'serverTags', 'serverDefault', 'serverEnabled',
-    'serverReverseTunnel', 'serverTunnelPort', 'serverConfigPathGroup', 'serverTunnelPortGroup', 'serverDeleteButton']) {
+    'serverReverseTunnel', 'serverTunnelPort', 'serverConfigPathGroup', 'serverTunnelPortGroup', 'serverDeleteButton',
+    'serverIdInfo', 'serverIdValue']) {
     form.appendChild(new Element(id));
   }
   function find(id, node = body) {
@@ -348,9 +406,9 @@ function editorHarness(servers, mobile = false) {
     document, translations: {}, serversCache: servers, sshKeysCache: [], currentServerId: null,
     window: { matchMedia: () => media, localStorage: { getItem() { return null; }, removeItem() {} } },
     escapeHtml: value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])),
-    formatDateTime: value => value || '', sortServersForDisplay: values => values,
+    formatDateTime: value => value || '', formatDateTimeShort: value => value || '', sortServersForDisplay: values => values,
     updateTranslations() {}, showLoading() {}, showToast() {}, appPath: value => value,
-    confirm: () => true
+    confirmAction: () => Promise.resolve(true)
   });
   for (const name of ['utils.js', 'servers.js']) {
     vm.runInContext(fs.readFileSync(path.join(jsDir, name), 'utf8'), context);
@@ -418,6 +476,33 @@ test('health refreshes and breakpoint changes preserve the same form, draft valu
   assert.equal(h.editor.parentNode, h.slot('b'));
 });
 
+test('the card in edit is marked and its Server-ID is shown in the form, both only while editing', () => {
+  for (const mobile of [false, true]) {
+    const h = editorHarness(editableServers(), mobile);
+    const marked = () => h.list.querySelectorAll('[data-server-card]')
+      .filter(card => card.classList.contains('server-card-editing')).map(card => card.getAttribute('data-server-card'));
+    assert.deepEqual(marked(), []);
+    assert.equal(h.find('serverIdInfo').classList.contains('hidden'), true);
+    h.context.editServer('b');
+    assert.deepEqual(marked(), ['b']);
+    assert.equal(h.find('serverIdInfo').classList.contains('hidden'), false);
+    assert.equal(h.find('serverIdValue').textContent, 'b');
+    h.context.renderServerManagerList();
+    assert.deepEqual(marked(), ['b'], 'the mark survives a background refresh of the cards');
+    h.context.editServer('a');
+    assert.deepEqual(marked(), ['a']);
+    assert.equal(h.find('serverIdValue').textContent, 'a');
+    h.context.resetServerForm();
+    assert.deepEqual(marked(), [], 'a new server has no card and no ID yet');
+    assert.equal(h.find('serverIdInfo').classList.contains('hidden'), true);
+    assert.equal(h.find('serverIdValue').textContent, '');
+    h.context.editServer('a');
+    h.context.showServerManagerInfoView();
+    assert.deepEqual(marked(), []);
+    assert.equal(h.find('serverIdInfo').classList.contains('hidden'), true);
+  }
+});
+
 test('new/reset/info views return home and hide Delete; a removed edited server cannot remain editable', () => {
   const h = editorHarness(editableServers(), true);
   h.context.editServer('b');
@@ -456,6 +541,7 @@ test('deleting the edited server closes its editor without closing a different s
     };
     h.context.editServer('b');
     const pending = h.context.deleteServer('b');
+    await new Promise(setImmediate);
     if (switchWhileWaiting) h.context.editServer('a');
     complete({ json: async () => ({}) });
     await pending;

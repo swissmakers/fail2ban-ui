@@ -32,7 +32,7 @@ function renderHeaderServerProblems() {
       reason = t('servers.card.host_key_error', 'SSH host key changed') + '. '
         + t('servers.card.host_key_blocked', 'Connection blocked. Verify the new fingerprint on the server before accepting it.');
     } else if (server.health.state === 'busy') {
-      reason = t('operations.health_busy', 'Fail2Ban is applying a change. Status updates will resume when it finishes.');
+      reason = t('operations.health_busy', 'Fail2ban is applying a change. Status updates will resume when it finishes.');
     } else if (!reason && server.health.fail2banOk === false) {
       reason = t('servers.health.fail2ban_down', 'Fail2ban is not responding on this server.');
     } else if (!reason && server.health.callbackOk === false) {
@@ -158,17 +158,17 @@ function createWebSocketTooltip() {
       return;
     }
     const protocol = info.secure
-      ? t('header.websocket.tooltip.protocol_wss_secure', 'WSS (Secure)')
+      ? t('header.websocket.tooltip.protocol_wss_secure', 'WSS (secure)')
       : t('header.websocket.tooltip.protocol_ws', 'WS');
     tooltip.innerHTML = `
-      <div class="font-semibold mb-2 text-green-400 border-b border-gray-700 pb-1">${escapeHtml(t('header.websocket.tooltip.title', 'WebSocket Connection'))}</div>
+      <div class="font-semibold mb-2 text-green-400 border-b border-gray-700 pb-1">${escapeHtml(t('header.websocket.tooltip.title', 'WebSocket connection'))}</div>
       <div class="space-y-1">
         <div class="flex justify-between">
           <span class="text-gray-400">${escapeHtml(t('header.websocket.tooltip.duration', 'Duration:'))}</span>
           <span class="text-green-400 font-medium">${escapeHtml(info.duration)}</span>
         </div>
         <div class="flex justify-between">
-          <span class="text-gray-400">${escapeHtml(t('header.websocket.tooltip.last_heartbeat', 'Last Heartbeat:'))}</span>
+          <span class="text-gray-400">${escapeHtml(t('header.websocket.tooltip.last_heartbeat', 'Last heartbeat:'))}</span>
           <span class="text-blue-400 font-medium">${escapeHtml(info.lastHeartbeat)}</span>
         </div>
         <div class="flex justify-between">

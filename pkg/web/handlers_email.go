@@ -17,17 +17,26 @@
 package web
 
 import (
+	"bytes"
+	"crypto/rand"
 	"crypto/tls"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
+	"io"
 	"io/fs"
 	"log"
 	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
 	"net"
 	"net/http"
+	"net/mail"
 	"net/smtp"
+	"net/textproto"
+	"net/url"
 	"os"
 	"regexp"
 	"sort"
@@ -35,15 +44,18 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"github.com/swissmakers/fail2ban-ui/internal/config"
+	"github.com/swissmakers/fail2ban-ui/internal/enrichment"
 	"github.com/swissmakers/fail2ban-ui/internal/shared"
 )
 
 var (
 	httpQuotedStatusPattern = regexp.MustCompile(`"[^"]*"\s+(\d{3})\b`)
 	httpPlainStatusPattern  = regexp.MustCompile(`\s(\d{3})\s+(?:\d+|-)`)
+	messageIDDomainPattern  = regexp.MustCompile(`^[A-Za-z0-9.-]+$`)
 	suspiciousLogIndicators = []string{
 		"select ",
 		"union ",
@@ -65,6 +77,7 @@ var (
 type emailDetail struct {
 	Label string
 	Value string
+	Mono  bool
 }
 
 // Filters relevant logs for the email alert to show relevant lines.
@@ -197,15 +210,110 @@ func getEmailTranslation(lang, key string) string {
 
 // Reads the email template style from environment variable (default: "modern").
 func getEmailStyle() string {
-	style := os.Getenv("emailStyle")
-	if style == "classic" {
+	switch os.Getenv("emailStyle") {
+	case "classic":
 		return "classic"
+	case "minimal":
+		return "minimal"
 	}
 	return "modern"
 }
 
-// Connects to the SMTP server and delivers a single HTML message.
-func sendEmail(to, subject, body string, settings config.AppSettings) error {
+// Formats the From header and adds the product name as display name when the address has none.
+func formatFromHeader(from string) string {
+	addr, err := mail.ParseAddress(from)
+	if err != nil {
+		return sanitizeHeaderValue(from)
+	}
+	if addr.Name == "" {
+		addr.Name = "Fail2ban-UI"
+	}
+	return sanitizeHeaderValue(addr.String())
+}
+
+// Builds a Message-ID with one "@" as RFC 5322 requires, using the sender's domain.
+func newMessageID(from string, now time.Time) string {
+	domain := "fail2ban-ui.invalid"
+	if addr, err := mail.ParseAddress(from); err == nil {
+		if _, d, ok := strings.Cut(addr.Address, "@"); ok && messageIDDomainPattern.MatchString(d) {
+			domain = d
+		}
+	}
+	random := make([]byte, 8)
+	_, _ = rand.Read(random)
+	return fmt.Sprintf("<%d.%s@%s>", now.UnixNano(), hex.EncodeToString(random), domain)
+}
+
+// Writes body as quoted-printable, which keeps every line under the SMTP limit of 998 characters.
+func writeQuotedPrintable(w io.Writer, body string) error {
+	qp := quotedprintable.NewWriter(w)
+	if _, err := qp.Write([]byte(body)); err != nil {
+		return err
+	}
+	return qp.Close()
+}
+
+// Writes the parts one after another, without joining them into one string first.
+func writeStrings(w io.StringWriter, parts ...string) {
+	for _, part := range parts {
+		w.WriteString(part)
+	}
+}
+
+// Builds the complete message: headers plus an HTML part, or a text and an HTML alternative.
+func buildMIMEMessage(from string, recipients []string, msg alertEmail, now time.Time) ([]byte, error) {
+	var b bytes.Buffer
+	header := func(name, value string) {
+		writeStrings(&b, name, ": ", value, "\r\n")
+	}
+	header("From", formatFromHeader(from))
+	// Build the To header with all recipients, comma-space separated
+	header("To", sanitizeHeaderValue(strings.Join(recipients, ", ")))
+	header("Subject", mime.QEncoding.Encode("UTF-8", msg.Subject))
+	header("Date", now.Format(time.RFC1123Z))
+	header("Message-ID", newMessageID(from, now))
+	header("MIME-Version", "1.0")
+	// Tells auto-responders (RFC 3834) and Exchange not to answer the alert.
+	header("Auto-Submitted", "auto-generated")
+	header("X-Auto-Response-Suppress", "All")
+	if msg.Event != "" {
+		header("X-Fail2ban-UI-Event", sanitizeHeaderValue(msg.Event))
+	}
+	if msg.Text == "" {
+		header("Content-Type", `text/html; charset="UTF-8"`)
+		header("Content-Transfer-Encoding", "quoted-printable")
+		b.WriteString("\r\n")
+		if err := writeQuotedPrintable(&b, msg.HTML); err != nil {
+			return nil, err
+		}
+		return b.Bytes(), nil
+	}
+	mw := multipart.NewWriter(&b)
+	header("Content-Type", `multipart/alternative; boundary="`+mw.Boundary()+`"`)
+	b.WriteString("\r\n")
+	for _, part := range []struct{ contentType, body string }{
+		{`text/plain; charset="UTF-8"`, msg.Text},
+		{`text/html; charset="UTF-8"`, msg.HTML},
+	} {
+		w, err := mw.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {part.contentType},
+			"Content-Transfer-Encoding": {"quoted-printable"},
+		})
+		if err != nil {
+			return nil, err
+		}
+		if err := writeQuotedPrintable(w, part.body); err != nil {
+			return nil, err
+		}
+	}
+	if err := mw.Close(); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
+}
+
+// Connects to the SMTP server and delivers a single message.
+func sendEmail(to string, email alertEmail, settings config.AppSettings) error {
 	recipients := shared.SplitCommaList(to)
 	if len(recipients) == 0 {
 		return errors.New("no recipients configured")
@@ -224,20 +332,10 @@ func sendEmail(to, subject, body string, settings config.AppSettings) error {
 		return err
 	}
 
-	fromHeader := sanitizeHeaderValue(settings.SMTP.From)
-	// Build the To header with all recipients, comma-space separated
-	toHeader := sanitizeHeaderValue(strings.Join(recipients, ", "))
-	msgID := sanitizeHeaderValue(fmt.Sprintf("<%d.%s@fail2ban-ui>", time.Now().UnixNano(), settings.SMTP.From))
-	subjectHeader := mime.QEncoding.Encode("UTF-8", subject)
-	message := "From: " + fromHeader + "\r\n" +
-		"To: " + toHeader + "\r\n" +
-		"Subject: " + subjectHeader + "\r\n" +
-		"Date: " + time.Now().Format(time.RFC1123Z) + "\r\n" +
-		"Message-ID: " + msgID + "\r\n" +
-		"MIME-Version: 1.0\r\n" +
-		"Content-Type: text/html; charset=\"UTF-8\"\r\n" +
-		"\r\n" + body
-	msg := []byte(message)
+	msg, err := buildMIMEMessage(settings.SMTP.From, recipients, email, time.Now())
+	if err != nil {
+		return fmt.Errorf("failed to build message: %w", err)
+	}
 
 	smtpHost := settings.SMTP.Host
 	smtpPort := settings.SMTP.Port
@@ -532,6 +630,566 @@ func buildLOTREmailBody(title, headline, intro string, details []emailDetail, wh
 </html>`, html.EscapeString(title), html.EscapeString(headline), html.EscapeString(intro), detailRows, html.EscapeString(whoisTitle), whoisHTML, html.EscapeString(logsTitle), logsHTML, html.EscapeString(footerText), year)
 }
 
+// Colours, fonts and fixed strings of the minimal template; the accent colour marks the kind of event.
+const (
+	emailAccentBan   = "#b42318"
+	emailAccentUnban = "#1a7f37"
+	emailAccentTest  = "#6e7781"
+	emailTextColor   = "#1f2328"
+	emailMutedColor  = "#59636e"
+	emailRuleColor   = "#d1d9e0"
+	emailCodeBg      = "#f6f8fa"
+	emailFontStack   = "'Segoe UI',Helvetica,Arial,sans-serif"
+	emailMonoStack   = "Consolas,Menlo,'Liberation Mono','Courier New',monospace"
+	emailSubjectTag  = "[Fail2ban-UI] "
+	emailLogMarker   = "*"
+)
+
+// Content of one email in the minimal template, rendered as HTML and as plain text.
+type emailContent struct {
+	Lang           string
+	Accent         string
+	Summary        string
+	Facts          []emailDetail
+	IP             string
+	LogsTitle      string
+	LogsNote       string
+	Logs           string
+	NoLogs         string
+	WhoisTitle     string
+	WhoisFacts     []emailDetail
+	WhoisFullTitle string
+	WhoisFull      string
+	NoWhois        string
+	SentBy         string
+	URL            string
+	Reason         string
+}
+
+// Subject, bodies and event name of one outgoing email.
+type alertEmail struct {
+	Subject string
+	HTML    string
+	Text    string
+	Event   string
+}
+
+// Where the sending Fail2ban-UI instance can be reached, for the footer and the test subject.
+type emailInstance struct {
+	URL  string
+	Host string
+}
+
+// Resolves the sending instance from the settings and the host name of this machine.
+func currentEmailInstance(settings config.AppSettings) emailInstance {
+	hostname, _ := os.Hostname()
+	return resolveEmailInstance(settings.CallbackURL, hostname)
+}
+
+// Uses the callback URL as link when recipients can reach it, else names the host the UI runs on.
+func resolveEmailInstance(callbackURL, osHostname string) emailInstance {
+	inst := emailInstance{Host: osHostname}
+	u, err := url.Parse(strings.TrimSpace(callbackURL))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+		return inst
+	}
+	host := u.Hostname()
+	if ip := net.ParseIP(host); (ip != nil && ip.IsLoopback()) || strings.EqualFold(host, "localhost") {
+		return inst
+	}
+	return emailInstance{URL: u.String(), Host: host}
+}
+
+// Replaces {name} tokens in a translation in one pass, so values cannot inject further tokens.
+func fillEmailTemplate(tpl string, values map[string]string) string {
+	var b strings.Builder
+	for {
+		start := strings.IndexByte(tpl, '{')
+		if start < 0 {
+			b.WriteString(tpl)
+			return b.String()
+		}
+		end := strings.IndexByte(tpl[start:], '}')
+		if end < 0 {
+			b.WriteString(tpl)
+			return b.String()
+		}
+		name := tpl[start+1 : start+end]
+		b.WriteString(tpl[:start])
+		if v, ok := values[name]; ok {
+			b.WriteString(v)
+		} else {
+			b.WriteString(tpl[start : start+end+1])
+		}
+		tpl = tpl[start+end+1:]
+	}
+}
+
+// Shortens s to max runes so a hostile value cannot stretch the subject header.
+func truncateRunes(s string, max int) string {
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	return string(r[:max-1]) + "…"
+}
+
+// Builds a subject such as "[Fail2ban-UI] Banned 203.0.113.9 in sshd on web01".
+func emailSubject(tpl, ip, jail, host string) string {
+	return emailSubjectTag + fillEmailTemplate(tpl, map[string]string{
+		"ip":   truncateRunes(ip, 64),
+		"jail": truncateRunes(jail, 64),
+		"host": truncateRunes(host, 100),
+	})
+}
+
+// Formats the event time with its zone, for example "2026-11-27 14:02:52 CET (UTC+01:00)".
+func formatEmailTime(t time.Time) string {
+	name, offset := t.Zone()
+	if offset == 0 {
+		return t.UTC().Format("2006-01-02 15:04:05") + " UTC"
+	}
+	// Zones without an abbreviation report their offset as name, which would appear twice.
+	if name == "" || name[0] == '+' || name[0] == '-' {
+		return t.Format("2006-01-02 15:04:05 (UTC-07:00)")
+	}
+	return t.Format("2006-01-02 15:04:05 MST (UTC-07:00)")
+}
+
+// Converts a locale name such as "de_ch" to an HTML language tag.
+func emailLangTag(lang string) string {
+	tag := strings.ReplaceAll(lang, "_", "-")
+	if base, region, ok := strings.Cut(tag, "-"); ok {
+		return strings.ToLower(base) + "-" + strings.ToUpper(region)
+	}
+	if tag == "" {
+		return "en"
+	}
+	return strings.ToLower(tag)
+}
+
+// Reports whether c may belong to an IP address, used to find the address as a whole token.
+func isIPTokenByte(c byte) bool {
+	return c == '.' || c == ':' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+}
+
+// Returns the byte offsets of every whole-token occurrence of ip in line.
+func ipTokenSpans(line, ip string) [][2]int {
+	if ip == "" {
+		return nil
+	}
+	var spans [][2]int
+	for from := 0; from < len(line); {
+		i := strings.Index(line[from:], ip)
+		if i < 0 {
+			break
+		}
+		start, end := from+i, from+i+len(ip)
+		before := start == 0 || !isIPTokenByte(line[start-1])
+		after := end == len(line) || !isIPTokenByte(line[end])
+		// A trailing dot ends a sentence, not an address.
+		if !after && line[end] == '.' && (end+1 == len(line) || !isIPTokenByte(line[end+1])) {
+			after = true
+		}
+		if before && after {
+			spans = append(spans, [2]int{start, end})
+		}
+		from = start + 1
+	}
+	return spans
+}
+
+// Escapes a log line and sets every occurrence of ip in bold.
+func markIPInLogLine(line, ip string) string {
+	spans := ipTokenSpans(line, ip)
+	if len(spans) == 0 {
+		return html.EscapeString(line)
+	}
+	var b strings.Builder
+	last := 0
+	for _, s := range spans {
+		b.WriteString(html.EscapeString(line[last:s[0]]))
+		b.WriteString("<b>")
+		b.WriteString(html.EscapeString(line[s[0]:s[1]]))
+		b.WriteString("</b>")
+		last = s[1]
+	}
+	b.WriteString(html.EscapeString(line[last:]))
+	return b.String()
+}
+
+// Splits captured log text into non-empty lines.
+func emailLogLines(logs string) []string {
+	var lines []string
+	for line := range strings.SplitSeq(logs, "\n") {
+		line = strings.TrimRight(line, "\r \t")
+		if line != "" {
+			lines = append(lines, line)
+		}
+	}
+	return lines
+}
+
+// Drops comment lines and repeated blank lines from a WHOIS record.
+func cleanWhoisForEmail(whois string) string {
+	var out []string
+	blank := true
+	for line := range strings.SplitSeq(whois, "\n") {
+		line = strings.TrimRight(line, "\r \t")
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "#") || strings.HasPrefix(trimmed, "%") {
+			continue
+		}
+		if trimmed == "" {
+			if !blank {
+				out = append(out, "")
+			}
+			blank = true
+			continue
+		}
+		out = append(out, line)
+		blank = false
+	}
+	return strings.TrimSpace(strings.Join(out, "\n"))
+}
+
+// Picks the WHOIS fields a responder needs: network, name, owner, country, AS number and abuse contact.
+func whoisKeyFacts(whois, lang string) []emailDetail {
+	fields := enrichment.ParseWhois(whois)
+	get := func(keys ...string) string {
+		for _, k := range keys {
+			if v, ok := fields[k].(string); ok && strings.TrimSpace(v) != "" {
+				return strings.TrimSpace(v)
+			}
+		}
+		return ""
+	}
+	asn := get("whois.asn")
+	if asn != "" {
+		asn = "AS" + asn
+	}
+	facts := []emailDetail{
+		{Label: getEmailTranslation(lang, "email.whois.network"), Value: get("whois.cidr", "whois.net_range"), Mono: true},
+		{Label: getEmailTranslation(lang, "email.whois.net_name"), Value: get("whois.net_name")},
+		{Label: getEmailTranslation(lang, "email.whois.organisation"), Value: get("whois.org_name", "whois.org_id")},
+		{Label: getEmailTranslation(lang, "email.ban.details.country"), Value: get("whois.country")},
+		{Label: getEmailTranslation(lang, "email.whois.asn"), Value: asn},
+		{Label: getEmailTranslation(lang, "email.whois.abuse"), Value: get("whois.abuse_email")},
+	}
+	return nonEmptyDetails(facts)
+}
+
+// Removes rows without a value.
+func nonEmptyDetails(details []emailDetail) []emailDetail {
+	out := details[:0:0]
+	for _, d := range details {
+		if strings.TrimSpace(d.Value) != "" {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// Fills the parts that the ban and unban emails share.
+func eventEmailContent(lang, accent, summaryKey, ip, jail, hostname, whois string, facts []emailDetail, inst emailInstance) emailContent {
+	host := hostname
+	if host == "" {
+		host = "-"
+	}
+	c := emailContent{
+		Lang:    lang,
+		Accent:  accent,
+		Summary: fillEmailTemplate(getEmailTranslation(lang, summaryKey), map[string]string{"ip": ip, "jail": jail, "host": host}),
+		Facts:   nonEmptyDetails(facts),
+		IP:      ip,
+
+		WhoisTitle:     getEmailTranslation(lang, "email.whois.summary_title"),
+		WhoisFacts:     whoisKeyFacts(whois, lang),
+		WhoisFullTitle: getEmailTranslation(lang, "email.whois.full_title"),
+		WhoisFull:      cleanWhoisForEmail(whois),
+		NoWhois:        getEmailTranslation(lang, "email.whois.no_data"),
+	}
+	setEmailFooter(&c, inst)
+	return c
+}
+
+// Fills the footer that names the sending instance and the reason for the email.
+func setEmailFooter(c *emailContent, inst emailInstance) {
+	if inst.URL != "" {
+		c.SentBy = getEmailTranslation(c.Lang, "email.footer.sent_by_url")
+		c.URL = inst.URL
+	} else {
+		c.SentBy = fillEmailTemplate(getEmailTranslation(c.Lang, "email.footer.sent_by_host"), map[string]string{"host": inst.Host})
+	}
+	c.Reason = getEmailTranslation(c.Lang, "email.footer.reason")
+}
+
+// Builds the ban email of the minimal template.
+func composeBanEmail(lang, ip, jail, hostname, failures, whois, logs, country string, at time.Time, inst emailInstance) alertEmail {
+	facts := []emailDetail{
+		{Label: getEmailTranslation(lang, "email.field.ip"), Value: ip, Mono: true},
+		{Label: getEmailTranslation(lang, "email.ban.details.jail"), Value: jail},
+		{Label: getEmailTranslation(lang, "email.ban.details.hostname"), Value: hostname},
+		{Label: getEmailTranslation(lang, "email.ban.details.country"), Value: country},
+		{Label: getEmailTranslation(lang, "email.ban.details.failed_attempts"), Value: failures},
+		{Label: getEmailTranslation(lang, "email.field.time"), Value: formatEmailTime(at)},
+	}
+	c := eventEmailContent(lang, emailAccentBan, "email.ban.summary", ip, jail, hostname, whois, facts, inst)
+	c.LogsTitle = getEmailTranslation(lang, "email.ban.logs_title")
+	c.LogsNote = fillEmailTemplate(getEmailTranslation(lang, "email.ban.logs_note"), map[string]string{"ip": ip, "marker": emailLogMarker})
+	c.Logs = logs
+	c.NoLogs = getEmailTranslation(lang, "email.logs.no_data")
+	return alertEmail{
+		Subject: emailSubject(getEmailTranslation(lang, "email.subject.ban"), ip, jail, hostname),
+		HTML:    buildMinimalEmailBody(c),
+		Text:    buildPlainTextEmailBody(c),
+		Event:   "ban",
+	}
+}
+
+// Builds the unban email of the minimal template.
+func composeUnbanEmail(lang, ip, jail, hostname, whois, country string, at time.Time, inst emailInstance) alertEmail {
+	facts := []emailDetail{
+		{Label: getEmailTranslation(lang, "email.field.ip"), Value: ip, Mono: true},
+		{Label: getEmailTranslation(lang, "email.unban.details.jail"), Value: jail},
+		{Label: getEmailTranslation(lang, "email.unban.details.hostname"), Value: hostname},
+		{Label: getEmailTranslation(lang, "email.unban.details.country"), Value: country},
+		{Label: getEmailTranslation(lang, "email.field.time"), Value: formatEmailTime(at)},
+	}
+	c := eventEmailContent(lang, emailAccentUnban, "email.unban.summary", ip, jail, hostname, whois, facts, inst)
+	return alertEmail{
+		Subject: emailSubject(getEmailTranslation(lang, "email.subject.unban"), ip, jail, hostname),
+		HTML:    buildMinimalEmailBody(c),
+		Text:    buildPlainTextEmailBody(c),
+		Event:   "unban",
+	}
+}
+
+// Describes the connection security of the SMTP settings, never the credentials.
+func smtpSecurityFacts(s config.SMTPSettings, lang string) (encryption, auth string) {
+	implicitTLS, startTLS := smtpTLSMode(s.Port, s.UseTLS)
+	switch {
+	case implicitTLS:
+		encryption = "TLS (SMTPS)"
+	case startTLS:
+		encryption = "STARTTLS"
+	default:
+		encryption = getEmailTranslation(lang, "email.test.encryption.none")
+	}
+	if (implicitTLS || startTLS) && s.InsecureSkipVerify {
+		encryption += ", " + getEmailTranslation(lang, "email.test.cert_not_verified")
+	}
+	method := strings.ToLower(strings.TrimSpace(s.AuthMethod))
+	switch {
+	case method == "none" || s.Username == "" || s.Password == "":
+		auth = getEmailTranslation(lang, "email.test.auth.none")
+	case method == "" || method == "auto":
+		auth = "LOGIN"
+	default:
+		auth = strings.ToUpper(method)
+	}
+	return encryption, auth
+}
+
+// Builds the test email of the minimal template.
+func composeTestEmail(lang, recipients string, s config.SMTPSettings, at time.Time, inst emailInstance) alertEmail {
+	encryption, auth := smtpSecurityFacts(s, lang)
+	c := emailContent{
+		Lang:    lang,
+		Accent:  emailAccentTest,
+		Summary: fillEmailTemplate(getEmailTranslation(lang, "email.test.summary"), map[string]string{"host": inst.Host}),
+		Facts: nonEmptyDetails([]emailDetail{
+			{Label: getEmailTranslation(lang, "email.test.details.recipient"), Value: recipients},
+			{Label: getEmailTranslation(lang, "email.test.details.smtp_server"), Value: net.JoinHostPort(s.Host, strconv.Itoa(s.Port)), Mono: true},
+			{Label: getEmailTranslation(lang, "email.test.details.encryption"), Value: encryption},
+			{Label: getEmailTranslation(lang, "email.test.details.auth"), Value: auth},
+			{Label: getEmailTranslation(lang, "email.test.details.sender"), Value: s.From},
+			{Label: getEmailTranslation(lang, "email.field.time"), Value: formatEmailTime(at)},
+		}),
+	}
+	setEmailFooter(&c, inst)
+	return alertEmail{
+		Subject: emailSubject(getEmailTranslation(lang, "email.subject.test"), "", "", inst.Host),
+		HTML:    buildMinimalEmailBody(c),
+		Text:    buildPlainTextEmailBody(c),
+		Event:   "test",
+	}
+}
+
+// Escapes text and keeps the product name on one line.
+func escapeEmailText(s string) string {
+	return strings.ReplaceAll(html.EscapeString(s), "Fail2ban-UI", `<span style="white-space:nowrap;">Fail2ban-UI</span>`)
+}
+
+// Renders a two-column facts table with hairline row separators.
+func renderEmailFacts(facts []emailDetail) string {
+	var b strings.Builder
+	b.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border-top:1px solid ` + emailRuleColor + `;" class="f2b-rule">`)
+	for _, f := range facts {
+		valueFont := emailFontStack
+		if f.Mono {
+			valueFont = emailMonoStack
+		}
+		fmt.Fprintf(&b, `<tr><td width="150" valign="top" class="f2b-rule f2b-muted f2b-label" style="width:150px;padding:6px 12px 6px 0;border-bottom:1px solid %s;font-family:%s;font-size:14px;line-height:20px;color:%s;">%s</td>`+
+			`<td valign="top" class="f2b-rule f2b-text" style="padding:6px 0;border-bottom:1px solid %s;font-family:%s;font-size:14px;line-height:20px;color:%s;word-break:break-word;overflow-wrap:anywhere;">%s</td></tr>`,
+			emailRuleColor, emailFontStack, emailMutedColor, html.EscapeString(f.Label),
+			emailRuleColor, valueFont, emailTextColor, html.EscapeString(f.Value))
+	}
+	b.WriteString(`</table>`)
+	return b.String()
+}
+
+// Renders log lines in a wrapping monospace block; lines that contain ip get a marker and the address in bold.
+func renderEmailLogs(logs, ip string) string {
+	var b strings.Builder
+	b.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="f2b-code" style="border-collapse:collapse;background-color:` + emailCodeBg + `;">`)
+	for _, line := range emailLogLines(logs) {
+		marker := "&nbsp;"
+		if len(ipTokenSpans(line, ip)) > 0 {
+			marker = `<b style="color:` + emailAccentBan + `;" class="f2b-marker">` + emailLogMarker + `</b>`
+		}
+		fmt.Fprintf(&b, `<tr><td width="18" valign="top" style="width:18px;padding:2px 0 2px 8px;font-family:%s;font-size:12px;line-height:18px;">%s</td>`+
+			`<td valign="top" class="f2b-text" style="padding:2px 8px 2px 4px;font-family:%s;font-size:12px;line-height:18px;color:%s;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;">%s</td></tr>`,
+			emailMonoStack, marker, emailMonoStack, emailTextColor, markIPInLogLine(line, ip))
+	}
+	b.WriteString(`</table>`)
+	return b.String()
+}
+
+// Renders the minimal email template: plain tables, no background colors, no images.
+func buildMinimalEmailBody(c emailContent) string {
+	esc := html.EscapeString
+	var body strings.Builder
+	heading := func(title, note string) {
+		fmt.Fprintf(&body, `<tr><td style="padding:24px 0 6px 0;font-family:%s;font-size:14px;line-height:20px;font-weight:bold;color:%s;" class="f2b-text">%s</td></tr>`, emailFontStack, emailTextColor, esc(title))
+		if note != "" {
+			fmt.Fprintf(&body, `<tr><td style="padding:0 0 6px 0;font-family:%s;font-size:13px;line-height:18px;color:%s;" class="f2b-muted">%s</td></tr>`, emailFontStack, emailMutedColor, esc(note))
+		}
+	}
+	muted := func(text string) {
+		fmt.Fprintf(&body, `<tr><td style="padding:0;font-family:%s;font-size:14px;line-height:20px;color:%s;" class="f2b-muted">%s</td></tr>`, emailFontStack, emailMutedColor, esc(text))
+	}
+	if len(c.Facts) > 0 {
+		writeStrings(&body, `<tr><td style="padding:16px 0 0 0;">`, renderEmailFacts(c.Facts), `</td></tr>`)
+	}
+	if c.LogsTitle != "" {
+		lines := emailLogLines(c.Logs)
+		if len(lines) == 0 {
+			heading(c.LogsTitle, "")
+			muted(c.NoLogs)
+		} else {
+			heading(c.LogsTitle, c.LogsNote)
+			writeStrings(&body, `<tr><td style="padding:0;">`, renderEmailLogs(c.Logs, c.IP), `</td></tr>`)
+		}
+	}
+	if c.WhoisTitle != "" {
+		heading(c.WhoisTitle, "")
+		if len(c.WhoisFacts) > 0 {
+			writeStrings(&body, `<tr><td style="padding:0;">`, renderEmailFacts(c.WhoisFacts), `</td></tr>`)
+		} else if c.WhoisFull == "" {
+			muted(c.NoWhois)
+		}
+		if c.WhoisFull != "" {
+			fmt.Fprintf(&body, `<tr><td style="padding:16px 0 4px 0;font-family:%s;font-size:12px;line-height:18px;color:%s;" class="f2b-muted">%s</td></tr>`, emailFontStack, emailMutedColor, esc(c.WhoisFullTitle))
+			fmt.Fprintf(&body, `<tr><td style="padding:0;"><pre class="f2b-muted" style="margin:0;font-family:%s;font-size:11px;line-height:16px;color:%s;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;">%s</pre></td></tr>`, emailMonoStack, emailMutedColor, esc(c.WhoisFull))
+		}
+	}
+
+	sentBy := escapeEmailText(c.SentBy)
+	if c.URL != "" {
+		before, after, _ := strings.Cut(c.SentBy, "{url}")
+		sentBy = escapeEmailText(before) + `<a href="` + esc(c.URL) + `" style="color:` + emailMutedColor + `;text-decoration:underline;" class="f2b-muted">` + esc(c.URL) + `</a>` + escapeEmailText(after)
+	}
+
+	var page strings.Builder
+	writeStrings(&page, `<!DOCTYPE html>
+<html lang="`, esc(emailLangTag(c.Lang)), `">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>`, esc(c.Summary), `</title>
+<style>
+@media (prefers-color-scheme: dark) {
+  .f2b-page { background-color:#161616 !important; }
+  .f2b-text, .f2b-text td { color:#e6e6e6 !important; }
+  .f2b-muted { color:#a4abb3 !important; }
+  .f2b-rule { border-color:#3a3f45 !important; }
+  .f2b-code { background-color:#22262b !important; }
+  .f2b-marker { color:#ff8a80 !important; }
+}
+@media only screen and (max-width:480px) {
+  .f2b-label { width:112px !important; }
+}
+</style>
+</head>
+<body class="f2b-page" style="margin:0;padding:0;background-color:#ffffff;">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#ffffff;">`, esc(c.Summary), `</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="f2b-page" style="background-color:#ffffff;">
+<tr><td style="padding:16px;">
+<!--[if mso]><table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px;border-top:3px solid `, c.Accent, `;">
+<tr><td class="f2b-text" style="padding:16px 0 0 0;font-family:`, emailFontStack, `;font-size:16px;line-height:24px;font-weight:bold;color:`, emailTextColor, `;">`, escapeEmailText(c.Summary), `</td></tr>
+`)
+	page.WriteString(body.String())
+	fmt.Fprintf(&page, `
+<tr><td style="height:28px;line-height:28px;font-size:0;">&nbsp;</td></tr>
+<tr><td class="f2b-rule f2b-muted" style="padding:12px 0 0 0;border-top:1px solid %s;font-family:%s;font-size:12px;line-height:18px;color:%s;">%s<br>%s</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
+</table>
+</body>
+</html>
+`, emailRuleColor, emailFontStack, emailMutedColor, sentBy, escapeEmailText(c.Reason))
+	return page.String()
+}
+
+// Renders the same content as plain text for the text/plain part.
+func buildPlainTextEmailBody(c emailContent) string {
+	width := 0
+	for _, f := range append(append([]emailDetail{}, c.Facts...), c.WhoisFacts...) {
+		width = max(width, utf8.RuneCountInString(f.Label))
+	}
+	var b strings.Builder
+	facts := func(details []emailDetail) {
+		for _, f := range details {
+			writeStrings(&b, f.Label, strings.Repeat(" ", width-utf8.RuneCountInString(f.Label)+3), f.Value, "\n")
+		}
+	}
+	writeStrings(&b, c.Summary, "\n\n")
+	facts(c.Facts)
+	if c.LogsTitle != "" {
+		writeStrings(&b, "\n", c.LogsTitle, "\n")
+		lines := emailLogLines(c.Logs)
+		if len(lines) == 0 {
+			writeStrings(&b, c.NoLogs, "\n")
+		} else {
+			writeStrings(&b, c.LogsNote, "\n\n")
+			for _, line := range lines {
+				prefix := "  "
+				if len(ipTokenSpans(line, c.IP)) > 0 {
+					prefix = emailLogMarker + " "
+				}
+				writeStrings(&b, prefix, line, "\n")
+			}
+		}
+	}
+	if c.WhoisTitle != "" {
+		writeStrings(&b, "\n", c.WhoisTitle, "\n")
+		facts(c.WhoisFacts)
+		if len(c.WhoisFacts) == 0 && c.WhoisFull == "" {
+			writeStrings(&b, c.NoWhois, "\n")
+		}
+		if c.WhoisFull != "" {
+			writeStrings(&b, "\n", c.WhoisFullTitle, "\n", c.WhoisFull, "\n")
+		}
+	}
+	writeStrings(&b, "\n-- \n", strings.ReplaceAll(c.SentBy, "{url}", c.URL), "\n", c.Reason, "\n")
+	return b.String()
+}
+
 // Renders the default responsive email template.
 func buildModernEmailBody(title, intro string, details []emailDetail, whoisHTML, logsHTML, whoisTitle, logsTitle, footerText string) string {
 	detailRows := renderEmailDetails(details)
@@ -604,7 +1262,7 @@ func buildModernEmailBody(title, intro string, details []emailDetail, whoisHTML,
   <div class="email-wrapper">
     <div class="email-container">
       <div class="email-header">
-        <p class="email-header-brand">Fail2Ban UI</p>
+        <p class="email-header-brand">Fail2ban-UI</p>
         <h1 class="email-header-title">%s</h1>
       </div>
       <div class="email-body">
@@ -746,6 +1404,9 @@ func sendBanAlert(ip, jail, hostname, failures, whois, logs, country string, set
 		lang = "en"
 	}
 	isLOTRMode := config.IsLOTRModeActive(settings.AlertCountries)
+	if !isLOTRMode && getEmailStyle() == "minimal" {
+		return sendEmail(settings.Destemail, composeBanEmail(lang, ip, jail, hostname, failures, whois, logs, country, time.Now(), currentEmailInstance(settings)), settings)
+	}
 	var subject string
 	if isLOTRMode {
 		subject = fmt.Sprintf("[Middle-earth] %s: %s %s %s",
@@ -754,11 +1415,7 @@ func sendBanAlert(ip, jail, hostname, failures, whois, logs, country string, set
 			getEmailTranslation(lang, "email.ban.subject.from"),
 			hostname)
 	} else {
-		subject = fmt.Sprintf("[Fail2Ban] %s: %s %s %s %s", jail,
-			getEmailTranslation(lang, "email.ban.subject.banned"),
-			ip,
-			getEmailTranslation(lang, "email.ban.subject.from"),
-			hostname)
+		subject = emailSubject(getEmailTranslation(lang, "email.subject.ban"), ip, jail, hostname)
 	}
 	emailStyle := getEmailStyle()
 	isModern := emailStyle == "modern"
@@ -823,7 +1480,7 @@ func sendBanAlert(ip, jail, hostname, failures, whois, logs, country string, set
 		body = buildClassicEmailBody(title, intro, details, whoisHTML, logsHTML, whoisTitle, logsTitle, footerText, supportEmail)
 	}
 
-	return sendEmail(settings.Destemail, subject, body, settings)
+	return sendEmail(settings.Destemail, alertEmail{Subject: subject, HTML: body, Event: "ban"}, settings)
 }
 
 // Composes and sends the unban notification email.
@@ -833,6 +1490,9 @@ func sendUnbanAlert(ip, jail, hostname, whois, country string, settings config.A
 		lang = "en"
 	}
 	isLOTRMode := config.IsLOTRModeActive(settings.AlertCountries)
+	if !isLOTRMode && getEmailStyle() == "minimal" {
+		return sendEmail(settings.Destemail, composeUnbanEmail(lang, ip, jail, hostname, whois, country, time.Now(), currentEmailInstance(settings)), settings)
+	}
 	var subject string
 	if isLOTRMode {
 		subject = fmt.Sprintf("[Middle-earth] %s: %s %s %s",
@@ -841,11 +1501,7 @@ func sendUnbanAlert(ip, jail, hostname, whois, country string, settings config.A
 			getEmailTranslation(lang, "email.unban.subject.from"),
 			hostname)
 	} else {
-		subject = fmt.Sprintf("[Fail2Ban] %s: %s %s %s %s", jail,
-			getEmailTranslation(lang, "email.unban.subject.unbanned"),
-			ip,
-			getEmailTranslation(lang, "email.unban.subject.from"),
-			hostname)
+		subject = emailSubject(getEmailTranslation(lang, "email.subject.unban"), ip, jail, hostname)
 	}
 	emailStyle := getEmailStyle()
 	isModern := emailStyle == "modern"
@@ -892,7 +1548,7 @@ func sendUnbanAlert(ip, jail, hostname, whois, country string, settings config.A
 	} else {
 		body = buildClassicEmailBody(title, intro, details, whoisHTML, "", whoisTitle, "", footerText, supportEmail)
 	}
-	return sendEmail(settings.Destemail, subject, body, settings)
+	return sendEmail(settings.Destemail, alertEmail{Subject: subject, HTML: body, Event: "unban"}, settings)
 }
 
 // Sends a test email to verify the SMTP configuration.
@@ -907,45 +1563,46 @@ func TestEmailHandler(c *gin.Context) {
 	if lang == "" {
 		lang = "en"
 	}
-	testDetails := []emailDetail{
-		{Label: getEmailTranslation(lang, "email.test.details.recipient"), Value: settings.Destemail},
-		{Label: getEmailTranslation(lang, "email.test.details.smtp_host"), Value: settings.SMTP.Host},
-		{Label: getEmailTranslation(lang, "email.test.details.triggered_at"), Value: time.Now().Format(time.RFC1123)},
-	}
-
-	title := getEmailTranslation(lang, "email.test.title")
-	intro := getEmailTranslation(lang, "email.test.intro")
-	whoisTitle := getEmailTranslation(lang, "email.ban.whois_title")
-	logsTitle := getEmailTranslation(lang, "email.ban.logs_title")
-	footerText := getEmailTranslation(lang, "email.footer.text")
-	whoisNoData := getEmailTranslation(lang, "email.test.whois_no_data")
-	supportEmail := "support@swissmakers.ch"
+	inst := currentEmailInstance(settings)
+	var email alertEmail
 	emailStyle := getEmailStyle()
-	isModern := emailStyle == "modern"
-
-	whoisHTML := classicPre(whoisNoData)
-	if isModern {
-		whoisHTML = `<p class="email-muted">` + html.EscapeString(whoisNoData) + `</p>`
-	}
-
-	sampleLogs := getEmailTranslation(lang, "email.test.sample_logs")
-	logsHTML := formatLogsForEmail("", sampleLogs, lang, isModern)
-
-	var testBody string
-	if isModern {
-		testBody = buildModernEmailBody(title, intro, testDetails, whoisHTML, logsHTML, whoisTitle, logsTitle, footerText)
+	if emailStyle == "minimal" {
+		email = composeTestEmail(lang, settings.Destemail, settings.SMTP, time.Now(), inst)
 	} else {
-		testBody = buildClassicEmailBody(title, intro, testDetails, whoisHTML, logsHTML, whoisTitle, logsTitle, footerText, supportEmail)
+		testDetails := []emailDetail{
+			{Label: getEmailTranslation(lang, "email.test.details.recipient"), Value: settings.Destemail},
+			{Label: getEmailTranslation(lang, "email.test.details.smtp_host"), Value: settings.SMTP.Host},
+			{Label: getEmailTranslation(lang, "email.test.details.triggered_at"), Value: time.Now().Format(time.RFC1123)},
+		}
+
+		title := getEmailTranslation(lang, "email.test.title")
+		intro := getEmailTranslation(lang, "email.test.intro")
+		whoisTitle := getEmailTranslation(lang, "email.ban.whois_title")
+		logsTitle := getEmailTranslation(lang, "email.ban.logs_title")
+		footerText := getEmailTranslation(lang, "email.footer.text")
+		whoisNoData := getEmailTranslation(lang, "email.test.whois_no_data")
+		supportEmail := "support@swissmakers.ch"
+		isModern := emailStyle == "modern"
+
+		whoisHTML := classicPre(whoisNoData)
+		if isModern {
+			whoisHTML = `<p class="email-muted">` + html.EscapeString(whoisNoData) + `</p>`
+		}
+
+		sampleLogs := getEmailTranslation(lang, "email.test.sample_logs")
+		logsHTML := formatLogsForEmail("", sampleLogs, lang, isModern)
+
+		var testBody string
+		if isModern {
+			testBody = buildModernEmailBody(title, intro, testDetails, whoisHTML, logsHTML, whoisTitle, logsTitle, footerText)
+		} else {
+			testBody = buildClassicEmailBody(title, intro, testDetails, whoisHTML, logsHTML, whoisTitle, logsTitle, footerText, supportEmail)
+		}
+		subject := emailSubject(getEmailTranslation(lang, "email.subject.test"), "", "", inst.Host)
+		email = alertEmail{Subject: subject, HTML: testBody, Event: "test"}
 	}
 
-	subject := getEmailTranslation(lang, "email.test.subject")
-
-	err := sendEmail(
-		settings.Destemail,
-		subject,
-		testBody,
-		settings,
-	)
+	err := sendEmail(settings.Destemail, email, settings)
 	if err != nil {
 		log.Printf("ERROR: Test email failed: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send test email: " + err.Error()})

@@ -15,8 +15,6 @@
     --f2b-modal-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
     --f2b-log-highlight-bg: #d97706;
     --f2b-log-highlight-text: #fef3c7;
-    --f2b-tooltip-bg: #333;
-    --f2b-tooltip-text: #fff;
     --f2b-mark-bg: #fef08a;
     --f2b-mark-text: #111827;
     --f2b-toast-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
@@ -56,7 +54,6 @@
     --f2b-ui-bg-blue-100: #dbeafe;
     --f2b-ui-bg-blue-500: rgb(59 130 246);
     --f2b-ui-bg-blue-600: rgb(37 99 235);
-    --f2b-ui-bg-blue-700: rgb(29 78 216);
     --f2b-ui-bg-green-600: #16a34a;
     --f2b-ui-bg-red-500: #ef4444;
     --f2b-ui-bg-green-soft: #ecfdf5;
@@ -65,7 +62,6 @@
     --f2b-ui-bg-red-soft: #fef2f2;
     --f2b-ui-bg-hover: #f3f4f6;
     --f2b-ui-bg-blue-50-hover: #dbeafe;
-    --f2b-ui-bg-blue-500-hover: rgb(37 99 235);
     --f2b-ui-bg-blue-600-hover: rgb(29 78 216);
     --f2b-ui-bg-blue-700-hover: rgb(30 64 175);
     --f2b-ui-bg-red-50-hover: #fef2f2;
@@ -76,7 +72,6 @@
     --f2b-ui-link-hover: #1d4ed8;
     --f2b-ui-text-blue-700: #1d4ed8;
     --f2b-ui-text-blue-800: #1e40af;
-    --f2b-ui-text-amber-600: #d97706;
     --f2b-ui-text-amber-700: #b45309;
     --f2b-ui-text-yellow: #a16207;
     --f2b-ui-text-yellow-800: #854d0e;
@@ -117,6 +112,7 @@
     --f2b-ui-toast-success-bg: #047857;
     --f2b-ui-toast-info-bg: #1d4ed8;
     --f2b-ui-toast-warning-bg: #d97706;
+    --f2b-settings-hairline: #e5e7eb;
 }
 
 html:root[data-theme="dark"] body {
@@ -133,8 +129,6 @@ html:root[data-theme="dark"] body {
     --f2b-modal-shadow: 0 20px 38px -10px rgba(2, 6, 23, 0.72), 0 10px 18px -8px rgba(2, 6, 23, 0.58);
     --f2b-log-highlight-bg: #92400e;
     --f2b-log-highlight-text: #fde68a;
-    --f2b-tooltip-bg: #0f172a;
-    --f2b-tooltip-text: #e2e8f0;
     --f2b-mark-bg: #92400e;
     --f2b-mark-text: #fde68a;
     --f2b-toast-shadow: 0 12px 24px -8px rgba(2, 6, 23, 0.6);
@@ -174,7 +168,6 @@ html:root[data-theme="dark"] body {
     --f2b-ui-bg-blue-100: #233a58;
     --f2b-ui-bg-blue-500: rgb(52 85 150);
     --f2b-ui-bg-blue-600: rgb(45 73 134);
-    --f2b-ui-bg-blue-700: rgb(39 64 118);
     --f2b-ui-bg-green-600: #1a4129;
     --f2b-ui-bg-red-500: #813535;
     --f2b-ui-bg-green-soft: #113329;
@@ -183,7 +176,6 @@ html:root[data-theme="dark"] body {
     --f2b-ui-bg-red-soft: #3a1a20;
     --f2b-ui-bg-hover: #253a55;
     --f2b-ui-bg-blue-50-hover: #2a4566;
-    --f2b-ui-bg-blue-500-hover: rgb(45 73 134);
     --f2b-ui-bg-blue-600-hover: rgb(39 64 118);
     --f2b-ui-bg-blue-700-hover: rgb(33 56 103);
     --f2b-ui-bg-red-50-hover: #4a1e27;
@@ -194,7 +186,6 @@ html:root[data-theme="dark"] body {
     --f2b-ui-link-hover: #a9d7ff;
     --f2b-ui-text-blue-700: #93c5fd;
     --f2b-ui-text-blue-800: #bfdbfe;
-    --f2b-ui-text-amber-600: #f59e0b;
     --f2b-ui-text-amber-700: #fcd34d;
     --f2b-ui-text-yellow: #fcd34d;
     --f2b-ui-text-yellow-800: #fde68a;
@@ -235,6 +226,7 @@ html:root[data-theme="dark"] body {
     --f2b-ui-toast-success-bg: #14532d;
     --f2b-ui-toast-info-bg: #1e40af;
     --f2b-ui-toast-warning-bg: #a16207;
+    --f2b-settings-hairline: #223248;
 
     background-color: var(--f2b-page-bg);
     color: var(--f2b-ui-text);
@@ -255,18 +247,14 @@ html:root[data-theme="dark"] body .bg-blue-50 { background-color: var(--f2b-ui-b
 html:root[data-theme="dark"] body .bg-blue-100 { background-color: var(--f2b-ui-bg-blue-100) !important; }
 html:root[data-theme="dark"] body .bg-blue-500 { background-color: var(--f2b-ui-bg-blue-500) !important; }
 html:root[data-theme="dark"] body .bg-blue-600 { background-color: var(--f2b-ui-bg-blue-600) !important; }
-html:root[data-theme="dark"] body .bg-blue-700 { background-color: var(--f2b-ui-bg-blue-700) !important; }
 html:root[data-theme="dark"] body .bg-red-500 { background-color: var(--f2b-ui-bg-red-500) !important; }
 html:root[data-theme="dark"] body .bg-green-600 { background-color: var(--f2b-ui-bg-green-600) !important; }
 html:root[data-theme="dark"] body .bg-amber-100 { background-color: var(--f2b-ui-bg-amber-100) !important; }
-html:root[data-theme="dark"] body .bg-green-50,
 html:root[data-theme="dark"] body .bg-green-100 { background-color: var(--f2b-ui-bg-green-soft) !important; }
-html:root[data-theme="dark"] body .bg-yellow-50,
 html:root[data-theme="dark"] body .bg-yellow-100 { background-color: var(--f2b-ui-bg-yellow-soft) !important; }
 html:root[data-theme="dark"] body .bg-red-50,
 html:root[data-theme="dark"] body .bg-red-100 { background-color: var(--f2b-ui-bg-red-soft) !important; }
 
-html:root[data-theme="dark"] body .border-gray-100,
 html:root[data-theme="dark"] body .border-gray-200,
 html:root[data-theme="dark"] body .border-gray-300 {
     border-color: var(--f2b-ui-border) !important;
@@ -284,11 +272,9 @@ html:root[data-theme="dark"] body .text-blue-600 { color: var(--f2b-ui-link) !im
 html:root[data-theme="dark"] body .text-blue-700 { color: var(--f2b-ui-text-blue-700) !important; }
 html:root[data-theme="dark"] body .text-blue-800 { color: var(--f2b-ui-text-blue-800) !important; }
 html:root[data-theme="dark"] body .hover\:text-blue-800:hover { color: var(--f2b-ui-link-hover) !important; }
-html:root[data-theme="dark"] body .text-amber-600 { color: var(--f2b-ui-text-amber-600) !important; }
 html:root[data-theme="dark"] body .text-amber-700 { color: var(--f2b-ui-text-amber-700) !important; }
 html:root[data-theme="dark"] body .text-amber-800 { color: #fde68a !important; }
 html:root[data-theme="dark"] body .bg-amber-50 { background-color: #3f2a0f !important; }
-html:root[data-theme="dark"] body .border-amber-300 { border-color: #a16207 !important; }
 
 html:root[data-theme="dark"] body .text-yellow-700 { color: var(--f2b-ui-text-yellow) !important; }
 html:root[data-theme="dark"] body .text-yellow-800 { color: var(--f2b-ui-text-yellow-800) !important; }
@@ -305,7 +291,6 @@ html:root[data-theme="dark"] body tr.hover\:bg-gray-50:hover {
 }
 
 html:root[data-theme="dark"] body .hover\:bg-blue-50:hover { background-color: var(--f2b-ui-bg-blue-50-hover) !important; }
-html:root[data-theme="dark"] body .hover\:bg-blue-500:hover { background-color: var(--f2b-ui-bg-blue-500-hover) !important; }
 html:root[data-theme="dark"] body .hover\:bg-blue-600:hover { background-color: var(--f2b-ui-bg-blue-600-hover) !important; }
 html:root[data-theme="dark"] body .hover\:bg-blue-700:hover { background-color: var(--f2b-ui-bg-blue-700-hover) !important; }
 html:root[data-theme="dark"] body .hover\:bg-red-50:hover { background-color: var(--f2b-ui-bg-red-50-hover) !important; }
@@ -322,8 +307,7 @@ html:root[data-theme="dark"] body select {
 html:root[data-theme="dark"] body input::placeholder,
 html:root[data-theme="dark"] body textarea::placeholder { color: var(--f2b-ui-input-placeholder); }
 
-html:root[data-theme="dark"] body .focus\:ring-offset-2:focus,
-html:root[data-theme="dark"] body .focus\:ring-offset-white:focus {
+html:root[data-theme="dark"] body .focus\:ring-offset-2:focus {
     --tw-ring-offset-color: var(--f2b-ui-ring-offset);
 }
 
@@ -331,20 +315,6 @@ html:root[data-theme="dark"] body .focus\:ring-blue-500:focus {
     --tw-ring-color: var(--f2b-ui-ring-color);
 }
 
-html:root[data-theme="dark"] body .jail-toggle-track {
-    background-color: var(--f2b-ui-jail-toggle-track-bg) !important;
-    border: 1px solid var(--f2b-ui-jail-toggle-track-border);
-}
-
-html:root[data-theme="dark"] body .peer:checked + .jail-toggle-track {
-    background-color: var(--f2b-ui-jail-toggle-track-checked-bg) !important;
-    border-color: var(--f2b-ui-jail-toggle-track-checked-border);
-}
-
-html:root[data-theme="dark"] body .jail-toggle-thumb {
-    background-color: var(--f2b-ui-jail-toggle-thumb-bg) !important;
-    box-shadow: var(--f2b-ui-jail-toggle-thumb-shadow);
-}
 
 html:root[data-theme="dark"] body .modal-content {
     background-color: var(--f2b-ui-bg-surface) !important;
@@ -438,18 +408,6 @@ html:root[data-theme="dark"] body .theme-badge-success {
     color: var(--f2b-ui-theme-badge-success-text) !important;
 }
 
-html:root[data-theme="dark"] body .toast-success {
-    background-color: var(--f2b-ui-toast-success-bg) !important;
-}
-
-html:root[data-theme="dark"] body .toast-info {
-    background-color: var(--f2b-ui-toast-info-bg) !important;
-}
-
-html:root[data-theme="dark"] body .toast-warning {
-    background-color: var(--f2b-ui-toast-warning-bg) !important;
-}
-
 /* =========================================================================
    Settings Page
    ========================================================================= */
@@ -466,6 +424,10 @@ html:root body .settings-nav-link.settings-nav-link-active {
 
 .settings-card {
     scroll-margin-top: 5rem;
+}
+
+#testResults {
+    scroll-margin-top: 1rem;
 }
 
 #settingsSection select:not([multiple]) {
@@ -487,6 +449,177 @@ html:root body .theme-choice-btn[aria-checked="true"] {
     font-weight: 600;
 }
 
+/* One row per setting: label and help on the left, the control on the right. Rows stack below 768px. */
+.settings-card-title {
+    margin-bottom: 0.75rem;
+}
+
+.settings-card-title + .settings-card-intro {
+    margin-top: -0.5rem;
+}
+
+.settings-card-intro {
+    margin-bottom: 0.75rem;
+}
+
+.settings-group-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1.25rem 0 0.5rem;
+}
+
+.settings-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--f2b-settings-hairline);
+}
+
+.settings-row-label,
+.settings-row-control {
+    min-width: 0;
+}
+
+.settings-row-label:empty {
+    display: none;
+}
+
+.settings-key {
+    margin-left: 0.5rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 0.75rem;
+    font-weight: 400;
+    white-space: nowrap;
+    color: var(--f2b-ui-text-muted);
+}
+
+.settings-note {
+    padding: 0.75rem 0;
+}
+
+.settings-note + .settings-note {
+    padding-top: 0;
+}
+
+.settings-w-short {
+    max-width: 10rem;
+}
+
+.settings-w-medium {
+    max-width: 24rem;
+}
+
+.settings-w-wide {
+    max-width: 40rem;
+}
+
+#settingsForm fieldset {
+    min-width: 0;
+}
+
+/* Settings that only apply while another setting is on, indented under it. */
+.settings-sub {
+    --settings-label-indent: 1.5rem;
+    margin: 0 -1.5rem;
+    padding: 0 1.5rem 0 3rem;
+    background-color: var(--f2b-ui-bg-surface-soft);
+    border-top: 1px solid var(--f2b-settings-hairline);
+    border-bottom: 1px solid var(--f2b-settings-hairline);
+}
+
+.settings-sub > .settings-row:first-child {
+    border-top: 0;
+}
+
+@media (min-width: 768px) {
+    #settingsForm {
+        --settings-label-width: 15rem;
+    }
+
+    .settings-row {
+        grid-template-columns: calc(var(--settings-label-width) - var(--settings-label-indent, 0rem)) minmax(0, 1fr);
+        column-gap: 2.5rem;
+        align-items: start;
+    }
+
+    .settings-row-label {
+        padding-top: 0.625rem;
+    }
+
+    .settings-row-label:empty {
+        display: block;
+    }
+
+    #settingsSection .settings-row-control > input.settings-switch {
+        margin-top: 0.5rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    #settingsForm {
+        --settings-label-width: 21rem;
+    }
+}
+
+/* On/off settings: a round toggle drawn on the real checkbox. */
+input.settings-switch {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    display: block;
+    flex: none;
+    width: 44px;
+    height: 24px;
+    margin: 0;
+    border: 0;
+    border-radius: 9999px;
+    background-color: var(--f2b-ui-jail-toggle-track-bg);
+    box-shadow: inset 0 0 0 1px var(--f2b-ui-jail-toggle-track-border);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+input.settings-switch::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background-color: var(--f2b-ui-jail-toggle-thumb-bg);
+    box-shadow: var(--f2b-ui-jail-toggle-thumb-shadow);
+    transition: transform 0.15s ease;
+}
+
+input.settings-switch:checked {
+    background-color: var(--f2b-ui-jail-toggle-track-checked-bg);
+    box-shadow: inset 0 0 0 1px var(--f2b-ui-jail-toggle-track-checked-border);
+}
+
+input.settings-switch:checked::before {
+    transform: translateX(20px);
+}
+
+input.settings-switch:focus-visible {
+    outline: 2px solid var(--f2b-ui-jail-toggle-track-checked-border);
+    outline-offset: 2px;
+}
+
+input.settings-switch:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    input.settings-switch,
+    input.settings-switch::before {
+        transition: none;
+    }
+}
+
 /* =========================================================================
    Loading Overlay
    ========================================================================= */
@@ -498,8 +631,8 @@ html:root body .theme-choice-btn[aria-checked="true"] {
     left: 1rem;
     width: auto;
     height: auto;
-    background: var(--f2b-card-bg, white);
-    color: var(--f2b-text, #1f2937);
+    background: var(--f2b-ui-bg-surface);
+    color: var(--f2b-ui-text);
     z-index: 9999;
     align-items: center;
     justify-content: center;
@@ -532,18 +665,6 @@ html:root body .theme-choice-btn[aria-checked="true"] {
     display: none !important;
 }
 
-#mainContent.hidden {
-    display: none !important;
-}
-
-nav.hidden {
-    display: none !important;
-}
-
-#footer.hidden {
-    display: none !important;
-}
-
 body[data-oidc-enabled="false"] #loginPage {
     display: none !important;
     visibility: hidden !important;
@@ -570,6 +691,16 @@ body:has(#loginPage:not(.hidden)) {
 
 #serverManagerList [data-server-editor-slot]:empty {
     display: none;
+}
+
+#serverManagerList .server-card-status {
+    row-gap: 0.25rem;
+}
+
+/* The card of the server that is open in the form. */
+#serverManagerList .server-card-editing {
+    border-color: var(--f2b-ui-link) !important;
+    box-shadow: inset 3px 0 0 var(--f2b-ui-link);
 }
 
 @media (max-width: 1023px) {
@@ -654,6 +785,25 @@ body:has(#loginPage:not(.hidden)) {
 
 .modal-content {
     box-shadow: var(--f2b-modal-shadow);
+}
+
+/* Keeps the paragraph breaks of confirmation texts. */
+.confirm-action-message {
+    white-space: pre-line;
+}
+
+/* Event state label (banned, unbanned, recurring); the tint comes from the bg-* and text-* classes. */
+.event-state-label {
+    display: inline-block;
+    padding: 0.0625rem 0.375rem;
+    border-radius: 2px;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    vertical-align: middle;
 }
 
 .logs-highlighted-line {
@@ -815,37 +965,6 @@ body.modal-open {
 }
 
 /* =========================================================================
-   Tooltips
-   ========================================================================= */
-
-.tooltip {
-    position: relative;
-    display: inline-block;
-}
-
-.tooltip .tooltip-text {
-    visibility: hidden;
-    width: 200px;
-    background-color: var(--f2b-tooltip-bg);
-    color: var(--f2b-tooltip-text);
-    text-align: center;
-    border-radius: 6px;
-    padding: 5px;
-    position: absolute;
-    z-index: 1;
-    bottom: 125%;
-    left: 50%;
-    margin-left: -100px;
-    opacity: 0;
-    transition: opacity 0.3s;
-}
-
-.tooltip:hover .tooltip-text {
-    visibility: visible;
-    opacity: 1;
-}
-
-/* =========================================================================
    Search Highlights
    ========================================================================= */
 
@@ -900,7 +1019,7 @@ mark {
 }
 
 .toast-success {
-    background-color: #047857;
+    background-color: var(--f2b-ui-toast-success-bg);
 }
 
 .toast-error {
@@ -908,11 +1027,11 @@ mark {
 }
 
 .toast-info {
-    background-color: #1d4ed8;
+    background-color: var(--f2b-ui-toast-info-bg);
 }
 
 .toast-warning {
-    background-color: #d97706;
+    background-color: var(--f2b-ui-toast-warning-bg);
 }
 
 .toast-ban-event {
@@ -959,8 +1078,6 @@ mark {
     border-radius: 50%;
     display: inline-block;
     transition: background-color 0.3s ease, box-shadow 0.3s ease;
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
-    animation: pulse 2s infinite;
 }
 
 #statusDot.bg-green-500 {
@@ -976,10 +1093,6 @@ mark {
 #statusDot.bg-red-500 {
     box-shadow: 0 0 0 0 rgb(163 44 44);
     animation: pulseRed 2s infinite;
-}
-
-#statusDot.bg-gray-400 {
-    animation: none;
 }
 
 #statusText {
@@ -1093,41 +1206,35 @@ mark {
 }
 
 /* =========================================================================
-   Integration Fields
+   Icons
    ========================================================================= */
 
-#advancedMikrotikFields, #advancedPfSenseFields, #advancedOPNsenseFields {
-    padding: 10px;
-}
-
-/* =========================================================================
-   Font Awesome Fallback
-   ========================================================================= */
-
-/* Ensure icons render when FA is loaded async or partially */
-.fas, .far, .fab, .fal, .fad {
-    font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands", "Font Awesome 6 Pro";
-    font-weight: 900;
+/* Heroicons outline symbols from the sprite in index.html, drawn in the text colour. */
+.icon {
     display: inline-block;
-    font-style: normal;
-    font-variant: normal;
-    text-rendering: auto;
-    line-height: 1;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    vertical-align: -0.125em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-.fas::before {
-    font-weight: 900;
+/* Stand-alone controls such as modal close and the menu button. */
+.icon-lg {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
 }
 
-button .fas, button .far, button .fab {
-    display: inline-block;
-    width: 1em;
-    text-align: center;
-    margin-right: 0.25rem;
-}
-
-button .fas:only-child, button .far:only-child, button .fab:only-child {
-    margin-right: 0;
+/* The sign-in emblem keeps its size. */
+.icon-xl {
+    display: block;
+    width: 2.5rem;
+    height: 2.5rem;
 }
 
 /* =========================================================================
