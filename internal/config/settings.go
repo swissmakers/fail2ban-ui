@@ -143,9 +143,16 @@ type UniFiIntegrationSettings struct {
 type WebhookSettings struct {
 	URL           string            `json:"url"`
 	Method        string            `json:"method"`
+	Format        string            `json:"format"`
 	Headers       map[string]string `json:"headers"`
 	SkipTLSVerify bool              `json:"skipTLSVerify"`
 }
+
+// Webhook payload formats. Settings stored before the format existed have none and mean JSON.
+const (
+	WebhookFormatJSON = "json"
+	WebhookFormatText = "text"
+)
 
 // Default alert target; the built-in logs-*-* template makes it a data stream.
 const DefaultElasticsearchDataStream = "logs-fail2ban_ui.events-default"

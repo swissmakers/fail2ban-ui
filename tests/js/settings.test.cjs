@@ -284,6 +284,17 @@ test('hidden blocks are also disabled so their fields do not block the submit', 
   assert.equal(doc.getElementById('smtpHost').required, false);
 });
 
+test('the webhook payload format is loaded and saved, and settings without one mean generic JSON', () => {
+  const h = harness({});
+  const doc = h.context.document;
+  h.context.applyWebhookSettings({ url: 'https://chat.example.com/hooks/abc', method: 'POST', format: 'text' });
+  assert.equal(doc.getElementById('webhookFormat').value, 'text');
+  assert.equal(h.context.collectWebhookSettings().format, 'text');
+  h.context.applyWebhookSettings({ url: 'https://ntfy.example.com/topic', method: 'POST' });
+  assert.equal(doc.getElementById('webhookFormat').value, 'json');
+  assert.equal(h.context.collectWebhookSettings().format, 'json');
+});
+
 test('values of hidden fields are still saved', async () => {
   const h = harness({});
   const doc = h.context.document;

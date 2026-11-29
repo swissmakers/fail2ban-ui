@@ -478,6 +478,7 @@ function applyWebhookSettings(cfg) {
   cfg = cfg || {};
   document.getElementById('webhookUrl').value = cfg.url || '';
   document.getElementById('webhookMethod').value = cfg.method || 'POST';
+  document.getElementById('webhookFormat').value = cfg.format || 'json';
   document.getElementById('webhookSkipTLS').checked = cfg.skipTLSVerify || false;
   const headersEl = document.getElementById('webhookHeaders');
   if (headersEl && cfg.headers && typeof cfg.headers === 'object') {
@@ -501,6 +502,7 @@ function collectWebhookSettings() {
   return {
     url: document.getElementById('webhookUrl').value.trim(),
     method: document.getElementById('webhookMethod').value || 'POST',
+    format: document.getElementById('webhookFormat').value || 'json',
     headers: headers,
     skipTLSVerify: document.getElementById('webhookSkipTLS').checked
   };

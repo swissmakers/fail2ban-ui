@@ -1010,6 +1010,18 @@
               </div>
               <div class="settings-row">
                 <div class="settings-row-label">
+                  <label for="webhookFormat" class="block text-sm font-medium text-gray-700" data-i18n="settings.webhook.format">Payload format</label>
+                  <p class="text-xs text-gray-500 mt-1" data-i18n="settings.webhook.format_hint">For Mattermost, Slack, Rocket.Chat or Google Chat, select Chat message. They accept only a text field.</p>
+                </div>
+                <div class="settings-row-control">
+                  <select id="webhookFormat" class="settings-w-medium w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="json" data-i18n="settings.webhook.format_json">Generic JSON</option>
+                    <option value="text" data-i18n="settings.webhook.format_text">Chat message</option>
+                  </select>
+                </div>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row-label">
                   <label for="webhookHeaders" class="block text-sm font-medium text-gray-700" data-i18n="settings.webhook.headers">Custom headers</label>
                   <p class="text-xs text-gray-500 mt-1" data-i18n="settings.webhook.headers_hint">One header per line, as Name: value.</p>
                 </div>

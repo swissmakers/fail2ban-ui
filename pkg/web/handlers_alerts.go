@@ -251,14 +251,41 @@ func dispatchAlert(alertType, ip, jail, hostname, failures, whois, logs, country
 	}
 }
 
-// Sends a JSON payload to the configured webhook URL.
-func sendWebhookAlert(alertType, ip, jail, hostname, failures, whois, logs, country string, settings config.AppSettings) error {
-	cfg := settings.Webhook
-	if err := integrations.ValidateOutboundURL(cfg.URL, "webhook URL"); err != nil {
-		return err
+// Message for chat tools such as Mattermost or Slack, in the language of the UI.
+// The sentence is the one of the minimal email. Whois and log lines stay out: they
+// are long, and log lines carry text that the banned client chose.
+func webhookChatText(alertType, ip, jail, hostname, failures, country, lang string) string {
+	if alertType == "test" {
+		return getEmailTranslation(lang, "webhook.text.test")
 	}
+	key, details := "email.unban.summary", []string{}
+	if alertType == "ban" {
+		key = "email.ban.summary"
+	}
+	if country != "" {
+		details = append(details, getEmailTranslation(lang, "email.ban.details.country")+": "+truncateRunes(country, 64))
+	}
+	// A manual ban has no failed attempts to report.
+	if alertType == "ban" && failures != "" && failures != "0" {
+		details = append(details, getEmailTranslation(lang, "email.ban.details.failed_attempts")+": "+truncateRunes(failures, 16))
+	}
+	text := fillEmailTemplate(getEmailTranslation(lang, key), map[string]string{
+		"ip":   truncateRunes(ip, 64),
+		"jail": truncateRunes(jail, 64),
+		"host": truncateRunes(hostname, 100),
+	})
+	if len(details) > 0 {
+		text += "\n" + strings.Join(details, ", ")
+	}
+	return text
+}
 
-	payload := map[string]any{
+// Body of a webhook request: all event fields, or only a "text" field for chat tools.
+func webhookPayload(alertType, ip, jail, hostname, failures, whois, logs, country string, settings config.AppSettings) any {
+	if settings.Webhook.Format == config.WebhookFormatText {
+		return map[string]string{"text": webhookChatText(alertType, ip, jail, hostname, failures, country, settings.Language)}
+	}
+	return map[string]any{
 		"event":     alertType,
 		"ip":        ip,
 		"jail":      jail,
@@ -269,8 +296,16 @@ func sendWebhookAlert(alertType, ip, jail, hostname, failures, whois, logs, coun
 		"logs":      logs,
 		"timestamp": time.Now().UTC().Format(time.RFC3339),
 	}
+}
 
-	data, err := json.Marshal(payload)
+// Sends a JSON payload to the configured webhook URL.
+func sendWebhookAlert(alertType, ip, jail, hostname, failures, whois, logs, country string, settings config.AppSettings) error {
+	cfg := settings.Webhook
+	if err := integrations.ValidateOutboundURL(cfg.URL, "webhook URL"); err != nil {
+		return err
+	}
+
+	data, err := json.Marshal(webhookPayload(alertType, ip, jail, hostname, failures, whois, logs, country, settings))
 	if err != nil {
 		return fmt.Errorf("failed to marshal webhook payload: %w", err)
 	}
