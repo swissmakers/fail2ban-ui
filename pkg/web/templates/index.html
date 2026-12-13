@@ -1121,12 +1121,13 @@
           <div class="settings-row">
             <div class="settings-row-label">
               <label for="geoipProvider" class="block text-sm font-medium text-gray-700" data-i18n="settings.geoip_provider">GeoIP provider</label>
-              <p class="text-xs text-gray-500 mt-1" data-i18n="settings.geoip_provider.description">Built-in sends each address to ip-api.com. MaxMind uses a local database.</p>
+              <p class="text-xs text-gray-500 mt-1" data-i18n="settings.geoip_provider.description">Built-in sends each address to ip-api.com, InternetData to internetdata.io over HTTPS. MaxMind uses a local database.</p>
             </div>
             <div class="settings-row-control">
               <select id="geoipProvider" class="settings-w-medium w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="builtin" data-i18n="settings.geoip_provider.builtin">Built-in (ip-api.com)</option>
                 <option value="maxmind" data-i18n="settings.geoip_provider.maxmind">MaxMind (local database)</option>
+                <option value="internetdata" data-i18n="settings.geoip_provider.internetdata">InternetData (internetdata.io)</option>
               </select>
             </div>
           </div>

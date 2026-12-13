@@ -176,6 +176,8 @@ Configure under **Settings -> Alerts**:
 The GeoIP provider is under **Settings -> Data and enrichment**, field **GeoIP provider**.
 
 > **Privacy note on the `builtin` GeoIP provider:** it resolves countries via the free ip-api.com service, which means every enriched (banned) IP address is sent to a third party  -  and the free tier only supports plain HTTP, so the queries travel unencrypted. For privacy-sensitive deployments use the MaxMind provider with a local GeoLite2 database instead.
+>
+> The `internetdata` provider also sends each enriched address to a third party, [InternetData](https://internetdata.io), but over HTTPS and with no account needed.
 
 For provider behavior and payloads, see [alert-providers.md](alert-providers.md) and [webhooks.md](webhooks.md).
 

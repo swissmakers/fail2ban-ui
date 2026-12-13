@@ -48,7 +48,7 @@ func resolveCountry(ip, providedCountry string, settings config.AppSettings) str
 	if providedCountry != "" {
 		return providedCountry
 	}
-	if settings.GeoIPProvider == "builtin" {
+	if isRemoteGeoIPProvider(settings.GeoIPProvider) {
 		return ""
 	}
 	country, err := lookupCountry(ip, settings.GeoIPProvider, settings.GeoIPDatabasePath)
@@ -492,6 +492,9 @@ func lookupCountry(ip, provider, dbPath string) (string, error) {
 	if provider == "builtin" {
 		return lookupCountryBuiltin(ip)
 	}
+	if provider == "internetdata" {
+		return lookupCountryInternetData(ip)
+	}
 	if provider != "maxmind" && provider != "" {
 		// Unknown GeoIP provider, falls back to MaxMind
 		log.Printf("Unknown GeoIP provider '%s', falling back to MaxMind", provider)
@@ -600,6 +603,58 @@ func lookupCountryBuiltin(ip string) (string, error) {
 	}
 
 	return result.CountryCode, nil
+}
+
+// Reports whether a GeoIP provider queries a remote service, which only runs in the background enrichment.
+func isRemoteGeoIPProvider(provider string) bool {
+	return provider == "builtin" || provider == "internetdata"
+}
+
+// Overridden in tests.
+var internetDataLookupURL = "https://api.internetdata.io/"
+
+// Looks up the country ISO code using the InternetData API over HTTPS (no account needed).
+func lookupCountryInternetData(ip string) (string, error) {
+	// Must stay strict net.ParseIP (no CIDR): this value is interpolated into the outbound request URL.
+	parsedIP := net.ParseIP(ip)
+	if parsedIP == nil {
+		return "", fmt.Errorf("invalid IP address: %s", ip)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, "GET", internetDataLookupURL+parsedIP.String(), nil)
+	if err != nil {
+		return "", fmt.Errorf("failed to create request: %w", err)
+	}
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := httpx.Client(5*time.Second, false).Do(req)
+	if err != nil {
+		return "", fmt.Errorf("failed to query internetdata.io: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("internetdata.io returned status %d", resp.StatusCode)
+	}
+
+	var result struct {
+		Location struct {
+			Country string `json:"country"`
+		} `json:"location"`
+	}
+
+	body, err := httpx.ReadLimited(resp.Body)
+	if err != nil {
+		return "", fmt.Errorf("failed to read response: %w", err)
+	}
+	if err := json.Unmarshal(body, &result); err != nil {
+		return "", fmt.Errorf("failed to decode response: %w", err)
+	}
+
+	return result.Location.Country, nil
 }
 
 // Checks if an IP's country is in the allowed alert list.
