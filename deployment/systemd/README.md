@@ -94,7 +94,7 @@ Then review the settings:
 
 - **Fail2Ban Callback URL**: the URL Fail2Ban instances use to send ban alerts. It auto-updates with port changes when the default localhost pattern is in use.
 - **Callback URL Secret**: an auto-generated 42-character secret for callback authentication, viewable in the settings with a show/hide toggle.
-- **GeoIP Provider**: MaxMind (local database) or Built-in (ip-api.com).
+- **GeoIP Provider**: MaxMind (local database), IP2Location (local database) or Built-in (ip-api.com).
 - **Maximum Log Lines**: the number of log lines included in ban notifications (default: 50).
 - Email alerts and alert countries.
 - Language preferences.

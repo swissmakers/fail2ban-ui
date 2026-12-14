@@ -26,11 +26,13 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/ip2location/ip2location-go/v9"
 	"github.com/oschwald/maxminddb-golang"
 	"github.com/swissmakers/fail2ban-ui/internal/config"
 	"github.com/swissmakers/fail2ban-ui/internal/enrichment"
@@ -492,6 +494,12 @@ func lookupCountry(ip, provider, dbPath string) (string, error) {
 	if provider == "builtin" {
 		return lookupCountryBuiltin(ip)
 	}
+	if provider == "ip2location" {
+		if dbPath == "" || dbPath == config.DefaultGeoIPDatabasePath {
+			dbPath = config.DefaultIP2LocationDatabasePath
+		}
+		return lookupCountryIP2Location(ip, dbPath)
+	}
 	if provider != "maxmind" && provider != "" {
 		// Unknown GeoIP provider, falls back to MaxMind
 		log.Printf("Unknown GeoIP provider '%s', falling back to MaxMind", provider)
@@ -549,6 +557,63 @@ func lookupCountryMaxMind(ip, dbPath string) (string, error) {
 	}
 
 	return record.Country.ISOCode, nil
+}
+
+var (
+	ip2locationMu      sync.Mutex
+	ip2locationDB      *ip2location.DB
+	ip2locationPath    string
+	ip2locationModTime time.Time
+)
+
+// Opens the IP2Location BIN database and reopens it when the file path or modification time changes,
+// so the twice-monthly database updates are picked up without a restart.
+func getIP2LocationReader(dbPath string) (*ip2location.DB, error) {
+	info, err := os.Stat(dbPath)
+	if err != nil {
+		return nil, err
+	}
+	ip2locationMu.Lock()
+	defer ip2locationMu.Unlock()
+	if ip2locationDB != nil && ip2locationPath == dbPath && ip2locationModTime.Equal(info.ModTime()) {
+		return ip2locationDB, nil
+	}
+	db, err := ip2location.OpenDB(dbPath)
+	if err != nil {
+		return nil, err
+	}
+	if ip2locationDB != nil {
+		ip2locationDB.Close()
+	}
+	ip2locationDB = db
+	ip2locationPath = dbPath
+	ip2locationModTime = info.ModTime()
+	return db, nil
+}
+
+// Looks up the country ISO code using an IP2Location BIN database (for example IP2Location LITE DB1).
+func lookupCountryIP2Location(ip, dbPath string) (string, error) {
+	parsedIP := net.ParseIP(ip)
+	if parsedIP == nil {
+		return "", fmt.Errorf("invalid IP address: %s", ip)
+	}
+
+	db, err := getIP2LocationReader(dbPath)
+	if err != nil {
+		return "", fmt.Errorf("failed to open IP2Location database at %s: %w", dbPath, err)
+	}
+
+	record, err := db.Get_country_short(parsedIP.String())
+	if err != nil {
+		return "", fmt.Errorf("IP2Location lookup error: %w", err)
+	}
+
+	// The library reports problems and unknown addresses as text ("-" or a message) instead of an ISO code.
+	code := record.Country_short
+	if len(code) != 2 || code == "--" {
+		return "", nil
+	}
+	return strings.ToUpper(code), nil
 }
 
 // Looks up the country ISO code using ip-api.com free API.

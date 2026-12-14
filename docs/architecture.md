@@ -92,7 +92,7 @@ The browser communicates with the backend over HTTPS (REST) and a WebSocket conn
 | SQLite storage        | `ban_events`, `app_settings`, `servers`, `permanent_blocks`; `ban_events` is pruned daily according to the configured event retention window                                     |
 | Connector manager     | One connector instance per configured server; installs the callback action on new servers                                                                                         |
 | Alert dispatcher      | Pluggable providers: Email (SMTP), Webhook, Elasticsearch; per-event toggles and country-based filtering                                                                          |
-| GeoIP / Whois         | IP-to-country and hostname resolution through MaxMind databases or ip-api.com; used in the UI, in alerts, and in ban insights                                                     |
+| GeoIP / Whois         | IP-to-country and hostname resolution through MaxMind or IP2Location local databases or ip-api.com; used in the UI, in alerts, and in ban insights                                                     |
 | Firewall integrations | MikroTik over SSH, pfSense and OPNsense over their REST APIs; all parameters validated before dispatch                                                                            |
 
 

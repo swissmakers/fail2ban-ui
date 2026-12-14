@@ -10,7 +10,7 @@ All providers share the same global settings under **Settings -> Alerts**:
 | Alerts for bans / Alerts for unbans | Master toggles that control whether any alert fires. The provider settings appear only while one of them is on.                   |
 | Alert countries                     | Only events for IPs geolocated to the selected countries trigger alerts. Set to `ALL` to alert on every country.                  |
 | Maximum log lines                   | Limits the number of log lines attached to alert payloads                                                                         |
-| GeoIP provider                      | How country lookups are performed: the built-in API or a local MaxMind database. Set it under **Settings -> Data and enrichment**. |
+| GeoIP provider                      | How country lookups are performed: the built-in API, a local MaxMind database, or a local IP2Location BIN database. Set it under **Settings -> Data and enrichment**. |
 
 
 Select the provider in **Alert provider**. Fail2ban-UI then shows the connection settings of that provider only.
