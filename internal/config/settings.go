@@ -325,6 +325,9 @@ var (
 
 const DefaultGeoIPDatabasePath = "/usr/share/GeoIP/GeoLite2-Country.mmdb"
 
+// Default location of the IP2Location BIN database, used when no path is set for the ip2location provider.
+const DefaultIP2LocationDatabasePath = "/usr/share/GeoIP/IP2LOCATION-LITE-DB1.BIN"
+
 func init() {
 	log.SetOutput(redactingLogWriter{log.Writer()})
 	registerFail2banProvider()

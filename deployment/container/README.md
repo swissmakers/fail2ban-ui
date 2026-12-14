@@ -131,7 +131,7 @@ podman rm fail2ban-ui
 | `/etc/fail2ban`     | local connector only | read/write | `:Z`         | Fail2Ban configuration files                     |
 | `/var/run/fail2ban` | local connector only | read/write | - (tmpfs)    | Fail2Ban control socket                          |
 | `/var/log`          | local connector only | read-only  | `:ro`        | System logs for automated log path tests         |
-| GeoIP directory     | optional             | read-only  | `:ro`        | MaxMind databases, only for the MaxMind provider |
+| GeoIP directory     | optional             | read-only  | `:ro`        | MaxMind or IP2Location databases, only for the local database providers |
 
 
 Details:
@@ -162,7 +162,17 @@ Details:
 ### GeoIP database (optional)
 
 - Mount the directory containing `GeoLite2-Country.mmdb` read-only, for example to `/usr/share/GeoIP`. The container path must match the path configured in the UI.
-- Only needed for the MaxMind provider. By default, Fail2Ban UI uses the built-in ip-api.com provider, which requires no local database.
+- Only needed for the MaxMind and IP2Location providers. By default, Fail2Ban UI uses the built-in ip-api.com provider, which requires no local database.
+
+#### IP2Location provider
+
+The IP2Location provider reads a local IP2Location BIN database file, so lookups stay offline. The free IP2Location LITE DB1 database (country level, IPv4 and IPv6) is enough for the country lookups Fail2Ban UI performs.
+
+- Sign up for a free account at https://www.ip2location.com/register?id=lite, then download the DB1 BIN file from https://download.ip2location.com/lite/ (for example `IP2LOCATION-LITE-DB1.IPV6.BIN`).
+- Place the file in the mounted GeoIP directory, for example `/usr/share/GeoIP/IP2LOCATION-LITE-DB1.BIN`, and set the same path as **GeoIP database path** in the UI. If the path is left at the MaxMind default, `/usr/share/GeoIP/IP2LOCATION-LITE-DB1.BIN` is used.
+- For automated downloads, use `https://www.ip2location.com/download/?token=YOUR_TOKEN&file=DB1LITEBINIPV6` with the download token shown in your account.
+- The LITE database is updated twice a month. Fail2Ban UI reopens the file when it changes, so replacing it needs no restart.
+- The LITE database is licensed under CC BY-SA 4.0 and requires attribution: "This site or product includes IP2Location LITE data available from https://lite.ip2location.com."
 
 ## Configuration
 
@@ -190,7 +200,7 @@ For the full list, including `CALLBACK_URL`, `CALLBACK_SECRET`, `BASE_PATH`, and
     - Reverse proxy setups: use the TLS-terminated endpoint, for example `https://fail2ban.example.com`.
     - The callback URL updates automatically when you change the server port, as long as the default localhost pattern is in use.
   - **Callback URL Secret**: an auto-generated 42-character secret that authenticates ban notification requests, viewable in the settings with a show/hide toggle.
-  - **GeoIP Provider**: MaxMind (local database) or Built-in (ip-api.com). The default is Built-in.
+  - **GeoIP Provider**: MaxMind (local database), IP2Location (local database) or Built-in (ip-api.com). The default is Built-in.
   - **Maximum Log Lines**: how many log lines to include in ban notifications (default: 50).
   - Email alerts, alert countries, language preferences, and the security settings as needed.
 
@@ -239,7 +249,7 @@ services:
       # Required for a local Fail2Ban instance: control socket
       - /var/run/fail2ban:/var/run/fail2ban
 
-      # Optional: MaxMind GeoIP databases (MaxMind provider only)
+      # Optional: MaxMind or IP2Location GeoIP databases (local database providers only)
       #- /usr/share/GeoIP:/usr/share/GeoIP:ro
 
     restart: unless-stopped

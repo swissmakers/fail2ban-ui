@@ -173,7 +173,7 @@ Configure under **Settings -> Alert Settings**:
 * Alert country filters
 * GeoIP provider and log-line limits
 
-> **Privacy note on the `builtin` GeoIP provider:** it resolves countries via the free ip-api.com service, which means every enriched (banned) IP address is sent to a third party  -  and the free tier only supports plain HTTP, so the queries travel unencrypted. For privacy-sensitive deployments use the MaxMind provider with a local GeoLite2 database instead.
+> **Privacy note on the `builtin` GeoIP provider:** it resolves countries via the free ip-api.com service, which means every enriched (banned) IP address is sent to a third party  -  and the free tier only supports plain HTTP, so the queries travel unencrypted. For privacy-sensitive deployments use a local database provider instead: MaxMind with a GeoLite2 database, or IP2Location with an IP2Location BIN database such as IP2Location LITE DB1 (see [GeoIP database](../deployment/container/README.md#geoip-database-optional)).
 
 For provider behavior and payloads, see [alert-providers.md](alert-providers.md) and [webhooks.md](webhooks.md).
 

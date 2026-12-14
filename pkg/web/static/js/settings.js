@@ -149,6 +149,7 @@ function loadSettings() {
       loadedJailActionSettings = jailActionSettings(data);
 
       applyAdvancedActionsSettings(data.advancedActions || {});
+      syncGeoIPDatabasePathDefault();
       updateSettingsVisibility();
       loadPermanentBlockLog();
       setSettingsDirty(false);
@@ -294,7 +295,7 @@ function postSettings(defaultJailEnable, jailActions) {
     banactionAllports: jailActions.banactionAllports,
     chain: jailActions.chain,
     geoipProvider: document.getElementById('geoipProvider').value || 'builtin',
-    geoipDatabasePath: document.getElementById('geoipDatabasePath').value || '/usr/share/GeoIP/GeoLite2-Country.mmdb',
+    geoipDatabasePath: document.getElementById('geoipDatabasePath').value || GEOIP_DEFAULT_DATABASE_PATHS[document.getElementById('geoipProvider').value] || '/usr/share/GeoIP/GeoLite2-Country.mmdb',
     maxLogLines: parseInt(document.getElementById('maxLogLines').value, 10) || 50,
     eventRetentionDays: eventRetentionDays,
     alertProvider: document.getElementById('alertProvider').value || 'email',
@@ -403,7 +404,7 @@ function settingsBlockVisibility(values) {
     smtpCredentialFields: values.smtpAuthMethod !== 'none',
     // An API key replaces username and password on the server.
     elasticsearchCredentialFields: values.elasticsearchApiKey.trim() === '',
-    geoipDatabasePathContainer: values.geoipProvider === 'maxmind',
+    geoipDatabasePathContainer: values.geoipProvider === 'maxmind' || values.geoipProvider === 'ip2location',
     threatIntelAlienVaultFields: values.threatIntelProvider === 'alienvault',
     threatIntelAbuseIPDBFields: values.threatIntelProvider === 'abuseipdb',
     // The threshold only counts while automatic blocking is on. The integration stays editable,
@@ -431,6 +432,24 @@ function readSettingsVisibilityValues() {
     advancedActionsEnabled: checked('advancedActionsEnabled'),
     advancedIntegration: value('advancedIntegrationSelect')
   };
+}
+
+// Swaps the database path between the default file names of the local database providers,
+// but only while the path still holds the default of the other provider.
+const GEOIP_DEFAULT_DATABASE_PATHS = {
+  maxmind: '/usr/share/GeoIP/GeoLite2-Country.mmdb',
+  ip2location: '/usr/share/GeoIP/IP2LOCATION-LITE-DB1.BIN'
+};
+
+function syncGeoIPDatabasePathDefault() {
+  const provider = document.getElementById('geoipProvider').value;
+  const pathField = document.getElementById('geoipDatabasePath');
+  if (!GEOIP_DEFAULT_DATABASE_PATHS[provider]) return;
+  const isOtherDefault = Object.keys(GEOIP_DEFAULT_DATABASE_PATHS).some(function(key) {
+    return key !== provider && pathField.value === GEOIP_DEFAULT_DATABASE_PATHS[key];
+  });
+  if (isOtherDefault) pathField.value = GEOIP_DEFAULT_DATABASE_PATHS[provider];
+  pathField.placeholder = GEOIP_DEFAULT_DATABASE_PATHS[provider];
 }
 
 // A hidden block is also disabled, so its required or invalid fields do not block the submit.
@@ -865,6 +884,7 @@ function advancedUnblockIP(ip, event) {
 
 const settingsFormElement = document.getElementById('settingsForm');
 if (settingsFormElement) {
+  settingsFormElement.addEventListener('change', syncGeoIPDatabasePathDefault);
   settingsFormElement.addEventListener('change', updateSettingsVisibility);
   settingsFormElement.addEventListener('input', updateSettingsVisibility);
 }

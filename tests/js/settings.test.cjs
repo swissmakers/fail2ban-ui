@@ -234,6 +234,7 @@ test('Elasticsearch username and password hide while an API key is entered', () 
 test('provider specific enrichment fields follow their provider', () => {
   assert.equal(visibility({}).geoipDatabasePathContainer, false);
   assert.equal(visibility({ geoipProvider: 'maxmind' }).geoipDatabasePathContainer, true);
+  assert.equal(visibility({ geoipProvider: 'ip2location' }).geoipDatabasePathContainer, true);
   const none = visibility({});
   assert.deepEqual([none.threatIntelAlienVaultFields, none.threatIntelAbuseIPDBFields], [false, false]);
   const alien = visibility({ threatIntelProvider: 'alienvault' });
