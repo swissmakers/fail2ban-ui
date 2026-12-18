@@ -1216,6 +1216,7 @@
               <select id="advancedIntegrationSelect" class="settings-w-medium w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="" data-i18n="settings.advanced.integration_none">Select integration</option>
                 <option value="mikrotik">MikroTik</option>
+                <option value="banip">OpenWrt banIP</option>
                 <option value="pfsense">pfSense</option>
                 <option value="opnsense">OPNsense</option>
                 <option value="unifi">UniFi Network</option>
@@ -1282,6 +1283,44 @@
               <div class="settings-row-control">
                 <input id="mikrotikHostKey" type="text" class="settings-w-wide w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500" placeholder="SHA256:...">
               </div>
+            </div>
+          </fieldset>
+
+          <fieldset id="advancedBanIPFields" class="hidden" disabled>
+            <p class="settings-note text-xs text-gray-500" data-i18n="settings.advanced.banip.note">Fail2ban-UI connects by SSH to OpenWrt and updates banIP nftables sets.</p>
+            <div class="settings-row">
+              <div class="settings-row-label"><label class="block text-sm font-medium text-gray-700" for="banipHost" data-i18n="settings.advanced.banip.host">Host</label></div>
+              <div class="settings-row-control"><input id="banipHost" type="text" class="settings-w-medium w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500"></div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label"><label class="block text-sm font-medium text-gray-700" for="banipPort" data-i18n="settings.advanced.banip.port">Port</label></div>
+              <div class="settings-row-control"><input id="banipPort" type="number" placeholder="22" min="1" max="65535" class="settings-w-short w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500"></div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label"><label class="block text-sm font-medium text-gray-700" for="banipUsername" data-i18n="settings.advanced.banip.username">SSH username</label></div>
+              <div class="settings-row-control"><input id="banipUsername" type="text" class="settings-w-medium w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500"></div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label"><label class="block text-sm font-medium text-gray-700" for="banipPassword" data-i18n="settings.advanced.banip.password">SSH password</label></div>
+              <div class="settings-row-control"><input id="banipPassword" type="password" class="settings-w-medium w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500"></div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label"><label class="block text-sm font-medium text-gray-700" for="banipSSHKey" data-i18n="settings.advanced.banip.key">SSH key path</label>
+                <p class="text-xs text-gray-500 mt-1" data-i18n="settings.advanced.banip.key_hint">Absolute path to a private key on this host. Needed without a password.</p></div>
+              <div class="settings-row-control"><input id="banipSSHKey" type="text" class="settings-w-wide w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500"></div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label"><label class="block text-sm font-medium text-gray-700" for="banipNFTSetV4" data-i18n="settings.advanced.banip.nft_set_v4">IPv4 nft set</label></div>
+              <div class="settings-row-control"><input id="banipNFTSetV4" type="text" placeholder="blocklist.v4" class="settings-w-medium w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500"></div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label"><label class="block text-sm font-medium text-gray-700" for="banipNFTSetV6" data-i18n="settings.advanced.banip.nft_set_v6">IPv6 nft set</label></div>
+              <div class="settings-row-control"><input id="banipNFTSetV6" type="text" placeholder="blocklist.v6" class="settings-w-medium w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500"></div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label"><label class="block text-sm font-medium text-gray-700" for="banipHostKey" data-i18n="settings.advanced.banip.host_key">Host key fingerprint</label>
+                <p class="text-xs text-gray-500 mt-1" data-i18n="settings.advanced.banip.host_key_hint">Empty: the router s SSH host key is not verified.</p></div>
+              <div class="settings-row-control"><input id="banipHostKey" type="text" placeholder="SHA256:..." class="settings-w-wide w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500"></div>
             </div>
           </fieldset>
           <fieldset id="advancedPfSenseFields" class="hidden" disabled>
