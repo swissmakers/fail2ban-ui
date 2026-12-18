@@ -410,6 +410,7 @@ function settingsBlockVisibility(values) {
     // because manual blocks use it too.
     advancedActionsOptions: values.advancedActionsEnabled,
     advancedMikrotikFields: values.advancedIntegration === 'mikrotik',
+    advancedBanIPFields: values.advancedIntegration === 'banip',
     advancedPfSenseFields: values.advancedIntegration === 'pfsense',
     advancedOPNsenseFields: values.advancedIntegration === 'opnsense',
     advancedUniFiFields: values.advancedIntegration === 'unifi'
@@ -627,6 +628,15 @@ function applyAdvancedActionsSettings(cfg) {
   if (mkList) mkList.value = mk.addressList || 'fail2ban-permanent';
   const mkHostKey = document.getElementById('mikrotikHostKey');
   if (mkHostKey) mkHostKey.value = mk.hostKeyFingerprint || '';
+  const bi = cfg.banip || {};
+  const biHost = document.getElementById('banipHost'); if (biHost) biHost.value = bi.host || '';
+  const biPort = document.getElementById('banipPort'); if (biPort) biPort.value = bi.port || 22;
+  const biUser = document.getElementById('banipUsername'); if (biUser) biUser.value = bi.username || '';
+  const biPass = document.getElementById('banipPassword'); if (biPass) biPass.value = bi.password || '';
+  const biKey = document.getElementById('banipSSHKey'); if (biKey) biKey.value = bi.sshKeyPath || '';
+  const biSetV4 = document.getElementById('banipNFTSetV4'); if (biSetV4) biSetV4.value = bi.nftSetV4 || 'blocklist.v4';
+  const biSetV6 = document.getElementById('banipNFTSetV6'); if (biSetV6) biSetV6.value = bi.nftSetV6 || 'blocklist.v6';
+  const biHostKey = document.getElementById('banipHostKey'); if (biHostKey) biHostKey.value = bi.hostKeyFingerprint || '';
 
   const pf = cfg.pfSense || {};
   const pfURL = document.getElementById('pfSenseBaseURL');
@@ -676,6 +686,16 @@ function collectAdvancedActionsSettings() {
       sshKeyPath: document.getElementById('mikrotikSSHKey').value.trim(),
       addressList: document.getElementById('mikrotikList').value.trim() || 'fail2ban-permanent',
       hostKeyFingerprint: (document.getElementById('mikrotikHostKey') ? document.getElementById('mikrotikHostKey').value.trim() : ''),
+    },
+    banip: {
+      host: document.getElementById('banipHost') ? document.getElementById('banipHost').value.trim() : '',
+      port: document.getElementById('banipPort') ? (parseInt(document.getElementById('banipPort').value, 10) || 22) : 22,
+      username: document.getElementById('banipUsername') ? document.getElementById('banipUsername').value.trim() : '',
+      password: document.getElementById('banipPassword') ? document.getElementById('banipPassword').value : '',
+      sshKeyPath: document.getElementById('banipSSHKey') ? document.getElementById('banipSSHKey').value.trim() : '',
+      nftSetV4: document.getElementById('banipNFTSetV4') ? (document.getElementById('banipNFTSetV4').value.trim() || 'blocklist.v4') : 'blocklist.v4',
+      nftSetV6: document.getElementById('banipNFTSetV6') ? (document.getElementById('banipNFTSetV6').value.trim() || 'blocklist.v6') : 'blocklist.v6',
+      hostKeyFingerprint: document.getElementById('banipHostKey') ? document.getElementById('banipHostKey').value.trim() : '',
     },
     pfSense: {
       baseUrl: document.getElementById('pfSenseBaseURL').value.trim(),
