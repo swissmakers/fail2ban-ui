@@ -240,6 +240,8 @@ test('provider specific enrichment fields follow their provider', () => {
   assert.deepEqual([alien.threatIntelAlienVaultFields, alien.threatIntelAbuseIPDBFields], [true, false]);
   const abuse = visibility({ threatIntelProvider: 'abuseipdb' });
   assert.deepEqual([abuse.threatIntelAlienVaultFields, abuse.threatIntelAbuseIPDBFields], [false, true]);
+  const netapi = visibility({ threatIntelProvider: 'netapi' });
+  assert.deepEqual([netapi.threatIntelAlienVaultFields, netapi.threatIntelAbuseIPDBFields], [false, false]);
 });
 
 test('advanced action options show only while automatic blocking is on', () => {

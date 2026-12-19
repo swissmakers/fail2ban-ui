@@ -56,6 +56,8 @@ func TestThreatIntelURL(t *testing.T) {
 		{"alienvault", "2001:db8::1", "https://otx.alienvault.com/api/v1/indicators/IPv6/2001:db8::1/general", true},
 		{"alienvault", "::ffff:192.0.2.1", "https://otx.alienvault.com/api/v1/indicators/IPv4/192.0.2.1/general", true},
 		{"abuseipdb", "2001:db8::1", "https://api.abuseipdb.com/api/v2/check?ipAddress=2001%3Adb8%3A%3A1&maxAgeInDays=90&verbose=true", true},
+		{"netapi", "192.0.2.1", "https://netapi.com/api-json/?method=compromised-check&value=192.0.2.1", true},
+		{"netapi", "2001:db8::1", "https://netapi.com/api-json/?method=compromised-check&value=2001%3Adb8%3A%3A1", true},
 		{"other", "192.0.2.1", "", false},
 	}
 	for _, tt := range tests {

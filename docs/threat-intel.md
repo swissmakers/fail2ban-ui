@@ -20,14 +20,15 @@ Fail2Ban UI can query external threat-intelligence sources for suspicious IPs. T
 | `none` | Disabled | none |
 | `alienvault` | AlienVault OTX | `alienVaultApiKey` |
 | `abuseipdb` | AbuseIPDB | `abuseIpDbApiKey` |
+| `netapi` | NetAPI compromised IP lookup | none (no account, no key) |
 
 ## Configuration
 
 Under **Settings -> Alert Settings**:
 
 1. If you do not have an API key yet, create one with the selected provider.
-2. Set **Threat Intel Provider** to `AlienVault OTX` or `AbuseIPDB`.
-3. Enter the matching API key.
+2. Set **Threat Intel Provider** to `AlienVault OTX`, `AbuseIPDB` or `NetAPI (no API key)`.
+3. Enter the matching API key. `NetAPI` needs none.
 4. Save the settings.
 
 ## Usage
@@ -36,6 +37,7 @@ On the dashboard, click an IP address in the banned IP list of a jail or in **Re
 
 * **AbuseIPDB** shows the abuse confidence score, the number of reports, the reported hostnames, and the latest reports.
 * **AlienVault OTX** shows the pulses that reference the address, its reputation, the ASN, and location data.
+* **NetAPI** shows whether the address attacked NetAPI's own honeypot sensors in the last 48 hours, when it was first and last seen, and the listing reason. The data is free and licensed CC BY 4.0. The lookup sends only the IP address to `netapi.com`.
 
 ## API endpoint
 
@@ -119,6 +121,10 @@ The modal is provider-aware:
   * Pulse count and pulse details
   * Tags, MITRE technique labels, references
   * Related context: industries, adversaries, malware families
+* **NetAPI**
+  * Listed now (attack within the last 48 hours) and listed recently (last 30 days)
+  * First and last seen, listing reason, threat type
+  * Link to the public list of the compromised IP feed
 * **AbuseIPDB**
   * Abuse confidence score
   * Total reports, distinct users, last-reported timestamp
@@ -129,6 +135,6 @@ The modal is provider-aware:
 
 | Symptom | Resolution |
 |---------|------------|
-| "Threat intelligence is disabled" | Set the provider to `alienvault` or `abuseipdb` in settings and provide the matching API key |
+| "Threat intelligence is disabled" | Set the provider to `alienvault`, `abuseipdb` or `netapi` in settings and, for the first two, provide the matching API key |
 | Missing API key error | Add the key for the selected provider and save again |
 | Frequent `429` responses | Wait for the retry window and rely on the stale-cache behavior, or reduce query frequency. Check the subscription plan of your provider account. |

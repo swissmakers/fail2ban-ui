@@ -214,6 +214,9 @@ func threatIntelURL(provider string, ip net.IP) (string, bool) {
 		return "https://otx.alienvault.com/api/v1/indicators/" + family + "/" + url.PathEscape(ip.String()) + "/general", true
 	case "abuseipdb":
 		return "https://api.abuseipdb.com/api/v2/check?ipAddress=" + url.QueryEscape(ip.String()) + "&maxAgeInDays=90&verbose=true", true
+	case "netapi":
+		// Keyless lookup in the NetAPI compromised IP feed (no account or API key needed).
+		return "https://netapi.com/api-json/?method=compromised-check&value=" + url.QueryEscape(ip.String()), true
 	}
 	return "", false
 }

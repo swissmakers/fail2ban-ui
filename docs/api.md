@@ -168,12 +168,12 @@ The restart refuses to run with `409` and `messageKey: servers.errors.config_not
 
 | Method and path | Description |
 |-----------------|-------------|
-| `GET /api/threat-intel/:ip` | Query the configured threat-intel provider (AlienVault OTX or AbuseIPDB) for an IP |
+| `GET /api/threat-intel/:ip` | Query the configured threat-intel provider (AlienVault OTX, AbuseIPDB or NetAPI) for an IP |
 
 Behavior:
 
 * Validates `:ip` server-side.
-* Requires a threat-intel provider to be enabled in settings (`alienvault` or `abuseipdb`); returns `409` when the provider is `none`.
+* Requires a threat-intel provider to be enabled in settings (`alienvault`, `abuseipdb` or `netapi`); returns `409` when the provider is `none`.
 * Uses a provider+IP cache (30 minutes) and retry/backoff handling for upstream `429` responses.
 * May include an `X-Threat-Intel-Cache: hit|stale` response header.
 

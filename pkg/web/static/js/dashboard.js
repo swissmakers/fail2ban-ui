@@ -966,7 +966,7 @@ function renderThreatIntelIPTrigger(ipValue, labelHTML) {
 }
 
 function isThreatIntelEnabled() {
-  return threatIntelProvider === 'alienvault' || threatIntelProvider === 'abuseipdb';
+  return threatIntelProvider === 'alienvault' || threatIntelProvider === 'abuseipdb' || threatIntelProvider === 'netapi';
 }
 
 // =========================================================================

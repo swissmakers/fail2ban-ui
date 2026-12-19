@@ -91,7 +91,7 @@ For Compose, systemd, SELinux, and the remote connectors, see the documentation 
 * [Reverse proxy guide](docs/reverse-proxy.md)
 * [Security guidance](docs/security.md) - recommended deployment posture
 * [Alert providers](docs/alert-providers.md) - Email, Webhook, Elasticsearch
-* [Threat intelligence](docs/threat-intel.md) - AlienVault OTX, AbuseIPDB
+* [Threat intelligence](docs/threat-intel.md) - AlienVault OTX, AbuseIPDB, NetAPI
 * [Webhook integration guide](docs/webhooks.md)
 * [API reference](docs/api.md)
 * [Troubleshooting](docs/troubleshooting.md)

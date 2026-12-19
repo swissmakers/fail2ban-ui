@@ -770,7 +770,7 @@ func setDefaultsLocked() {
 	if currentSettings.ThreatIntel.Provider == "" {
 		currentSettings.ThreatIntel.Provider = "none"
 	}
-	if currentSettings.ThreatIntel.Provider != "none" && currentSettings.ThreatIntel.Provider != "alienvault" && currentSettings.ThreatIntel.Provider != "abuseipdb" {
+	if currentSettings.ThreatIntel.Provider != "none" && currentSettings.ThreatIntel.Provider != "alienvault" && currentSettings.ThreatIntel.Provider != "abuseipdb" && currentSettings.ThreatIntel.Provider != "netapi" {
 		currentSettings.ThreatIntel.Provider = "none"
 	}
 

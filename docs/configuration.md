@@ -198,7 +198,7 @@ Notes:
 
 Configure under **Settings -> Alert Settings**:
 
-* `threatIntel.provider`: `none`, `alienvault`, or `abuseipdb`
+* `threatIntel.provider`: `none`, `alienvault`, `abuseipdb`, or `netapi` (keyless)
 * `threatIntel.alienVaultApiKey` (for `alienvault`)
 * `threatIntel.abuseIpDbApiKey` (for `abuseipdb`)
 

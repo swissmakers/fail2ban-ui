@@ -139,8 +139,10 @@ func normalizeAndValidateSettingsRequest(req *config.AppSettings) error {
 		if strings.TrimSpace(req.ThreatIntel.AbuseIPDBAPIKey) == "" {
 			return errors.New("AbuseIPDB API key is required")
 		}
+	case "netapi":
+		// Keyless provider, nothing to validate.
 	default:
-		return errors.New("threat intelligence provider must be none, alienvault or abuseipdb")
+		return errors.New("threat intelligence provider must be none, alienvault, abuseipdb or netapi")
 	}
 
 	req.Webhook.URL = strings.TrimSpace(req.Webhook.URL)

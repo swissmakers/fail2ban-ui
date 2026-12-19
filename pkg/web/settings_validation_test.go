@@ -205,3 +205,18 @@ func TestNormalizeSettingsUniFiAllowsIncompleteSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestNormalizeSettingsThreatIntelProvider(t *testing.T) {
+	// The NetAPI provider needs no API key. The keyed providers still do.
+	for provider, wantErr := range map[string]bool{"": false, "none": false, " NetAPI ": false, "alienvault": true, "abuseipdb": true, "other": true} {
+		req := config.AppSettings{ThreatIntel: config.ThreatIntelSettings{Provider: provider}}
+		err := normalizeAndValidateSettingsRequest(&req)
+		if (err != nil) != wantErr {
+			t.Errorf("provider %q: error = %v, want error %v", provider, err, wantErr)
+		}
+	}
+	req := config.AppSettings{ThreatIntel: config.ThreatIntelSettings{Provider: " NetAPI "}}
+	if err := normalizeAndValidateSettingsRequest(&req); err != nil || req.ThreatIntel.Provider != "netapi" {
+		t.Errorf("provider not normalized: %q, %v", req.ThreatIntel.Provider, err)
+	}
+}

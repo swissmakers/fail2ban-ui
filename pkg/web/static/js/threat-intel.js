@@ -17,6 +17,8 @@ function renderThreatIntelData(data, selectedIP) {
     html = renderAbuseIPDBThreatIntel(providerData, selectedIP);
   } else if (provider === 'alienvault') {
     html = renderAlienVaultThreatIntel(providerData, selectedIP);
+  } else if (provider === 'netapi') {
+    html = renderNetApiThreatIntel(providerData, selectedIP);
   } else {
     html = '<section class="threat-intel-section"><h4>' + escapeHtml(t('threat.modal.provider_unknown', 'Unknown provider')) + '</h4>'
       + '<pre class="threat-intel-raw">' + escapeHtml(JSON.stringify(providerData, null, 2)) + '</pre></section>';
@@ -166,6 +168,42 @@ function renderAbuseIPDBThreatIntel(payload, selectedIP) {
   html += '<section class="threat-intel-section"><h4>' + escapeHtml(t('threat.section.reports', 'Reports')) + '</h4>';
   html += reportSection;
   html += '</section>';
+
+  return html;
+}
+
+function renderNetApiThreatIntel(payload, selectedIP) {
+  var entry = payload || {};
+  var listedNow = entry.listed_now === true;
+  var listedEver = entry.listed_ever === true;
+  var riskLabel = listedNow ? 'malicious' : (listedEver ? 'suspicious' : 'not-listed');
+  var lists = entry.lists && typeof entry.lists === 'object' ? entry.lists : {};
+
+  var html = '';
+  html += renderThreatIntelHero({
+    ip: entry.value || selectedIP,
+    provider: t('threat.provider.netapi', 'NetAPI'),
+    riskLabel: riskLabel,
+    riskClass: tiClassForReputation(riskLabel),
+    cards: [
+      { label: t('threat.metric.listed_now', 'Listed now'), value: tiBool(entry.listed_now) },
+      { label: t('threat.metric.listed_ever', 'Listed recently'), value: tiBool(entry.listed_ever) },
+      { label: t('threat.field.first_seen', 'First seen'), value: tiValue(entry.first_seen) },
+      { label: t('threat.field.last_seen', 'Last seen'), value: tiDate(entry.last_seen) }
+    ]
+  });
+
+  html += '<section class="threat-intel-section"><h4>' + escapeHtml(t('threat.section.overview', 'Overview')) + '</h4><div class="threat-intel-grid">';
+  html += threatIntelDetailCard(t('threat.field.block_reason', 'Listing reason'), tiValue(entry.block_reason));
+  html += threatIntelDetailCard(t('threat.field.threat_type', 'Threat type'), tiValue(entry.threat_type));
+  html += threatIntelDetailCard(t('threat.field.note', 'Note'), tiValue(entry.note));
+  html += threatIntelDetailCard(t('threat.field.source', 'Source'), tiValue(entry.source));
+  html += '</div></section>';
+
+  var links = [lists.page, lists.current].filter(function(link) {
+    return typeof link === 'string' && /^https:\/\//.test(link);
+  });
+  html += renderThreatIntelLinkSection(t('threat.section.references', 'References'), links, selectedIP, 'netapi-lists');
 
   return html;
 }
@@ -478,6 +516,8 @@ function tiRiskLabel(risk) {
       return t('threat.risk.suspicious', 'Suspicious');
     case 'low-risk':
       return t('threat.risk.low_risk', 'Low risk');
+    case 'not-listed':
+      return t('threat.risk.not_listed', 'Not listed');
     default:
       return tiValue(risk);
   }
