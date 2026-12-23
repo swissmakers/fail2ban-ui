@@ -173,8 +173,10 @@ func banipUnblockCommand(ip, set string) string {
 	pattern := fmt.Sprintf(`^%s([[:space:]]|#|$)`, banipRegexLiteral(ip))
 	script := "/" + strings.ReplaceAll(pattern, "/", `\/`) + "/d"
 	return fmt.Sprintf(
-		`sed -i -E %s %s; nft delete element %s %s { %s } 2>/dev/null || true`,
+		`out=$(sed -i -E %s %s 2>&1); rc=$?; if [ "$rc" -ne 0 ]; then echo "banip sed warning (rc=$rc): $out" >&2; grep -qE %s %s 2>/dev/null && exit "$rc"; fi; out=$(nft delete element %s %s { %s } 2>&1); rc=$?; case "$out" in ""|*"No such file or directory"*|*"does not exist"*) true;; *) echo "banip nft delete failed (rc=$rc): $out" >&2; exit "$rc"; esac`,
 		posixSingleQuote(script),
+		posixSingleQuote(banipBlocklistFile),
+		posixSingleQuote(pattern),
 		posixSingleQuote(banipBlocklistFile),
 		banipNFTTable,
 		posixSingleQuote(set),
