@@ -404,7 +404,7 @@
   "settings.advanced.banip.nft_set_v4": "Set nft IPv4",
   "settings.advanced.banip.nft_set_v6": "Set nft IPv6",
   "settings.advanced.banip.host_key": "Fingerprint della chiave host",
-  "settings.advanced.banip.host_key_hint": "Vuoto: la chiave host SSH del router non viene verificata.",
+  "settings.advanced.banip.host_key_hint": "Obbligatorio (SHA256:... o chiave pubblica completa) per verificare la chiave host SSH del router.",
   "settings.advanced.pfsense.note": "Richiede il pacchetto REST API di pfSense.",
   "settings.advanced.pfsense.install_link": "Installa il pacchetto REST API",
   "settings.advanced.pfsense.api_key_setup": "Configura una chiave API",

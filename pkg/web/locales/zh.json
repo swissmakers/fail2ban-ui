@@ -404,7 +404,7 @@
   "settings.advanced.banip.nft_set_v4": "IPv4 nft 集合",
   "settings.advanced.banip.nft_set_v6": "IPv6 nft 集合",
   "settings.advanced.banip.host_key": "主机密钥指纹",
-  "settings.advanced.banip.host_key_hint": "留空：不验证路由器的 SSH 主机密钥。",
+  "settings.advanced.banip.host_key_hint": "必填（SHA256:... 或完整公钥），用于验证路由器的 SSH 主机密钥。",
   "settings.advanced.pfsense.note": "需要 pfSense REST API 软件包。",
   "settings.advanced.pfsense.install_link": "安装 REST API 软件包",
   "settings.advanced.pfsense.api_key_setup": "设置 API 密钥",

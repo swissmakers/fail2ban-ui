@@ -404,7 +404,7 @@
   "settings.advanced.banip.nft_set_v4": "Conjunt nft IPv4",
   "settings.advanced.banip.nft_set_v6": "Conjunt nft IPv6",
   "settings.advanced.banip.host_key": "Empremta de la clau de l'amfitrió",
-  "settings.advanced.banip.host_key_hint": "Buit: no es verifica la clau SSH de l'encaminador.",
+  "settings.advanced.banip.host_key_hint": "Obligatori (SHA256:... o clau pública completa) per verificar la clau SSH de l'encaminador.",
   "settings.advanced.pfsense.note": "Necessita el paquet REST API de pfSense.",
   "settings.advanced.pfsense.install_link": "Instal·la el paquet REST API",
   "settings.advanced.pfsense.api_key_setup": "Configura una clau API",

@@ -404,7 +404,7 @@
   "settings.advanced.banip.nft_set_v4": "IPv4 nft セット",
   "settings.advanced.banip.nft_set_v6": "IPv6 nft セット",
   "settings.advanced.banip.host_key": "ホスト鍵のフィンガープリント",
-  "settings.advanced.banip.host_key_hint": "空欄: ルーターの SSH ホスト鍵を検証しません。",
+  "settings.advanced.banip.host_key_hint": "必須（SHA256:... または公開鍵全体）：ルーターの SSH ホスト鍵を検証します。",
   "settings.advanced.pfsense.note": "pfSense の REST API パッケージが必要です。",
   "settings.advanced.pfsense.install_link": "REST API パッケージをインストール",
   "settings.advanced.pfsense.api_key_setup": "API キーを設定",
