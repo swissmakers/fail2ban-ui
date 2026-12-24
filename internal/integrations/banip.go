@@ -122,7 +122,13 @@ func safeBanIPArg(ip string) (string, error) {
 
 // Picks the nft set matching the address family.
 func banipSetFor(ip string, cfg config.BanIPIntegrationSettings) string {
-	if addr, err := netip.ParseAddr(ip); err == nil && addr.Is6() {
+	isV6 := false
+	if addr, err := netip.ParseAddr(ip); err == nil {
+		isV6 = addr.Is6()
+	} else if prefix, err := netip.ParsePrefix(ip); err == nil {
+		isV6 = prefix.Addr().Is6()
+	}
+	if isV6 {
 		if cfg.NFTSetV6 != "" {
 			return cfg.NFTSetV6
 		}
@@ -158,7 +164,7 @@ func banipBlockCommand(ip, set, comment string) string {
 	pattern := fmt.Sprintf(`^%s([[:space:]]|#|$)`, banipRegexLiteral(ip))
 	entry := fmt.Sprintf("%s # %s", ip, comment)
 	return fmt.Sprintf(
-		`grep -qE %s %s || echo %s >> %s; nft add element %s %s { %s } 2>/dev/null || true`,
+		`grep -qE %s %s || echo %s >> %s; out=$(nft add element %s %s { %s } 2>&1); rc=$?; case "$out" in ""|*"File exists"*|*"already exists"*) true;; *) echo "banip nft add failed (rc=$rc): $out" >&2; exit "$rc"; esac`,
 		posixSingleQuote(pattern),
 		posixSingleQuote(banipBlocklistFile),
 		posixSingleQuote(entry),
