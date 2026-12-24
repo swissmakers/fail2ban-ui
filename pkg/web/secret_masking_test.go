@@ -25,6 +25,7 @@ import (
 func TestMaskAppSettingsSecrets(t *testing.T) {
 	s := config.AppSettings{CallbackSecret: "topsecret"}
 	s.SMTP.Password = "pw"
+	s.AdvancedActions.BanIP.Password = "banip-pw"
 	s.Webhook.Headers = map[string]string{"Authorization": "Bearer xyz"}
 
 	masked := maskAppSettingsSecrets(s)
