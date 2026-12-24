@@ -164,7 +164,7 @@ func banipBlockCommand(ip, set, comment string) string {
 	pattern := fmt.Sprintf(`^%s([[:space:]]|#|$)`, banipRegexLiteral(ip))
 	entry := fmt.Sprintf("%s # %s", ip, comment)
 	return fmt.Sprintf(
-		`grep -qE %s %s || echo %s >> %s; out=$(nft add element %s %s { %s } 2>&1); rc=$?; case "$out" in ""|*"File exists"*|*"already exists"*) true;; *) echo "banip nft add failed (rc=$rc): $out" >&2; exit "$rc"; esac`,
+		`grep -qE %s %s || echo %s >> %s; out=$(nft add element %s %s { %s } 2>&1); rc=$?; if [ "$rc" -eq 0 ]; then :; else case "$out" in *"File exists"*|*"already exists"*) ;; *) echo "banip nft add failed (rc=$rc): $out" >&2; exit "$rc"; esac; fi`,
 		posixSingleQuote(pattern),
 		posixSingleQuote(banipBlocklistFile),
 		posixSingleQuote(entry),
@@ -179,7 +179,7 @@ func banipUnblockCommand(ip, set string) string {
 	pattern := fmt.Sprintf(`^%s([[:space:]]|#|$)`, banipRegexLiteral(ip))
 	script := "/" + strings.ReplaceAll(pattern, "/", `\/`) + "/d"
 	return fmt.Sprintf(
-		`out=$(sed -i -E %s %s 2>&1); rc=$?; if [ "$rc" -ne 0 ]; then echo "banip sed warning (rc=$rc): $out" >&2; grep -qE %s %s 2>/dev/null && exit "$rc"; fi; out=$(nft delete element %s %s { %s } 2>&1); rc=$?; case "$out" in ""|*"No such file or directory"*|*"does not exist"*) true;; *) echo "banip nft delete failed (rc=$rc): $out" >&2; exit "$rc"; esac`,
+		`out=$(sed -i -E %s %s 2>&1); rc=$?; if [ "$rc" -ne 0 ]; then echo "banip sed warning (rc=$rc): $out" >&2; grep -qE %s %s 2>/dev/null && exit "$rc"; fi; out=$(nft delete element %s %s { %s } 2>&1); rc=$?; if [ "$rc" -eq 0 ]; then :; else case "$out" in *"No such file or directory"*|*"does not exist"*) ;; *) echo "banip nft delete failed (rc=$rc): $out" >&2; exit "$rc"; esac; fi`,
 		posixSingleQuote(script),
 		posixSingleQuote(banipBlocklistFile),
 		posixSingleQuote(pattern),
