@@ -254,14 +254,6 @@ function setJailsSearchLoadingState(active) {
   wrapper.setAttribute('aria-busy', isBannedSearchLoading ? 'true' : 'false');
 }
 
-function updateSearchLoadingCounter(delta) {
-  bannedSearchPendingCount += delta;
-  if (bannedSearchPendingCount < 0) {
-    bannedSearchPendingCount = 0;
-  }
-  setJailsSearchLoadingState(bannedSearchPendingCount > 0);
-}
-
 function summaryMatchesCurrentServer() {
   if (!latestSummaryServerId || !currentServerId) {
     return true;
@@ -283,6 +275,9 @@ function fetchJailBannedIPs(jailName, options) {
   if (state.loading) {
     return Promise.resolve();
   }
+  function isObsolete() {
+    return serverId !== currentServerId || !isActiveBannedSearchToken(searchToken) || (bannedIPsFilterText || '').trim() !== activeQuery;
+  }
   state.loading = true;
   state.error = null;
   var offset = append ? state.ips.length : 0;
@@ -290,7 +285,7 @@ function fetchJailBannedIPs(jailName, options) {
   return fetch(url)
     .then(readJsonResponse)
     .then(function(data) {
-      if (serverId !== currentServerId || !isActiveBannedSearchToken(searchToken)) {
+      if (isObsolete()) {
         return;
       }
       if (!data || data.available === false || data.error) throw new Error(data && data.error || t('dashboard.banned.unavailable', 'Banned IPs are not available yet.'));
@@ -310,19 +305,25 @@ function fetchJailBannedIPs(jailName, options) {
       state.lastErrorAt = state.error ? Date.now() : 0;
     })
     .catch(function(err) {
-      if (serverId !== currentServerId || !isActiveBannedSearchToken(searchToken)) {
+      if (isObsolete()) {
         return;
+      }
+      // Hits of another search must not stay below the error.
+      if (state.loadedQuery !== activeQuery) {
+        state.ips = [];
+        state.total = 0;
+        state.hasMore = false;
       }
       state.error = err ? String(err.message || err) : t('common.unknown_error', 'Unknown error');
       state.lastErrorAt = Date.now();
       state.loadedQuery = activeQuery;
     })
     .finally(function() {
-      state.loading = false;
-      if (serverId !== currentServerId || !isActiveBannedSearchToken(searchToken)) {
+      if (!isActiveBannedSearchToken(searchToken)) {
         return;
       }
-      if (!skipCellRender) {
+      state.loading = false;
+      if (!skipCellRender && !isObsolete()) {
         renderJailBannedCell(jailName);
       }
     });
@@ -400,10 +401,17 @@ function fetchBanEventsData(options) {
   if (append && offset >= BAN_EVENTS_MAX_LOADED) {
     return Promise.resolve();
   }
+  if (!append) {
+    banEventsRequestToken += 1;
+  }
+  var token = banEventsRequestToken;
   var url = buildBanEventsQuery(offset, append);
   return fetch(url)
     .then(function(res) { return res.json(); })
     .then(function(data) {
+      if (token !== banEventsRequestToken) {
+        return;
+      }
       var events = data && data.events ? data.events : [];
       if (append) {
         latestBanEvents = latestBanEvents.concat(events);
@@ -420,7 +428,7 @@ function fetchBanEventsData(options) {
     })
     .catch(function(err) {
       console.error('Error fetching ban events:', err);
-      if (!append) {
+      if (!append && token === banEventsRequestToken) {
         latestBanEvents = latestBanEvents || [];
         banEventsTotal = null;
         banEventsHasMore = false;
@@ -891,10 +899,20 @@ function updateBanEventsSearch(value) {
   scheduleBanEventsRefetch();
 }
 
+// The current events stay on the screen until the new ones are there. Only a slow answer dims them.
 function refetchBanEvents() {
-  banEventsLoading = true;
-  renderLogOverviewSection();
-  return fetchBanEventsData().finally(function() {
+  clearTimeout(banEventsDimTimer);
+  banEventsDimTimer = setTimeout(function() {
+    banEventsLoading = true;
+    renderLogOverviewSection();
+  }, SEARCH_DIM_MS);
+  var request = fetchBanEventsData();
+  var token = banEventsRequestToken;
+  return request.finally(function() {
+    if (token !== banEventsRequestToken) {
+      return;
+    }
+    clearTimeout(banEventsDimTimer);
     banEventsLoading = false;
     renderLogOverviewSection();
   });
@@ -949,37 +967,33 @@ function scheduleBannedIPsRefetch() {
   if (bannedIPsFilterDebounce) {
     clearTimeout(bannedIPsFilterDebounce);
   }
-  bannedIPsFilterDebounce = setTimeout(function() {
-    bannedIPsFilterDebounce = null;
-    bannedSearchRequestToken += 1;
-    var token = bannedSearchRequestToken;
-    bannedSearchPendingCount = 0;
-    var jailNames = Object.keys(jailBannedState || {});
-    if (jailNames.length === 0) {
-      setJailsSearchLoadingState(false);
+  bannedIPsFilterDebounce = setTimeout(runBannedIPsSearch, SEARCH_DELAY_MS);
+}
+
+// The current list stays on the screen until every jail has answered, then all rows change in one step.
+function runBannedIPsSearch() {
+  bannedIPsFilterDebounce = null;
+  bannedSearchRequestToken += 1;
+  var token = bannedSearchRequestToken;
+  var jailNames = Object.keys(jailBannedState || {});
+  clearTimeout(bannedSearchDimTimer);
+  bannedSearchDimTimer = setTimeout(function() { setJailsSearchLoadingState(true); }, SEARCH_DIM_MS);
+  return Promise.all(jailNames.map(function(jailName) {
+    var state = jailBannedState[jailName];
+    state.loading = false;
+    state.outdated = true;
+    return fetchJailBannedIPs(jailName, { append: false, searchToken: token, skipCellRender: true });
+  })).then(function() {
+    if (!isActiveBannedSearchToken(token)) {
       return;
     }
-    jailNames.forEach(function(jailName) {
-      var state = jailBannedState[jailName];
-      state.loading = false;
-      state.ips = [];
-      state.total = 0;
-      state.hasMore = false;
-      state.loadedQuery = null;
-      state.outdated = false;
-      state.error = null;
-      renderJailBannedCell(jailName);
-      updateSearchLoadingCounter(1);
-      fetchJailBannedIPs(jailName, { append: false, searchToken: token, skipCellRender: true })
-        .finally(function() {
-          if (!isActiveBannedSearchToken(token)) {
-            return;
-          }
-          renderJailBannedCell(jailName);
-          updateSearchLoadingCounter(-1);
-        });
-    });
-  }, 300);
+    clearTimeout(bannedSearchDimTimer);
+    setJailsSearchLoadingState(false);
+    // The text changed again, so the next search draws the list.
+    if (!bannedIPsFilterDebounce) {
+      jailNames.forEach(renderJailBannedCell);
+    }
+  });
 }
 
 function loadMoreJailBannedIPs(jailName) {
@@ -1100,7 +1114,7 @@ function applyJailRowVisibility(jailName) {
   }
   var query = (bannedIPsFilterText || '').trim();
   var state = getJailBannedState(jailName);
-  row.style.display = (!query || (state.loading && !state.outdated) || state.total > 0) ? '' : 'none';
+  row.style.display = (!query || (state.loading && !state.outdated) || state.total > 0 || state.error) ? '' : 'none';
   updateBannedSearchEmptyState();
 }
 
@@ -1394,7 +1408,7 @@ function scheduleBanEventsRefetch() {
   banEventsFilterDebounce = setTimeout(function() {
     banEventsFilterDebounce = null;
     refetchBanEvents();
-  }, 300);
+  }, SEARCH_DELAY_MS);
 }
 
 function getRecurringIPMap() {

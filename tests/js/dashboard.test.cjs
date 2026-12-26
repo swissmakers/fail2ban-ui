@@ -156,6 +156,95 @@ test('new server data keeps the hits of a search on the screen until the new one
   assert.equal(h.context.jailBannedState.sshd.outdated, false);
 });
 
+// One table with two jails: records every change of a cell and of the loading state.
+function searchHarness() {
+  const h = harness();
+  const cells = {}, drawn = [];
+  const element = () => ({ style: {}, classList: { toggle() {} }, setAttribute() {}, set innerHTML(html) { this.html = html; }, get innerHTML() { return this.html; } });
+  const body = { classes: new Set(), classList: { toggle(name, on) { body.classes[on ? 'add' : 'delete'](name); } }, setAttribute() {} };
+  h.context.withServerParam = url => url;
+  h.context.isThreatIntelEnabled = () => false;
+  h.context.updateTranslations = () => {};
+  h.context.document.getElementById = id => id === 'jailsTableBody' ? body : (/^(banned-cell|jail-row)/.test(id) ? (cells[id] ||= element()) : null);
+  const state = ip => ({ ips: [ip], total: 1, hasMore: false, loading: false, loadedQuery: '', error: null, lastErrorAt: 0 });
+  h.context.jailBannedState = { sshd: state('192.0.2.1'), httpd: state('198.51.100.7') };
+  const draw = h.context.renderJailBannedCell;
+  h.context.renderJailBannedCell = jail => { drawn.push(jail); draw(jail); };
+  const type = text => { h.context.updateBannedIPsSearch(text); return h.context.runBannedIPsSearch(); };
+  const row = jail => cells[h.context.slugifyId(jail, 'jail-row')], cell = jail => cells[h.context.slugifyId(jail, 'banned-cell')];
+  return { ...h, drawn, body, type, row, cell, dim: () => h.timers.filter(timer => timer.delay === h.context.SEARCH_DIM_MS).at(-1).fn() };
+}
+
+test('a search keeps the old list until every jail has answered, then changes all rows at once', async () => {
+  const h = searchHarness();
+  const search = h.type('192');
+  assert.equal(h.requests.length, 2);
+  h.requests[0].resolve({ bannedIPs: ['192.0.2.1'], total: 1, hasMore: false });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(h.drawn, [], 'nothing is drawn while one jail is missing');
+  assert.equal(h.body.classes.size, 0, 'a fast answer does not dim the list');
+  h.requests[1].resolve({ bannedIPs: [], total: 0, hasMore: false });
+  await search;
+  assert.deepEqual(h.drawn, ['sshd', 'httpd']);
+  assert.match(h.cell('sshd').innerHTML, /data-ip="192\.0\.2\.1"/);
+  assert.equal(h.row('sshd').style.display, '');
+  assert.equal(h.row('httpd').style.display, 'none');
+});
+
+test('a slow search dims the list until the result is there', async () => {
+  const h = searchHarness();
+  const search = h.type('192');
+  h.dim();
+  assert.ok(h.body.classes.has('opacity-60'));
+  h.requests.forEach(request => request.resolve({ bannedIPs: ['192.0.2.1'], total: 1, hasMore: false }));
+  await search;
+  assert.equal(h.body.classes.size, 0);
+});
+
+test('the answer of an older search never replaces the list', async () => {
+  const h = searchHarness();
+  const page = h.context.fetchJailBannedIPs('sshd', { append: false });
+  const first = h.type('19');
+  const second = h.type('192.0.2.9');
+  h.requests.slice(3).forEach(request => request.resolve({ bannedIPs: ['192.0.2.9'], total: 1, hasMore: false }));
+  await second;
+  h.requests.slice(0, 3).forEach(request => request.resolve({ bannedIPs: ['203.0.113.5'], total: 1, hasMore: false }));
+  await Promise.all([page, first]);
+  assert.deepEqual([...h.context.jailBannedState.sshd.ips], ['192.0.2.9']);
+  assert.doesNotMatch(h.cell('sshd').innerHTML, /203\.0\.113\.5/);
+});
+
+test('a failed search shows the error in the row and no hits of the search before', async () => {
+  const h = searchHarness();
+  const search = h.type('192');
+  h.requests[0].reject(new Error('Timeout'));
+  h.requests[1].resolve({ bannedIPs: [], total: 0, hasMore: false });
+  await search;
+  assert.equal(h.row('sshd').style.display, '');
+  assert.match(h.cell('sshd').innerHTML, /Timeout/);
+  assert.doesNotMatch(h.cell('sshd').innerHTML, /192\.0\.2\.1/);
+});
+
+test('a search in the event history keeps the events until the newest answer is there', async () => {
+  const h = harness();
+  const drawn = [];
+  h.context.renderLogOverviewSection = () => drawn.push([h.context.banEventsLoading, h.context.latestBanEvents.map(event => event.ip).join()]);
+  h.context.latestBanEvents = [{ ip: '192.0.2.1' }];
+  const first = h.context.refetchBanEvents(), second = h.context.refetchBanEvents();
+  assert.deepEqual(drawn, [], 'a fast answer changes nothing before it arrives');
+  h.requests[1].resolve({ events: [{ ip: '192.0.2.2' }], total: 1 });
+  await second;
+  h.requests[0].resolve({ events: [{ ip: '192.0.2.3' }], total: 1 });
+  await first;
+  assert.deepEqual(drawn, [[false, '192.0.2.2']]);
+  const slow = h.context.refetchBanEvents();
+  h.timers.filter(timer => timer.delay === h.context.SEARCH_DIM_MS).at(-1).fn();
+  assert.deepEqual(drawn.at(-1), [true, '192.0.2.2'], 'a slow answer dims the events');
+  h.requests[2].resolve({ events: [], total: 0 });
+  await slow;
+  assert.deepEqual(drawn.at(-1), [false, '']);
+});
+
 test('new server data refreshes an open jail manager without repeated requests for unchanged data', () => {
   const h = harness();
   const refreshes = [];
