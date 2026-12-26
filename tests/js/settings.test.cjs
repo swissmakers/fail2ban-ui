@@ -155,13 +155,26 @@ test('a stored value missing from a dropdown stays selectable', () => {
   assert.equal(select.options.length, 2, 'a listed value must not be added again');
 });
 
-test('the active settings section is the last one above the sticky bar', () => {
+test('the active settings section follows the sticky bar', () => {
   const h = harness({});
-  const sections = [{ id: 'a', top: -900 }, { id: 'b', top: 40 }, { id: 'c', top: 700 }];
-  assert.equal(h.context.activeSettingsSection(sections, 80), 'b');
-  assert.equal(h.context.activeSettingsSection(sections, 20), 'a');
-  assert.equal(h.context.activeSettingsSection([{ id: 'a', top: 300 }, { id: 'b', top: 900 }], 80), 'a', 'the first section is active at the top of the page');
-  assert.equal(h.context.activeSettingsSection([], 80), '');
+  const sections = tops => ['general', 'alerts', 'data', 'blocks'].map((id, i) => ({ id, top: tops[i] }));
+  const active = h.context.activeSettingsSection;
+  assert.equal(active(sections([200, 900, 1600, 2300]), 80, false, ''), 'general', 'the first section is active at the top');
+  assert.equal(active(sections([-600, 80, 800, 1500]), 80, false, ''), 'alerts');
+  assert.equal(active(sections([-900, -400, 200, 500]), 80, true, ''), 'blocks', 'the last section is active at the end of the page');
+  assert.equal(active(sections([-900, -400, 200, 500]), 80, true, 'data'), 'data', 'a clicked section that cannot reach the bar counts');
+  assert.equal(active(sections([-900, -400, 200, 500]), 80, true, 'general'), 'blocks');
+  assert.equal(active([], 80, true, ''), '');
+});
+
+test('the settings are one page with the sections and Save in the bar on top', () => {
+  const template = fs.readFileSync(path.join(__dirname, '../../pkg/web/templates/index.html'), 'utf8');
+  const bar = template.slice(template.indexOf('id="settingsNav"'), template.indexOf('<form id="settingsForm"'));
+  const targets = [...bar.matchAll(/href="#(\w+)" class="settings-nav-link"/g)].map(match => match[1]);
+  const cards = [...template.matchAll(/id="(\w+)" class="settings-card /g)].map(match => match[1]);
+  assert.equal(targets.length, 5);
+  assert.deepEqual(targets, cards);
+  assert.match(bar, /type="submit" form="settingsForm"/);
 });
 
 test('the unsaved hint shows after a change and hides after a successful save', async () => {
@@ -284,6 +297,17 @@ test('hidden blocks are also disabled so their fields do not block the submit', 
   assert.equal(doc.getElementById('smtpHost').required, false);
 });
 
+test('the webhook payload format is loaded and saved, and settings without one mean generic JSON', () => {
+  const h = harness({});
+  const doc = h.context.document;
+  h.context.applyWebhookSettings({ url: 'https://chat.example.com/hooks/abc', method: 'POST', format: 'text' });
+  assert.equal(doc.getElementById('webhookFormat').value, 'text');
+  assert.equal(h.context.collectWebhookSettings().format, 'text');
+  h.context.applyWebhookSettings({ url: 'https://ntfy.example.com/topic', method: 'POST' });
+  assert.equal(doc.getElementById('webhookFormat').value, 'json');
+  assert.equal(h.context.collectWebhookSettings().format, 'json');
+});
+
 test('values of hidden fields are still saved', async () => {
   const h = harness({});
   const doc = h.context.document;
@@ -303,7 +327,7 @@ test('values of hidden fields are still saved', async () => {
 const template = fs.readFileSync(path.join(__dirname, '../../pkg/web/templates/index.html'), 'utf8');
 const settingsSection = template.slice(template.indexOf('<div id="settingsSection"'), template.indexOf('Settings Page END'));
 
-test('every settings section link scrolls to a card headed with the same text', () => {
+test('every settings link opens a card headed with the same text', () => {
   const links = [...settingsSection.matchAll(/<a href="#(\w+)" class="settings-nav-link[^"]*"[^>]*data-i18n="([\w.]+)"/g)];
   assert.deepEqual(links.map(m => m[1]), ['settingsGeneral', 'settingsFail2ban', 'settingsAlerts', 'settingsData', 'settingsAdvanced']);
   for (const [, id, key] of links) {
@@ -318,17 +342,13 @@ test('every dependent block exists in the template as a fieldset', () => {
   }
 });
 
-test('settings use labelled switches and other checkboxes keep the standard size', () => {
-  const boxes = template.match(/<input type="checkbox"[^>]*>/g);
-  const switches = settingsSection.match(/<input type="checkbox"[^>]*>/g);
-  assert.ok(switches.length >= 15);
-  for (const box of switches) {
-    assert.match(box, /class="settings-switch"/, box);
-    const id = box.match(/id="(\w+)"/)[1];
-    assert.match(settingsSection, new RegExp('<label for="' + id + '"'), id);
-  }
-  for (const box of boxes.filter(b => !switches.includes(b))) {
-    assert.match(box, /class="h-4 w-4 shrink-0 rounded border-gray-300 text-blue-600 accent-blue-600[ "]/, box);
+test('on/off settings are labelled switches and other checkboxes keep the standard size', () => {
+  const inSettings = settingsSection.match(/<input type="checkbox"[^>]*>/g);
+  assert.ok(inSettings.length >= 15);
+  for (const box of inSettings) assert.match(box, /class="settings-switch"/, box);
+  for (const box of template.match(/<input type="checkbox"[^>]*>/g)) {
+    if (/class="settings-switch"/.test(box)) assert.ok(template.includes('<label for="' + box.match(/id="(\w+)"/)[1] + '"'), box);
+    else assert.match(box, /class="h-4 w-4 shrink-0 rounded border-gray-300 text-blue-600 accent-blue-600[ "]/, box);
   }
 });
 

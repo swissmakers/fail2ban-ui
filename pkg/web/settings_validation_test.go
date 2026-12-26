@@ -44,6 +44,24 @@ func TestNormalizeSettingsWebhookMethod(t *testing.T) {
 	}
 }
 
+func TestNormalizeSettingsWebhookFormat(t *testing.T) {
+	for input, want := range map[string]string{"": "json", "  ": "json", "json": "json", " JSON ": "json", "text": "text", "Text": "text"} {
+		req := config.AppSettings{Webhook: config.WebhookSettings{Format: input}}
+		if err := normalizeAndValidateSettingsRequest(&req); err != nil {
+			t.Errorf("format %q should be accepted: %v", input, err)
+			continue
+		}
+		if req.Webhook.Format != want {
+			t.Errorf("format %q normalized to %q, want %q", input, req.Webhook.Format, want)
+		}
+	}
+
+	req := config.AppSettings{Webhook: config.WebhookSettings{Format: "xml"}}
+	if err := normalizeAndValidateSettingsRequest(&req); err == nil {
+		t.Error("unknown format xml must be rejected")
+	}
+}
+
 func TestNormalizeSettingsWebhookHeaders(t *testing.T) {
 	req := config.AppSettings{Webhook: config.WebhookSettings{
 		Headers: map[string]string{"X-Token": "abc\r\nInjected: 1\x00"},

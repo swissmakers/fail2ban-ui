@@ -87,7 +87,7 @@ function loadServers() {
 // Reloads the server list and every view that depends on it.
 function reloadServerViews() {
   return loadServers().then(function() {
-    renderServerManagerList();
+    renderServerManager();
     return refreshData({ silent: true });
   });
 }
@@ -175,11 +175,19 @@ function applyServerHealthUpdate(servers, msg) {
 }
 
 function serverHealthDot(badge) {
-  if (!badge) {
-    return '';
-  }
   return '<span class="inline-block w-2 h-2 rounded-full flex-shrink-0 ' + badge.dotClass + '"'
     + ' title="' + escapeHtml(badge.label) + '" aria-label="' + escapeHtml(badge.label) + '"></span>';
+}
+
+// State of a server in one word. A changed host key counts more than the health it causes.
+function serverStateBadge(server) {
+  if (server.enabled === false) {
+    return { dotClass: 'bg-gray-300', textClass: 'text-gray-500', label: t('servers.badge.disabled', 'Disabled') };
+  }
+  if (serverHasSSHHostKeyError(server)) {
+    return { dotClass: 'bg-red-500', textClass: 'text-red-600', label: t('servers.health.state.connection_blocked', 'Connection blocked') };
+  }
+  return serverHealthBadge(server.health || {});
 }
 
 function handleServerHealthMessage(msg) {
@@ -188,7 +196,7 @@ function handleServerHealthMessage(msg) {
   }
   renderServerState();
   if (isServerManagerOpen()) {
-    renderServerManagerList();
+    renderServerManager();
   }
   // Only admins get the detail fields (errors, sync state) the message does not carry.
   if (hasAccess('admin')) {
@@ -200,7 +208,7 @@ function handleServerHealthMessage(msg) {
 function refreshServerHealth() {
   return loadServers().then(function() {
     if (isServerManagerOpen()) {
-      renderServerManagerList();
+      renderServerManager();
     }
   });
 }
@@ -231,14 +239,10 @@ function renderServerSelector() {
   }).join('');
 
   container.innerHTML = ''
-    + '<div class="flex flex-col">'
-    + '  <label for="serverSelect" class="text-xs text-gray-500 mb-1" data-i18n="servers.selector.label">Active Server</label>'
-    + '  <div class="flex items-center gap-2">'
-    + '    <select id="serverSelect" class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">'
-    +        options
-    + '    </select>'
-    + '  </div>'
-    + '</div>';
+    + '<label for="serverSelect" class="text-sm text-gray-500" data-i18n="servers.selector.label">Server</label>'
+    + '<select id="serverSelect" class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">'
+    +   options
+    + '</select>';
 
   var select = document.getElementById('serverSelect');
   if (select) {
@@ -292,11 +296,6 @@ function serverSubtitleText(server) {
   return [server.name || server.id || '', serverTypeText(server), serverAddressText(server)].filter(Boolean).join(' - ');
 }
 
-// Connection line of a server card. An agent shows its URL, because that is where the UI connects to.
-function serverConnectionText(server) {
-  return [serverTypeText(server), server.agentUrl || serverAddressText(server)].filter(Boolean).join(' - ');
-}
-
 function serverHasSSHHostKeyError(server) {
   if (!server) return false;
   var health = server.health || {};
@@ -308,6 +307,15 @@ function serverHasSSHHostKeyError(server) {
   var connectionRecovered = (health.transportOk === true || health.fail2banOk === true)
     && Date.parse(health.checkedAt) > Date.parse(sync.lastAttempt);
   return !connectionRecovered;
+}
+
+// The raw message of the connection, closed until someone needs it.
+function renderServerDiagnostics(server, messages, detailsOpen) {
+  var lines = messages.filter(function(text, index) { return text && messages.indexOf(text) === index; });
+  if (!lines.length) return '';
+  return '<details class="mt-1 min-w-0 text-xs text-gray-500" data-server-diagnostics="' + escapeHtml(server.id || '') + '"' + (detailsOpen ? ' open' : '') + '>'
+    + '<summary class="cursor-pointer">' + escapeHtml(t('servers.card.connection_details', 'Connection details')) + '</summary>'
+    + '<pre class="mt-2 max-h-40 max-w-full overflow-y-auto whitespace-pre-wrap break-all text-xs">' + escapeHtml(lines.join('\n')) + '</pre></details>';
 }
 
 // Keep the actionable cause visible and the full SSH output available on demand.
@@ -332,49 +340,46 @@ function renderServerHostKeyDetails(server, detailsOpen) {
   return html + '</div>';
 }
 
-// Short time on the card, the full one with seconds as tooltip.
-function serverCardTime(key, fallback, value) {
+// Short time in the status line, the full one with seconds as tooltip.
+function serverStatusTime(key, fallback, value) {
   var short = formatDateTimeShort(value);
   if (!short) return '';
   return '<span class="text-gray-500" title="' + escapeHtml(formatDateTime(value)) + '">' + escapeHtml(t(key, fallback)) + ': ' + escapeHtml(short) + '</span>';
 }
 
-// Status and connection details for the server manager card.
+// Status and connection details of a server.
 function renderServerHealthDetails(server, detailsOpen) {
   var html = '';
   var health = server.health;
-  var applied = serverCardTime('servers.health.last_applied', 'Configuration last applied', server.configSync && server.configSync.lastApplied);
+  var applied = serverStatusTime('servers.health.last_applied', 'Configuration last applied', server.configSync && server.configSync.lastApplied);
   var hostKeyBlocked = serverHasSSHHostKeyError(server);
-  var badge = serverHealthBadge(health);
+  var sync = server.configSync;
+  var unreachable = !!health && health.state === 'down' && isServerUnreachable(health);
+  var badge = health ? serverStateBadge(server) : null;
   if (badge) {
-    if (hostKeyBlocked) {
-      badge = { dotClass: 'bg-red-500', textClass: 'text-red-600', label: t('servers.health.state.connection_blocked', 'Connection blocked') };
-    }
-    html += '<p class="server-card-status mt-2 text-xs flex flex-wrap items-center gap-x-4">'
+    html += '<p class="server-status mt-2 text-xs flex flex-wrap items-center gap-x-4">'
       + '<span class="inline-flex items-center gap-2">' + serverHealthDot(badge)
       + '<span class="font-semibold ' + badge.textClass + '">' + escapeHtml(badge.label) + '</span></span>'
-      + serverCardTime('servers.health.checked_at', 'Last checked', health.checkedAt)
+      + serverStatusTime('servers.health.checked_at', 'Last checked', health.checkedAt)
       + applied
       + '</p>';
-    if (health.error && !hostKeyBlocked) {
-      html += '<p class="mt-1 text-xs text-red-600 break-words">' + escapeHtml(health.error) + '</p>';
-    }
-    if (health.fail2banOk === false && health.state !== 'busy' && !hostKeyBlocked) {
-      html += '<p class="mt-1 text-xs text-red-600">' + escapeHtml(t('servers.health.fail2ban_down', 'Fail2ban is not responding on this server.')) + '</p>';
+    if (unreachable && !hostKeyBlocked) {
+      html += '<p class="mt-1 text-sm text-gray-700">' + escapeHtml(t('servers.card.unreachable', 'Fail2ban-UI cannot reach this server. Changed settings are sent as soon as it answers again.')) + '</p>';
+    } else if (health.fail2banOk === false && health.state !== 'busy' && !hostKeyBlocked) {
+      html += '<p class="mt-1 text-sm text-gray-700">' + escapeHtml(t('servers.health.fail2ban_down', 'Fail2ban is not responding on this server.')) + '</p>';
     }
     if (health.callbackOk === false && !hostKeyBlocked) {
       html += '<p class="mt-1 text-xs text-yellow-600">' + escapeHtml(t('servers.health.callback_down', 'The server cannot reach the callback URL; ban events are not recorded.')) + '</p>';
     }
   }
+  if (sync && sync.pending && !hostKeyBlocked && !unreachable) {
+    html += '<p class="mt-1 text-xs text-yellow-600">' + escapeHtml(t('servers.card.sync_waiting', 'Settings not sent yet. Fail2ban-UI tries again by itself.')) + '</p>';
+  }
   if (hostKeyBlocked) {
     html += renderServerHostKeyDetails(server, detailsOpen);
-  }
-  var sync = server.configSync;
-  if (sync && sync.pending && !hostKeyBlocked) {
-    var syncError = isSSHHostKeyError(sync.error) ? '' : sync.error;
-    html += '<p class="mt-1 text-xs text-yellow-600 break-words">'
-      + escapeHtml(t('servers.card.sync_pending', 'Configuration pending.. automatic retry enabled'))
-      + (syncError ? ': ' + escapeHtml(syncError) : '') + '</p>';
+  } else {
+    var syncError = sync && sync.pending && !isSSHHostKeyError(sync.error) ? sync.error : '';
+    html += renderServerDiagnostics(server, [badge && health.error, syncError], detailsOpen);
   }
   // A server without a health state, for example a disabled one, has no status line to carry the time.
   if (!badge && applied) {
@@ -383,178 +388,169 @@ function renderServerHealthDetails(server, detailsOpen) {
   return html;
 }
 
-function renderServerManagerList() {
-  var list = document.getElementById('serverManagerList');
-  var emptyState = document.getElementById('serverManagerListEmpty');
-  if (!list || !emptyState) return;
+// =========================================================================
+//  Manage servers: the list and, beside it, one server or the form
+// =========================================================================
 
-  // Move the existing form out before replacing cards so unsaved values survive.
-  var editor = document.getElementById('serverManagerEditor');
-  var home = document.getElementById('serverManagerEditorHome');
-  var editorFocus = editor ? captureFocusState(editor) : null;
-  var editorScroll = captureServerManagerScroll();
-  if (editor && home && editor.parentNode !== home) home.appendChild(editor);
-  var editingId = document.getElementById('serverId');
-  if (editingId && editingId.value && !serversCache.some(function(server) { return server.id === editingId.value; })) {
-    showServerManagerInfoView();
-    editorFocus = null;
+// A phone shows one side at a time: 'list', or the page with 'server' or 'form'.
+var serverManagerView = 'list';
+var selectedServerId = '';
+var serverEditorRevision = 0;
+
+function setServerManagerView(view) {
+  serverManagerView = view;
+  if (view !== 'form') {
+    serverEditorRevision++;
+    document.getElementById('serverId').value = '';
+    markModalSaved('serverManagerModal');
   }
+  renderServerManager();
+  document.getElementById('serverManagerBody').scrollTop = 0;
+  focusServerManagerView();
+}
 
-  if (!serversCache.length) {
-    list.innerHTML = '';
-    emptyState.classList.remove('hidden');
-    positionServerManagerEditor(editorFocus, editorScroll);
-    updateTranslations();
+function showServerList() {
+  setServerManagerView('list');
+}
+
+function showServer(serverId) {
+  selectedServerId = serverId;
+  setServerManagerView('server');
+}
+
+function selectServer(serverId) {
+  return leaveServerForm(function() { showServer(serverId); });
+}
+
+// The list stays reachable while the form is open, so typed values need a question first.
+function leaveServerForm(next) {
+  return confirmDiscard('serverManagerModal').then(function(confirmed) { if (confirmed) next(); });
+}
+
+function cancelServerForm() {
+  setServerManagerView(document.getElementById('serverId').value ? 'server' : 'list');
+}
+
+// The focused element can disappear together with its side of the dialog.
+function focusServerManagerView() {
+  var active = document.activeElement;
+  if (active && active !== document.body && active.getClientRects().length) return;
+  var item = serverManagerView === 'list' ? document.getElementById('serverItem-' + selectedServerId) : null;
+  (item || document.getElementById('serverManagerPage')).focus({ preventScroll: true });
+}
+
+function renderServerManager() {
+  var list = document.getElementById('serverManagerList');
+  var details = document.getElementById('serverDetails');
+  if (!list || !details) return;
+  var servers = sortServersForDisplay(serversCache);
+  var editingId = document.getElementById('serverId').value;
+  var exists = function(id) { return servers.some(function(server) { return server.id === id; }); };
+  // The server in the form was deleted in the meantime.
+  if (editingId && !exists(editingId)) {
+    showServerList();
     return;
   }
+  if (!exists(selectedServerId)) {
+    selectedServerId = exists(currentServerId) ? currentServerId : (servers.length ? servers[0].id : '');
+    if (serverManagerView === 'server') serverManagerView = 'list';
+  }
 
-  emptyState.classList.add('hidden');
+  var isForm = serverManagerView === 'form';
+  document.getElementById('serverManager').setAttribute('data-view', servers.length || isForm ? serverManagerView : 'empty');
+  document.getElementById('serverFormView').classList.toggle('hidden', !isForm);
+  details.classList.toggle('hidden', isForm);
 
-  var expandedDetails = new Set();
-  list.querySelectorAll('details[data-server-diagnostics][open]').forEach(function(details) {
-    expandedDetails.add(details.getAttribute('data-server-diagnostics'));
-  });
-  var html = sortServersForDisplay(serversCache).map(function(server) {
-    var disabledBadge = server.enabled
-      ? ''
-      : '<span class="ml-2 text-xs font-semibold text-gray-500" data-i18n="servers.badge.disabled">Disabled</span>';
-    var defaultBadge = server.isDefault
-      ? '<span class="ml-2 text-xs font-semibold text-blue-600" data-i18n="servers.badge.default">Default</span>'
-      : '';
-    var restartBadge = server.restartNeeded
-      ? '<span class="ml-2 text-xs font-semibold text-yellow-600" data-i18n="servers.badge.restart_needed">Restart required</span>'
-      : '';
-    var tags = (server.tags || []).length
-      ? '<span class="text-xs break-words">' + escapeHtml(server.tags.join(', ')) + '</span>'
-      : '';
-    // A path only gets a line when it differs from the default.
-    var localDetails = '';
-    if ((server.type || '').toLowerCase() === 'local') {
-      [['servers.card.socket_path', 'Socket path', server.socketPath, '/var/run/fail2ban/fail2ban.sock'],
-        ['servers.card.config_path', 'Configuration path', server.configPath, '/etc/fail2ban']].forEach(function(row) {
-        if (!row[2] || row[2] === row[3]) return;
-        localDetails += '<p class="mt-1 text-xs text-gray-500">' + escapeHtml(t(row[0], row[1])) + ': '
-          + '<code class="px-1 py-0.5 bg-gray-100 rounded break-all">' + escapeHtml(row[2]) + '</code></p>';
-      });
-    }
-    return ''
-      + '<div class="border border-gray-200 p-4 min-w-0 bg-gray-50" data-server-card="' + escapeHtml(server.id || '') + '">'
-      + '  <div class="flex flex-col gap-3 min-w-0">'
-      + '    <div class="min-w-0">'
-      + '      <p class="font-semibold text-gray-800 flex flex-wrap items-center"><span class="min-w-0 break-all">' + escapeHtml(server.name || server.id) + '</span>' + defaultBadge + disabledBadge + restartBadge + '</p>'
-      + '      <p class="text-sm text-gray-500 flex flex-wrap items-baseline justify-between gap-x-4"><span class="break-all">' + escapeHtml(serverConnectionText(server)) + '</span>' + tags + '</p>'
-      + (!server.enabled && server.disabledReason && !isSSHHostKeyError(server.disabledReason)
-        ? '<p class="mt-1 text-xs text-red-600 break-words">'
-          + escapeHtml(t('servers.card.disabled_reason', 'Disabled reason')) + ': '
-          + escapeHtml(server.disabledReason)
-          + '</p>'
-        : '')
-      +        localDetails
-      +        renderServerHealthDetails(server, expandedDetails.has(server.id))
-      + '    </div>'
-      + '    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-gray-200 pt-3">'
-      + '      <button class="text-sm text-blue-600 hover:text-blue-800" onclick="editServer(\'' + escapeHtml(server.id) + '\')" data-i18n="servers.actions.edit">Edit</button>'
-      + '      <button class="text-sm text-blue-600 hover:text-blue-800" onclick="setServerEnabled(\'' + escapeHtml(server.id) + '\',' + (server.enabled ? 'false' : 'true') + ')" data-i18n="' + (server.enabled ? 'servers.actions.disable' : 'servers.actions.enable') + '">' + (server.enabled ? 'Disable' : 'Enable') + '</button>'
-      + (server.enabled ? (server.type === 'local'
-        ? '<button class="text-sm text-blue-600 hover:text-blue-800" onclick="restartFail2banServer(\'' + escapeHtml(server.id) + '\')" data-i18n="servers.actions.reload" data-i18n-title="servers.actions.reload_tooltip" title="' + escapeHtml(t('servers.actions.reload_tooltip', 'For local connectors, only a configuration reload is possible via the socket connection. The container cannot restart the Fail2ban service using systemctl. To perform a full restart, run \'systemctl restart fail2ban\' directly on the host system.')) + '">Reload Fail2ban</button>'
-        : '<button class="text-sm text-blue-600 hover:text-blue-800" onclick="restartFail2banServer(\'' + escapeHtml(server.id) + '\')" data-i18n="servers.actions.restart">Restart Fail2ban</button>') : '')
-      + (server.hostKeyError && server.hostKeyFingerprint
-        ? '<button class="text-sm font-semibold text-red-600 hover:text-red-800" onclick="acceptHostKey(\'' + escapeHtml(server.id) + '\')" data-i18n="servers.actions.accept_hostkey">Accept new host key</button>'
-        : '')
-      + '      <button class="text-sm text-blue-600 hover:text-blue-800" onclick="testServerConnection(\'' + escapeHtml(server.id) + '\')" data-i18n="servers.actions.test">Test connection</button>'
-      + '    </div>'
-      + '  </div>'
-      + '</div>'
-      + '<div class="min-w-0" data-server-editor-slot="' + escapeHtml(server.id) + '"></div>';
-  }).join('');
-
-  list.innerHTML = html;
-  positionServerManagerEditor(editorFocus, editorScroll);
+  var focus = captureFocusState(list) || captureFocusState(details);
+  var openDiagnostics = details.querySelector('details[data-server-diagnostics][open]');
+  var openId = openDiagnostics ? openDiagnostics.getAttribute('data-server-diagnostics') : '';
+  var shownId = isForm ? editingId : selectedServerId;
+  list.innerHTML = servers.map(function(server) { return renderServerListItem(server, server.id === shownId); }).join('');
+  var selected = servers.find(function(server) { return server.id === selectedServerId; });
+  details.innerHTML = selected
+    ? renderServerPage(selected, openId === selected.id)
+    : renderEmptyState({
+      title: 'No server added', titleKey: 'dashboard.no_servers_title',
+      body: 'Add a Fail2ban server to see its jails and banned IP addresses.', bodyKey: 'dashboard.no_servers_body'
+    });
+  restoreFocusState(focus);
   updateTranslations();
 }
 
-var serverEditorRevision = 0;
-var serverEditorMobileQuery = null;
-
-function captureServerManagerScroll() {
-  return ['serverManagerModal', 'serverManagerList'].map(function(id) {
-    var element = document.getElementById(id);
-    return element && { element: element, top: element.scrollTop, left: element.scrollLeft };
-  }).filter(Boolean);
+function renderServerListItem(server, isShown) {
+  var id = escapeHtml(server.id);
+  var name = escapeHtml(server.name || server.id);
+  var state = serverStateBadge(server);
+  var note = [
+    state.label,
+    server.isDefault ? t('servers.badge.default', 'Default') : '',
+    server.restartNeeded ? t('servers.badge.restart_needed', 'Restart required') : ''
+  ].filter(Boolean).join(' - ');
+  return '<button type="button" id="serverItem-' + id + '" class="server-item"' + (isShown ? ' aria-current="true"' : '') + ' title="' + name + '" onclick="selectServer(\'' + id + '\')">'
+    + '<span class="server-item-dot ' + state.dotClass + '"></span>'
+    + '<span class="min-w-0"><span class="server-item-name">' + name + '</span><span class="server-item-note">' + escapeHtml(note) + '</span></span>'
+    + '</button>';
 }
 
-function positionServerManagerEditor(savedFocus, savedScroll) {
-  var editor = document.getElementById('serverManagerEditor');
-  var home = document.getElementById('serverManagerEditorHome');
-  if (!editor || !home) return;
-  var scroll = savedScroll || captureServerManagerScroll();
-  if (!serverEditorMobileQuery && typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    serverEditorMobileQuery = window.matchMedia('(max-width: 1023px)');
-    var onLayoutChange = function() { positionServerManagerEditor(); };
-    if (serverEditorMobileQuery.addEventListener) serverEditorMobileQuery.addEventListener('change', onLayoutChange);
-    else if (serverEditorMobileQuery.addListener) serverEditorMobileQuery.addListener(onLayoutChange);
-  }
-  var input = document.getElementById('serverId');
-  var editingId = input && input.value;
-  var isSaved = !!editingId && serversCache.some(function(server) { return server.id === editingId; });
-  var formView = document.getElementById('serverFormView');
-  var isEditing = isSaved && formView && !formView.classList.contains('hidden');
-  var destination = home;
-  var list = document.getElementById('serverManagerList');
-  if (list) {
-    list.querySelectorAll('[data-server-card]').forEach(function(card) {
-      card.classList.toggle('server-card-editing', !!isEditing && card.getAttribute('data-server-card') === editingId);
-    });
-  }
-  if (isEditing && serverEditorMobileQuery && serverEditorMobileQuery.matches) {
-    if (list) {
-      var slots = list.querySelectorAll('[data-server-editor-slot]');
-      for (var i = 0; i < slots.length; i++) {
-        if (slots[i].getAttribute('data-server-editor-slot') === editingId) {
-          destination = slots[i];
-          break;
-        }
-      }
-    }
-  }
-  var focus = savedFocus || captureFocusState(editor);
-  home.classList.toggle('hidden', destination !== home);
-  if (editor.parentNode !== destination) destination.appendChild(editor);
-  var deleteButton = document.getElementById('serverDeleteButton');
-  if (deleteButton) {
-    deleteButton.classList.toggle('hidden', !isEditing);
-    deleteButton.disabled = !isEditing;
-  }
-  var idInfo = document.getElementById('serverIdInfo');
-  var idValue = document.getElementById('serverIdValue');
-  if (idInfo && idValue) {
-    idInfo.classList.toggle('hidden', !isEditing);
-    idValue.textContent = isEditing ? editingId : '';
-  }
-  if (formView && !formView.classList.contains('hidden')) restoreFocusState(focus);
-  scroll.forEach(function(state) {
-    state.element.scrollTop = state.top;
-    state.element.scrollLeft = state.left;
-  });
+function renderServerPage(server, detailsOpen) {
+  var id = escapeHtml(server.id);
+  var reason = !server.enabled && server.disabledReason && !isSSHHostKeyError(server.disabledReason) ? server.disabledReason : '';
+  return '<div class="flex flex-wrap items-baseline gap-2">'
+    + '<h4 class="text-lg font-semibold text-gray-900 min-w-0 break-words">' + escapeHtml(server.name || server.id) + '</h4>'
+    + (server.isDefault ? '<span class="text-xs font-semibold text-blue-600" data-i18n="servers.badge.default">Default</span>' : '')
+    + (server.restartNeeded ? '<span class="text-xs font-semibold text-yellow-600" data-i18n="servers.badge.restart_needed">Restart required</span>' : '')
+    + '</div>'
+    + (server.enabled ? '' : '<p class="mt-2 text-xs font-semibold text-gray-500" data-i18n="servers.badge.disabled">Disabled</p>')
+    + (reason ? '<p class="mt-1 text-xs text-red-600 break-words">' + escapeHtml(t('servers.card.disabled_reason', 'Disabled reason')) + ': ' + escapeHtml(reason) + '</p>' : '')
+    + renderServerHealthDetails(server, detailsOpen)
+    + '<div class="server-actions">' + renderServerActions(server) + '</div>'
+    + '<dl>' + serverDetailRows(server).map(function(row) {
+      return '<div class="server-row"><dt data-i18n="' + row[0] + '">' + row[1] + '</dt><dd>' + escapeHtml(row[2]) + '</dd></div>';
+    }).join('') + '</dl>'
+    + '<p class="server-delete"><button type="button" class="btn-link btn-link-danger" onclick="deleteServer(\'' + id + '\')" data-i18n="servers.confirm.delete_title">Delete server</button></p>';
 }
 
-function showServerManagerInfoView() {
-  serverEditorRevision++;
-  var editingId = document.getElementById('serverId');
-  if (editingId) editingId.value = '';
-  var info = document.getElementById('serverManagerInfoView');
-  var formView = document.getElementById('serverFormView');
-  if (info) info.classList.remove('hidden');
-  if (formView) formView.classList.add('hidden');
-  positionServerManagerEditor();
+function renderServerActions(server) {
+  var id = escapeHtml(server.id);
+  var isLocal = server.type === 'local';
+  var html = '';
+  if (server.hostKeyError && server.hostKeyFingerprint) {
+    html += '<button type="button" id="serverAcceptHostKey" class="btn btn-danger-quiet" onclick="acceptHostKey(\'' + id + '\')" data-i18n="servers.actions.accept_hostkey">Accept new host key</button>';
+  }
+  html += '<button type="button" id="serverEdit" class="btn btn-secondary" onclick="editServer(\'' + id + '\')" data-i18n="servers.actions.edit">Edit</button>'
+    + '<button type="button" id="serverTest" class="btn btn-secondary" onclick="testServerConnection(\'' + id + '\')" data-i18n="servers.actions.test">Test connection</button>';
+  if (server.enabled) {
+    html += '<button type="button" id="serverRestart" class="btn btn-secondary" onclick="restartFail2banServer(\'' + id + '\')"' + (isLocal
+      ? ' data-i18n="servers.actions.reload" data-i18n-title="servers.actions.reload_tooltip" title="' + escapeHtml(t('servers.actions.reload_tooltip', 'For local connectors, only a configuration reload is possible via the socket connection. The container cannot restart the Fail2ban service using systemctl. To perform a full restart, run \'systemctl restart fail2ban\' directly on the host system.')) + '">Reload Fail2ban'
+      : ' data-i18n="servers.actions.restart">Restart Fail2ban') + '</button>';
+  }
+  return html + '<button type="button" id="serverToggle" class="btn btn-secondary" onclick="setServerEnabled(\'' + id + '\', ' + !server.enabled + ')" '
+    + (server.enabled ? 'data-i18n="servers.actions.disable">Disable' : 'data-i18n="servers.actions.enable">Enable') + '</button>';
 }
 
-function showServerFormView() {
-  var info = document.getElementById('serverManagerInfoView');
-  var formView = document.getElementById('serverFormView');
-  if (info) info.classList.add('hidden');
-  if (formView) formView.classList.remove('hidden');
-  positionServerManagerEditor();
+// Saved values as [text key, fallback, value]. Empty values are left out.
+function serverDetailRows(server) {
+  var type = server.type || 'local';
+  var typeText = type === 'agent' ? t('servers.type.agent', 'API agent')
+    : type === 'ssh' ? t('servers.type.ssh', 'SSH') : t('servers.type.local', 'Local (same host)');
+  var rows = [['servers.form.type', 'Connection type', typeText]];
+  if (type === 'agent') rows.push(['servers.form.agent_url', 'Agent URL', server.agentUrl]);
+  if (type === 'ssh') {
+    var tunnel = server.reverseTunnelEnabled ? t('servers.value.on', 'On') : t('servers.value.off', 'Off');
+    if (server.reverseTunnelEnabled && server.tunnelPort) tunnel += ' - ' + t('servers.form.port', 'Port') + ' ' + server.tunnelPort;
+    rows.push(
+      ['servers.form.host', 'Hostname / IP', server.host && server.port ? server.host + ':' + server.port : server.host],
+      ['servers.form.ssh_user', 'SSH user', server.sshUser],
+      ['servers.form.select_key', 'Private key', server.sshKeyPath],
+      ['servers.form.reverse_tunnel', 'Reverse tunnel', tunnel]
+    );
+  }
+  if (type === 'local') rows.push(['servers.form.hostname', 'Server hostname', server.hostname]);
+  // A path only gets a line when it differs from the default.
+  if (type !== 'agent' && server.socketPath !== '/var/run/fail2ban/fail2ban.sock') rows.push(['servers.form.socket_path', 'Fail2ban socket path', server.socketPath]);
+  if (type === 'local' && server.configPath !== '/etc/fail2ban') rows.push(['servers.form.config_path', 'Fail2ban configuration mount path', server.configPath]);
+  rows.push(['servers.form.tags', 'Tags', (server.tags || []).join(', ')], ['servers.card.server_id', 'Server-ID', server.id]);
+  return rows.filter(function(row) { return row[2]; });
 }
 
 function setCurrentServer(serverId) {
@@ -586,8 +582,9 @@ function setCurrentServer(serverId) {
 //  Server manager form actions
 // =========================================================================
 
-function resetServerForm() {
+function newServer() {
   serverEditorRevision++;
+  markModalSaved('serverManagerModal');
   document.getElementById('serverId').value = '';
   document.getElementById('serverName').value = '';
   document.getElementById('serverType').value = 'local';
@@ -605,16 +602,17 @@ function resetServerForm() {
   document.getElementById('serverEnabled').checked = false;
   document.getElementById('serverReverseTunnel').checked = false;
   document.getElementById('serverTunnelPort').value = '';
-  onReverseTunnelToggle();
   populateSSHKeySelect(sshKeysCache || [], '');
   onServerTypeChange('local');
-  showServerFormView();
+  setI18nText(document.getElementById('serverFormTitle'), 'servers.form.new_server', 'New server');
+  setServerManagerView('form');
 }
 
 function editServer(serverId) {
   var server = serversCache.find(function(s) { return s.id === serverId; });
   if (!server) return;
   serverEditorRevision++;
+  markModalSaved('serverManagerModal');
   document.getElementById('serverId').value = server.id || '';
   document.getElementById('serverName').value = server.name || '';
   document.getElementById('serverType').value = server.type || 'local';
@@ -632,23 +630,16 @@ function editServer(serverId) {
   document.getElementById('serverEnabled').checked = !!server.enabled;
   document.getElementById('serverReverseTunnel').checked = !!server.reverseTunnelEnabled;
   document.getElementById('serverTunnelPort').value = server.tunnelPort || '';
-  onReverseTunnelToggle();
   onServerTypeChange(server.type || 'local');
-  showServerFormView();
-  var editor = document.getElementById('serverManagerEditor');
-  if (editor && serverEditorMobileQuery && serverEditorMobileQuery.matches && typeof editor.scrollIntoView === 'function') {
-    editor.scrollIntoView({ block: 'start' });
-  }
+  setI18nText(document.getElementById('serverFormTitle'), 'servers.form.edit_server', 'Edit server');
+  selectedServerId = server.id;
+  setServerManagerView('form');
 }
 
+// The port belongs to the tunnel, and the tunnel only to SSH.
 function onReverseTunnelToggle() {
-  var group = document.getElementById('serverTunnelPortGroup');
-  if (!group) return;
-  if (document.getElementById('serverReverseTunnel').checked) {
-    group.classList.remove('hidden');
-  } else {
-    group.classList.add('hidden');
-  }
+  var isUsed = document.getElementById('serverType').value === 'ssh' && document.getElementById('serverReverseTunnel').checked;
+  document.getElementById('serverTunnelPortGroup').classList.toggle('hidden', !isUsed);
 }
 
 function onServerTypeChange(type) {
@@ -661,6 +652,7 @@ function onServerTypeChange(type) {
       el.classList.add('hidden');
     }
   });
+  onReverseTunnelToggle();
   var enabledToggle = document.getElementById('serverEnabled');
   if (!enabledToggle) return;
   var isEditing = !!document.getElementById('serverId').value;
@@ -849,10 +841,11 @@ function submitServerForm(event) {
         return;
       }
       showToast(t('servers.form.success', 'Server saved successfully.'), 'success');
+      markModalSaved('serverManagerModal');
       showServerResponseWarnings(data);
       var saved = data.server || {};
       currentServerId = saved.id || currentServerId;
-      return reloadServerViews().then(showServerManagerInfoView);
+      return reloadServerViews().then(function() { showServer(saved.id || editingId); });
     })
     .catch(function(err) {
       showToast(t('servers.toast.save_error', 'Error saving server') + ': ' + err.message, 'error');
@@ -879,7 +872,7 @@ function showServerResponseWarnings(data) {
 function populateSSHKeySelect(keys, selected) {
   var select = document.getElementById('serverSSHKeySelect');
   if (!select) return;
-  var options = '<option value="" data-i18n="servers.form.select_key_placeholder">Manual entry</option>';
+  var options = '<option value="" data-i18n="servers.form.select_key_placeholder">Other file…</option>';
   var selectedInList = false;
   if (keys && keys.length) {
     keys.forEach(function(key) {
@@ -903,22 +896,13 @@ function populateSSHKeySelect(keys, selected) {
     select.value = '';
   }
   updateTranslations();
-  syncSSHKeyPathReadonly();
+  syncSSHKeyPathField();
   initSSHKeySelectHandler();
 }
 
-// SSH key path input is readonly when a key is selected, editable for manual entry.
-function syncSSHKeyPathReadonly() {
-  var select = document.getElementById('serverSSHKeySelect');
-  var input = document.getElementById('serverSSHKey');
-  if (!select || !input) return;
-  if (select.value) {
-    input.readOnly = true;
-    input.classList.add('bg-gray-100', 'text-gray-500');
-  } else {
-    input.readOnly = false;
-    input.classList.remove('bg-gray-100', 'text-gray-500');
-  }
+// The path is only typed for a file that the list does not have.
+function syncSSHKeyPathField() {
+  document.getElementById('serverSSHKeyPathGroup').classList.toggle('hidden', !!document.getElementById('serverSSHKeySelect').value);
 }
 
 var _sshKeySelectHandlerBound = false;
@@ -933,7 +917,7 @@ function initSSHKeySelectHandler() {
     if (select.value) {
       input.value = select.value;
     }
-    syncSSHKeyPathReadonly();
+    syncSSHKeyPathField();
   });
 }
 
@@ -1048,7 +1032,7 @@ function acceptHostKey(serverId) {
       .then(function(data) {
         if (data.error) {
           showToast(formatApiError(data, 'servers.actions.accept_hostkey_failed', 'Failed to accept the new host key'), 'error');
-          return loadServers().then(function() { renderServerManagerList(); });
+          return loadServers().then(function() { renderServerManager(); });
         }
         return reloadServerViews().then(function() {
           showToast(t('servers.actions.accept_hostkey_success', 'New host key accepted and stored'), 'success');
@@ -1088,9 +1072,8 @@ function deleteServer(serverId) {
           currentServerId = null;
           currentServer = null;
         }
-        var editingId = document.getElementById('serverId');
-        if (editingId && editingId.value === serverId) showServerManagerInfoView();
         return reloadServerViews().then(function() {
+          focusServerManagerView();
           showToast(t('servers.actions.delete_success', 'Server removed'), 'success');
         });
       })
@@ -1112,7 +1095,7 @@ function restartFail2banServer(serverId) {
   var isLocal = server && server.type === 'local';
   var confirmMsg = (isLocal
     ? t('servers.confirm.reload_local', 'Reload the Fail2ban configuration on "{name}" now? The service keeps running.')
-    : t('servers.confirm.restart_remote', 'Restart Fail2ban on "{name}" now? While Fail2ban restarts, it reads no logs and blocks no IP addresses. The restart takes some time.'))
+    : t('servers.confirm.restart_remote', 'Restart Fail2ban on "{name}" now? While Fail2ban restarts, it reads no logs and bans no IP addresses. The restart takes some time.'))
     .replace('{name}', server ? (server.name || server.id) : serverId);
   var actionLabel = isLocal ? t('servers.actions.reload', 'Reload Fail2ban') : t('servers.actions.restart', 'Restart Fail2ban');
   return confirmAction({

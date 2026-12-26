@@ -46,7 +46,6 @@ function refreshData(options) {
   if (!options.summaryOnly) {
     banEventsLoading = true;
     Promise.all([
-      fetchBanStatisticsData(),
       fetchBanEventsData(),
       fetchBanInsightsData(),
       fetchBanEventCountries()
@@ -87,18 +86,6 @@ function fetchThreatIntelProviderData() {
     });
 }
 
-function fetchBanStatisticsData() {
-  return fetch(appPath('/api/events/bans/stats'))
-    .then(function(res) { return res.json(); })
-    .then(function(data) {
-      latestBanStats = data && data.counts ? data.counts : {};
-    })
-    .catch(function(err) {
-      console.error('Error fetching ban statistics:', err);
-      latestBanStats = latestBanStats || {};
-    });
-}
-
 var summariesByServer = Object.create(null);
 var summaryRequests = Object.create(null);
 var summaryRefreshTimer = null;
@@ -110,7 +97,14 @@ function applySelectedSummary(serverId) {
   var changed = next && (!latestSummary || latestSummary.serverId !== serverId ||
     next.observedAt !== latestSummary.observedAt || next.available !== latestSummary.available ||
     next.staleReason !== latestSummary.staleReason);
-  if (next && (!latestSummary || next.observedAt !== latestSummary.observedAt)) jailBannedState = {};
+  if (next && (!latestSummary || next.observedAt !== latestSummary.observedAt)) {
+    // The hits of a search stay on the screen until the new ones are there.
+    if ((bannedIPsFilterText || '').trim() && latestSummary && latestSummary.serverId === serverId) {
+      Object.keys(jailBannedState).forEach(function(jail) { jailBannedState[jail].outdated = true; });
+    } else {
+      jailBannedState = {};
+    }
+  }
   latestSummary = summariesByServer[serverId] || null;
   latestSummaryServerId = serverId;
   latestSummaryError = latestSummary && latestSummary.staleReason || null;
@@ -260,14 +254,6 @@ function setJailsSearchLoadingState(active) {
   wrapper.setAttribute('aria-busy', isBannedSearchLoading ? 'true' : 'false');
 }
 
-function updateSearchLoadingCounter(delta) {
-  bannedSearchPendingCount += delta;
-  if (bannedSearchPendingCount < 0) {
-    bannedSearchPendingCount = 0;
-  }
-  setJailsSearchLoadingState(bannedSearchPendingCount > 0);
-}
-
 function summaryMatchesCurrentServer() {
   if (!latestSummaryServerId || !currentServerId) {
     return true;
@@ -289,6 +275,9 @@ function fetchJailBannedIPs(jailName, options) {
   if (state.loading) {
     return Promise.resolve();
   }
+  function isObsolete() {
+    return serverId !== currentServerId || !isActiveBannedSearchToken(searchToken) || (bannedIPsFilterText || '').trim() !== activeQuery;
+  }
   state.loading = true;
   state.error = null;
   var offset = append ? state.ips.length : 0;
@@ -296,7 +285,7 @@ function fetchJailBannedIPs(jailName, options) {
   return fetch(url)
     .then(readJsonResponse)
     .then(function(data) {
-      if (serverId !== currentServerId || !isActiveBannedSearchToken(searchToken)) {
+      if (isObsolete()) {
         return;
       }
       if (!data || data.available === false || data.error) throw new Error(data && data.error || t('dashboard.banned.unavailable', 'Banned IPs are not available yet.'));
@@ -309,25 +298,32 @@ function fetchJailBannedIPs(jailName, options) {
       state.total = typeof data.total === 'number' ? data.total : state.ips.length;
       state.hasMore = data && data.hasMore === true;
       state.loadedQuery = activeQuery;
+      state.outdated = false;
       state.stale = !!data.stale;
       state.observedAt = data.observedAt;
       state.error = data && data.error ? formatApiError(data, '', '') : null;
       state.lastErrorAt = state.error ? Date.now() : 0;
     })
     .catch(function(err) {
-      if (serverId !== currentServerId || !isActiveBannedSearchToken(searchToken)) {
+      if (isObsolete()) {
         return;
+      }
+      // Hits of another search must not stay below the error.
+      if (state.loadedQuery !== activeQuery) {
+        state.ips = [];
+        state.total = 0;
+        state.hasMore = false;
       }
       state.error = err ? String(err.message || err) : t('common.unknown_error', 'Unknown error');
       state.lastErrorAt = Date.now();
       state.loadedQuery = activeQuery;
     })
     .finally(function() {
-      state.loading = false;
-      if (serverId !== currentServerId || !isActiveBannedSearchToken(searchToken)) {
+      if (!isActiveBannedSearchToken(searchToken)) {
         return;
       }
-      if (!skipCellRender) {
+      state.loading = false;
+      if (!skipCellRender && !isObsolete()) {
         renderJailBannedCell(jailName);
       }
     });
@@ -349,11 +345,11 @@ function loadInitialJailBannedPages(summary) {
       applyJailRowVisibility(jailName);
       return;
     }
-    if (state.loadedQuery === activeQuery && state.ips.length > 0) {
+    if (!state.outdated && state.loadedQuery === activeQuery && state.ips.length > 0) {
       applyJailRowVisibility(jailName);
       return;
     }
-    if (state.loadedQuery === activeQuery && state.total === 0 && !state.error) {
+    if (!state.outdated && state.loadedQuery === activeQuery && state.total === 0 && !state.error) {
       applyJailRowVisibility(jailName);
       return;
     }
@@ -405,10 +401,17 @@ function fetchBanEventsData(options) {
   if (append && offset >= BAN_EVENTS_MAX_LOADED) {
     return Promise.resolve();
   }
+  if (!append) {
+    banEventsRequestToken += 1;
+  }
+  var token = banEventsRequestToken;
   var url = buildBanEventsQuery(offset, append);
   return fetch(url)
     .then(function(res) { return res.json(); })
     .then(function(data) {
+      if (token !== banEventsRequestToken) {
+        return;
+      }
       var events = data && data.events ? data.events : [];
       if (append) {
         latestBanEvents = latestBanEvents.concat(events);
@@ -425,7 +428,7 @@ function fetchBanEventsData(options) {
     })
     .catch(function(err) {
       console.error('Error fetching ban events:', err);
-      if (!append) {
+      if (!append && token === banEventsRequestToken) {
         latestBanEvents = latestBanEvents || [];
         banEventsTotal = null;
         banEventsHasMore = false;
@@ -445,9 +448,9 @@ function banIP(jail, ip) {
   var actionServerId = currentServerId;
   var url = '/api/jails/' + encodeURIComponent(jail) + '/ban/' + encodeURIComponent(ip);
   return confirmAction({
-    title: t('dashboard.ban.confirm_title', 'Block IP address'),
+    title: t('dashboard.ban.confirm_title', 'Ban IP address'),
     message: confirmMsg,
-    confirmLabel: t('dashboard.manual_block.button', 'Block IP')
+    confirmLabel: t('dashboard.manual_ban.submit', 'Ban')
   }).then(function(confirmed) {
     if (!confirmed) return false;
     return fetch(withServerParam(url), {
@@ -460,11 +463,11 @@ function banIP(jail, ip) {
           if (!data.operationId) showToast(formatApiError(data, 'dashboard.toast.block_error', 'Error blocking IP'), 'error');
           return;
         }
-        if (!data.operationId) showToast(t('dashboard.manual_block.success', 'IP blocked successfully'), 'success');
+        if (!data.operationId) showToast(t('dashboard.manual_block.success', 'IP banned'), 'success');
         if (currentServerId === actionServerId) refreshAfterManualAction(jail);
       })
       .catch(function(err) {
-        if (!err.operation) showToast(t('dashboard.toast.block_error', 'Error blocking IP') + ': ' + err.message, 'error');
+        if (!err.operation) showToast(t('dashboard.toast.block_error', 'Error banning IP') + ': ' + err.message, 'error');
       });
   });
 }
@@ -548,8 +551,13 @@ function renderDashboard() {
       + '<div class="bg-red-100 border-l-4 border-red-500 text-red-800 px-4 py-3 rounded mb-4 flex items-start gap-3" role="alert">'
       + '  ' + renderIcon('exclamation-circle', 'mt-1 text-red-600')
       + '  <div>'
-      + '    <p class="font-semibold" data-i18n="dashboard.jail_local_warning_title">jail.local not managed by Fail2ban-UI</p>'
-      + '    <p class="text-sm mt-1" data-i18n="dashboard.jail_local_warning_body">The file /etc/fail2ban/jail.local on the selected server exists but is not managed by Fail2ban-UI. The callback action (ui-custom-action) is missing, which means ban/unban events will not be recorded and no email alerts will be sent. To fix this, move each jail section from jail.local into its own file under /etc/fail2ban/jail.d/ (use jailname.conf to keep a default or jailname.local to override an existing .conf). Then delete jail.local so Fail2ban-UI can create its own managed version. Ensure Fail2ban-UI has write permissions to /etc/fail2ban/  -  see the documentation for details.</p>'
+      + '    <p class="font-semibold" data-i18n="dashboard.jail_local.title">Fail2ban-UI does not manage the jail.local on this server</p>'
+      + '    <p class="text-sm mt-1" data-i18n="dashboard.jail_local.effect">Bans on this server are not recorded and no alerts are sent.</p>'
+      + '    <ol class="text-sm mt-2 list-decimal pl-5">'
+      + '      <li data-i18n="dashboard.jail_local.step1">Move each jail from /etc/fail2ban/jail.local into its own file in /etc/fail2ban/jail.d/.</li>'
+      + '      <li data-i18n="dashboard.jail_local.step2">Delete jail.local.</li>'
+      + '      <li data-i18n="dashboard.jail_local.step3">Save the settings here once. Fail2ban-UI then writes its own jail.local.</li>'
+      + '    </ol>'
       + '  </div>'
       + '</div>';
   }
@@ -576,24 +584,21 @@ function renderDashboard() {
     var newLastHour = summary.jails ? summary.jails.reduce(function(sum, j) { return sum + (j.newInLastHour || 0); }, 0) : 0;
     var recurringWeekCount = recurringIPsLastWeekCount();
     html += ''
-      + '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">'
-      + renderStatCard({ variant: 'card', labelKey: 'dashboard.cards.active_jails', label: 'Active Jails', id: 'summaryActiveJails', value: summary.jails ? summary.jails.length : 0 })
-      + renderStatCard({ variant: 'card', labelKey: 'dashboard.cards.total_banned', label: 'Total Banned IPs', id: 'summaryTotalBanned', value: totalBanned })
-      + renderStatCard({ variant: 'card', labelKey: 'dashboard.cards.new_last_hour', label: 'New Last Hour', id: 'summaryNewLastHour', value: newLastHour })
-      + renderStatCard({ variant: 'card', labelKey: 'dashboard.cards.recurring_week', label: 'Recurring IPs', id: 'summaryRecurringWeek', value: recurringWeekCount, subKey: 'dashboard.cards.recurring_hint', sub: 'Keep an eye on repeated offenders across all servers.' })
+      + '<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">'
+      + renderStatCard({ labelKey: 'dashboard.cards.active_jails', label: 'Active jails', id: 'summaryActiveJails', value: summary.jails ? summary.jails.length : 0 })
+      + renderStatCard({ labelKey: 'dashboard.cards.banned_now', label: 'Banned IPs', id: 'summaryTotalBanned', value: totalBanned })
+      + renderStatCard({ labelKey: 'dashboard.cards.new_hour', label: 'New in the last hour', id: 'summaryNewLastHour', value: newLastHour })
+      + renderStatCard({ labelKey: 'dashboard.cards.recurring_7d', label: 'Recurring in 7 days', id: 'summaryRecurringWeek', value: recurringWeekCount })
       + '</div>'
       + '<div class="bg-white rounded-lg shadow p-6 mb-6">'
-      + '  <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">'
-      + '    <div>'
-      + '      <h3 class="text-lg font-medium text-gray-900 mb-2" data-i18n="dashboard.overview">Overview active Jails and Blocks</h3>'
-      + '      <p class="text-sm text-gray-500" data-i18n="dashboard.overview_hint">Use the search to filter banned IPs and click a jail to edit its configuration.</p>'
-      + '      <p class="text-sm text-gray-500 mt-1" data-i18n="dashboard.overview_detail">Lists do not need to be expanded to search for an IP.</p>'
+      + '  <div class="card-head">'
+      + '    <h3 class="text-lg font-medium text-gray-900" data-i18n="dashboard.jails_title">Active jails</h3>'
+      + '    <div class="card-tools">'
+      + '      <input type="search" id="ipSearch" class="card-search border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="dashboard.search_all" placeholder="Search all banned IPs" data-i18n-aria-label="dashboard.search_all" aria-label="Search all banned IPs" value="' + escapeHtml(bannedIPsFilterText) + '" oninput="filterIPs()">'
+      +        renderManualBanButton(summary)
       + '    </div>'
-      + '    <div class="w-full md:w-80 md:shrink-0">'
-      + '      <label for="ipSearch" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="dashboard.search_label">Search Banned IPs</label>'
-      + '      <input type="text" id="ipSearch" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="dashboard.search_placeholder" placeholder="Enter IP address to search" value="' + escapeHtml(bannedIPsFilterText) + '" oninput="filterIPs()">'
-      + '    </div>'
-      + '  </div>';
+      + '  </div>'
+      +    renderManualBanForm(summary);
     if (!summary.jails || summary.jails.length === 0) {
       html += '<div class="mt-6">' + renderEmptyState({
         title: 'No active jails', titleKey: 'dashboard.no_jails',
@@ -602,17 +607,17 @@ function renderDashboard() {
       }) + '</div>';
     } else {
       html += ''
-        + '<div id="jailsTableWrapper" class="overflow-x-auto mt-4">'
-        + '  <table class="min-w-full divide-y divide-gray-200 text-sm sm:text-base" id="jailsTable">'
-        + '    <thead class="bg-gray-50">'
+        + '<div id="jailsTableWrapper" class="mt-4">'
+        + '  <table class="data-table jails-table" id="jailsTable">'
+        + '    <thead>'
         + '      <tr>'
-        + '        <th class="px-2 py-1 sm:px-6 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n="dashboard.table.jail">Jail</th>'
-        + '        <th class="hidden sm:table-cell px-2 py-1 sm:px-6 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n="dashboard.table.total_banned">Total Banned</th>'
-        + '        <th class="hidden sm:table-cell px-2 py-1 sm:px-6 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n="dashboard.table.new_last_hour">New Last Hour</th>'
-        + '        <th class="px-2 py-1 sm:px-6 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n="dashboard.table.banned_ips">Banned IPs</th>'
+        + '        <th data-i18n="dashboard.table.jail">Jail</th>'
+        + '        <th data-i18n="dashboard.table.banned">Banned</th>'
+        + '        <th data-i18n="dashboard.table.new_hour">Last hour</th>'
+        + '        <th data-i18n="dashboard.table.ips">Banned IPs</th>'
         + '      </tr>'
         + '    </thead>'
-        + '    <tbody id="jailsTableBody" class="bg-white divide-y divide-gray-200 transition-opacity duration-150">';
+        + '    <tbody id="jailsTableBody" class="transition-opacity duration-150">';
       summary.jails.forEach(function(jail) {
         var jailName = jail.jailName || '';
         var rowId = slugifyId(jailName, 'jail-row');
@@ -621,15 +626,11 @@ function renderDashboard() {
         var newLastHourId = slugifyId(jailName, 'new-last-hour');
         var bannedHTML = renderBannedIPs(jailName);
         html += ''
-          + '<tr class="jail-row hover:bg-gray-50" id="' + rowId + '">'
-          + '  <td class="px-2 py-1 sm:px-6 sm:py-4 whitespace-normal break-words">'
-          + '    <a href="#" onclick="openJailConfigModal(\'' + escapeHtml(jailName) + '\')" class="text-blue-600 hover:text-blue-800">'
-          +        escapeHtml(jailName)
-          + '    </a>'
-          + '  </td>'
-          + '  <td id="' + totalId + '" class="hidden sm:table-cell px-2 py-1 sm:px-6 sm:py-4 whitespace-normal break-words">' + (jail.totalBanned || 0) + '</td>'
-          + '  <td id="' + newLastHourId + '" class="hidden sm:table-cell px-2 py-1 sm:px-6 sm:py-4 whitespace-normal break-words">' + (jail.newInLastHour || 0) + '</td>'
-          + '  <td class="px-2 py-1 sm:px-6 sm:py-4 whitespace-normal break-words" id="' + cellId + '">' + bannedHTML + '</td>'
+          + '<tr class="jail-row" id="' + rowId + '">'
+          + '  <td class="jail-name"><a href="#" onclick="openJailConfigModal(\'' + escapeHtml(jailName) + '\')" class="text-blue-600 hover:text-blue-800">' + escapeHtml(jailName) + '</a></td>'
+          + '  <td id="' + totalId + '" class="jail-total">' + (jail.totalBanned || 0) + '</td>'
+          + '  <td id="' + newLastHourId + '" class="jail-new">' + (jail.newInLastHour || 0) + '</td>'
+          + '  <td class="jail-ips" id="' + cellId + '">' + bannedHTML + '</td>'
           + '</tr>';
       });
 
@@ -638,57 +639,6 @@ function renderDashboard() {
       html += '<div id="bannedSearchEmpty" class="hidden mt-4" role="status"></div>';
     }
     html += '</div>';
-  }
-  if (summary && summary.jails && summary.jails.length > 0) {
-    var enabledJails = summary.jails.filter(function(j) { return j.enabled !== false; });
-    if (enabledJails.length > 0) {
-      if (!enabledJails.some(function(j) { return j.jailName === manualBlockState.jail; })) {
-        manualBlockState.jail = '';
-      }
-      html += ''
-        + '<div class="bg-white rounded-lg shadow p-6 mb-6">'
-        + '  <div class="cursor-pointer hover:bg-gray-50 -m-6 p-6 rounded-lg transition-colors" onclick="toggleManualBlockSection()">'
-        + '    <div class="flex items-center justify-between">'
-        + '      <div class="flex-1">'
-        + '        <h3 class="text-lg font-medium text-gray-900 mb-2" data-i18n="dashboard.manual_block.title">Manual Block IP</h3>'
-        + '        <p class="text-sm text-gray-500" data-i18n="dashboard.manual_block.subtitle">Manually block an IP address in a specific jail.</p>'
-        + '        <p class="text-xs text-gray-400 mt-1" data-i18n="dashboard.manual_block.expand_hint">Click to expand and block an IP address</p>'
-        + '      </div>'
-        + '      <div id="manualBlockToggleIcon" class="ml-4">'
-        + '        ' + renderIcon(manualBlockState.expanded ? 'chevron-up' : 'chevron-down', 'text-gray-400')
-        + '      </div>'
-        + '    </div>'
-        + '  </div>'
-        + '  <div id="manualBlockFormContainer" class="' + (manualBlockState.expanded ? '' : 'hidden') + '" style="margin-top: 35px;">'
-        + '    <form id="manualBlockForm" onsubmit="return false;">'
-        + '      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">'
-        + '        <div>'
-        + '          <label for="blockJailSelect" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="dashboard.manual_block.jail_label">Select Jail</label>'
-        + '          <select id="blockJailSelect" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" onchange="manualBlockState.jail = this.value" required>'
-        + '            <option value="" data-i18n="dashboard.manual_block.jail_placeholder">Choose a jail...</option>';
-
-      enabledJails.forEach(function(jail) {
-        var selected = jail.jailName === manualBlockState.jail ? ' selected' : '';
-        html += '            <option value="' + escapeHtml(jail.jailName) + '"' + selected + '>' + escapeHtml(jail.jailName) + '</option>';
-      });
-      html += ''
-        + '          </select>'
-        + '        </div>'
-        + '        <div>'
-        + '          <label for="blockIPInput" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="dashboard.manual_block.ip_label">IP Address</label>'
-        + '          <input type="text" id="blockIPInput" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="dashboard.manual_block.ip_placeholder" placeholder="e.g., 88.76.21.123" value="' + escapeHtml(manualBlockState.ip) + '" oninput="manualBlockState.ip = this.value" required>'
-        + '        </div>'
-        + '        <div class="flex items-end">'
-        + '          <button type="button" onclick="handleManualBlock()" class="w-full bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition-colors flex items-center justify-center gap-2">'
-        + '            ' + renderIcon('ban')
-        + '            <span data-i18n="dashboard.manual_block.button">Block IP</span>'
-        + '          </button>'
-        + '        </div>'
-        + '      </div>'
-        + '    </form>'
-        + '  </div>'
-        + '</div>';
-    }
   }
   html += '<div id="logOverview">' + renderLogOverviewContent() + '</div>';
   container.innerHTML = html;
@@ -703,25 +653,57 @@ function renderDashboard() {
 }
 
 // =========================================================================
+//  Ban an IP by hand
+// =========================================================================
+
+function jailsForManualBan(summary) {
+  return ((summary && summary.jails) || []).filter(function(jail) { return jail.enabled !== false; });
+}
+
+function renderManualBanButton(summary) {
+  if (!jailsForManualBan(summary).length) return '';
+  return '<button type="button" id="manualBlockToggle" class="btn btn-secondary" aria-expanded="' + (manualBlockState.expanded ? 'true' : 'false') + '" aria-controls="manualBlockFormContainer" onclick="toggleManualBlockSection()">'
+    + '<span data-i18n="dashboard.manual_ban.open">Ban an IP</span></button>';
+}
+
+function renderManualBanForm(summary) {
+  var jails = jailsForManualBan(summary);
+  if (!jails.length) return '';
+  if (!jails.some(function(jail) { return jail.jailName === manualBlockState.jail; })) manualBlockState.jail = '';
+  var options = '<option value="" data-i18n="dashboard.manual_ban.choose">Choose a jail</option>' + jails.map(function(jail) {
+    return '<option value="' + escapeHtml(jail.jailName) + '"' + (jail.jailName === manualBlockState.jail ? ' selected' : '') + '>' + escapeHtml(jail.jailName) + '</option>';
+  }).join('');
+  var field = 'w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
+  return '<form id="manualBlockFormContainer" class="ban-form' + (manualBlockState.expanded ? '' : ' hidden') + '" onsubmit="handleManualBlock(); return false;">'
+    + '<div><label for="blockIPInput" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="dashboard.manual_ban.ip">IP address</label>'
+    + '<input type="text" id="blockIPInput" class="' + field + '" placeholder="203.0.113.10" value="' + escapeHtml(manualBlockState.ip) + '" oninput="manualBlockState.ip = this.value"></div>'
+    + '<div><label for="blockJailSelect" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="dashboard.manual_ban.jail">Jail</label>'
+    + '<select id="blockJailSelect" class="' + field + '" onchange="manualBlockState.jail = this.value">' + options + '</select></div>'
+    + '<button type="submit" class="btn btn-primary" data-i18n="dashboard.manual_ban.submit">Ban</button>'
+    + '<p class="ban-form-hint text-xs text-gray-500" data-i18n="dashboard.manual_ban.hint">The ban time of the jail applies.</p>'
+    + '</form>';
+}
+
+// =========================================================================
 //  Rendering the colapsable "Banned IPs per jail" section
 // =========================================================================
 
 function renderBannedIPs(jailName) {
   var state = getJailBannedState(jailName);
   var query = (bannedIPsFilterText || '').trim();
-  var content = '<div class="space-y-2">';
-  if (state.loadedQuery === null || (state.loading && (!state.ips || state.ips.length === 0))) {
-    return content + renderLoadingState(t('dashboard.banned.loading', 'Loading banned IPs…')) + '</div>';
+  if (state.loadedQuery === null || (state.loading && !state.outdated && (!state.ips || state.ips.length === 0))) {
+    return renderLoadingState(t('dashboard.banned.loading', 'Loading banned IPs…'));
   }
+  var content = '';
   if (state.error) {
-    content += '<em class="text-red-600">' + escapeHtml(state.error) + '</em>';
-    if (!state.ips || !state.ips.length) return content + '</div>';
+    content = '<em class="block mb-2 text-red-600">' + escapeHtml(state.error) + '</em>';
+    if (!state.ips || !state.ips.length) return content;
   }
   if (!state.ips || state.ips.length === 0) {
     if (query) {
-      return content + '<p class="text-sm text-gray-500">' + escapeHtml(t('dashboard.banned.no_matches', 'No matching IPs')) + '</p></div>';
+      return '<p class="text-sm text-gray-500">' + escapeHtml(t('dashboard.banned.no_matches', 'No matching IPs')) + '</p>';
     }
-    return content + '<p class="text-sm text-gray-500" data-i18n="dashboard.no_banned_ips">No banned IPs</p></div>';
+    return '<p class="text-sm text-gray-500" data-i18n="dashboard.banned.none">None</p>';
   }
   function bannedIpRow(ip) {
     var safeIp = escapeHtml(ip);
@@ -730,30 +712,31 @@ function renderBannedIPs(jailName) {
     var ipText = query ? highlightQueryMatch(ip, query) : safeIp;
     if (isThreatIntelEnabled()) {
       ipLabel = ''
-        + '<span class="text-sm text-blue-600 hover:text-blue-800 cursor-pointer decoration-dotted"'
+        + '<span class="ip-text text-sm text-blue-600 hover:text-blue-800 cursor-pointer"'
         + '    data-ip-value="' + encodedIp + '"'
         + '    role="button" tabindex="0"'
         + '    onclick="openThreatIntelModal(decodeURIComponent(this.getAttribute(\'data-ip-value\')))"'
         + '    onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openThreatIntelModal(decodeURIComponent(this.getAttribute(\'data-ip-value\')));}">' + ipText + '</span>';
     } else {
-      ipLabel = '<span class="text-sm" data-ip-value="' + encodedIp + '">' + ipText + '</span>';
+      ipLabel = '<span class="ip-text text-sm" data-ip-value="' + encodedIp + '">' + ipText + '</span>';
     }
     return ''
-      + '<div class="flex items-center justify-between banned-ip-item" data-ip="' + safeIp + '">'
+      + '<div class="banned-ip-item" data-ip="' + safeIp + '">'
       + ipLabel
-      + '  <button class="bg-yellow-500 text-white px-3 py-1 rounded text-sm hover:bg-yellow-600 transition-colors"'
+      + '  <button type="button" class="btn btn-sm btn-unban" aria-label="' + escapeHtml(t('dashboard.unban', 'Unban')) + ' ' + safeIp + '"'
       + '    onclick="unbanIP(\'' + escapeHtml(jailName) + '\', \'' + escapeHtml(ip) + '\')">'
       + '    <span data-i18n="dashboard.unban">Unban</span>'
       + '  </button>'
       + '</div>';
   }
+  content += '<div class="ip-list">';
   state.ips.forEach(function(ip) {
     content += bannedIpRow(ip);
   });
   if (state.hasMore) {
-    var loadMoreLabel = t('dashboard.banned.show_more', 'Show more');
+    var loadMoreLabel = t('dashboard.banned.show_more_count', 'Show {count} more').replace('{count}', String(Math.max(1, (state.total || 0) - state.ips.length)));
     content += ''
-      + '<button type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-800 banned-ip-toggle"'
+      + '<button type="button" class="btn-link banned-ip-toggle"'
       + ' onclick="loadMoreJailBannedIPs(\'' + escapeHtml(jailName) + '\')">'
       + escapeHtml(loadMoreLabel)
       + '</button>';
@@ -769,70 +752,17 @@ function renderBannedIPs(jailName) {
 function renderLogOverviewContent() {
   var html = ''
     + '<div class="bg-white rounded-lg shadow p-6 mb-6">'
-    + '  <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between mb-4">'
+    + '  <div class="card-head mb-4">'
     + '    <div>'
     + '      <h3 class="text-lg font-medium text-gray-900" data-i18n="logs.overview.title">Event history</h3>'
-    + '      <p class="text-sm text-gray-500" data-i18n="logs.overview.subtitle">Ban and unban events from all servers.</p>'
+    + '      <p class="text-sm text-gray-500 mt-1">' + escapeHtml(t('logs.overview.summary', '{total} bans on all servers, {today} in the last 24 hours and {week} in the last 7 days.')
+        .replace('{total}', formatNumber(totalStoredBans())).replace('{today}', formatNumber(totalBansToday())).replace('{week}', formatNumber(totalBansWeek()))) + '</p>'
     + '    </div>'
-    + '    <button class="text-sm text-blue-600 hover:text-blue-800" onclick="refreshData()" data-i18n="logs.overview.refresh">Refresh data</button>'
+    + '    <div class="card-tools">'
+    + '      <button type="button" class="btn-link" onclick="refreshData()" data-i18n="logs.overview.reload">Refresh</button>'
+    + '      <button type="button" class="btn btn-secondary" onclick="openBanInsightsModal()" data-i18n="logs.modal.insights_title">Ban insights</button>'
+    + '    </div>'
     + '  </div>';
-  var statsKeys = Object.keys(latestBanStats || {});
-  statsKeys.sort(function(a, b) {
-    return (latestBanStats[b] || 0) - (latestBanStats[a] || 0);
-  });
-  var totalStored = totalStoredBans();
-  var todayCount = totalBansToday();
-  var weekCount = totalBansWeek();
-  if (statsKeys.length > 0 || totalStored > 0) {
-    html += ''
-      + '<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">'
-      + '  <div class="border border-gray-200 rounded-lg p-4 flex flex-col gap-4 bg-gray-50">'
-      + '    <div class="flex items-start justify-between gap-4">'
-      + '      <div>'
-      + '        <p class="text-sm text-gray-500" data-i18n="logs.overview.total_events">Total stored events</p>'
-      + '        <p class="text-2xl font-semibold text-gray-800">' + totalStored + '</p>'
-      + '      </div>'
-      + '      <button type="button" class="inline-flex items-center px-3 py-1 text-sm rounded border border-blue-200 text-blue-600 hover:bg-blue-50" onclick="openBanInsightsModal()" data-i18n="logs.overview.open_insights">Open insights</button>'
-      + '    </div>'
-      + '    <div class="grid grid-cols-2 gap-4 text-sm">'
-      + '      <div>'
-      + '        <p class="text-gray-500" data-i18n="logs.overview.total_today">Today</p>'
-      + '        <p class="text-lg font-semibold text-gray-900">' + todayCount + '</p>'
-      + '      </div>'
-      + '      <div>'
-      + '        <p class="text-gray-500" data-i18n="logs.overview.total_week">Last 7 days</p>'
-      + '        <p class="text-lg font-semibold text-gray-900">' + weekCount + '</p>'
-      + '      </div>'
-      + '    </div>'
-      + '  </div>'
-      + '  <div class="border border-gray-200 rounded-lg p-4 overflow-x-auto bg-gray-50">'
-      + '    <p class="text-sm text-gray-500 mb-2" data-i18n="logs.overview.per_server">Events per server</p>'
-      + '    <table class="min-w-full text-sm">'
-      + '      <thead>'
-      + '        <tr class="text-left text-xs text-gray-500 uppercase tracking-wider">'
-      + '          <th class="pr-4" data-i18n="logs.table.server">Server</th>'
-      + '          <th data-i18n="logs.table.count">Count</th>'
-      + '        </tr>'
-      + '      </thead>'
-      + '      <tbody>';
-    if (!statsKeys.length) {
-      html += '<tr><td colspan="2" class="py-2 text-sm text-gray-500" data-i18n="logs.overview.per_server_empty">No per-server data available yet.</td></tr>';
-    } else {
-      statsKeys.forEach(function(serverId) {
-        var count = latestBanStats[serverId] || 0;
-        html += ''
-          + '        <tr>'
-          + '          <td class="pr-4 py-1">' + escapeHtml(serverDisplayName(serverId, serversCache)) + '</td>'
-          + '          <td class="py-1">' + count + '</td>'
-          + '        </tr>';
-      });
-    }
-    html += '      </tbody></table></div></div>';
-  }
-  html += '<div class="flex items-center justify-between mb-3">'
-      + '<h4 class="text-md font-semibold text-gray-800" data-i18n="logs.overview.recent_events_title">Recent stored events</h4>'
-      + '<button type="button" class="px-3 py-1.5 text-xs rounded border border-red-300 text-red-600 hover:bg-red-50" onclick="clearStoredBanEvents()" data-i18n="logs.overview.clear_events">Clear</button>'
-      + '</div>';
   var countries = getBanEventCountries();
   var recurringMap = getRecurringIPMap();
   var searchQuery = (banEventsFilterText || '').trim();
@@ -870,26 +800,24 @@ function renderLogOverviewContent() {
   html += '    </select>'
     + '  </div>'
     + '</div>'
-    + '<p class="text-xs text-gray-500 mb-3">' + t('logs.overview.recent_count_label', 'Events shown') + ': ' + latestBanEvents.length + ' / ' + totalLabel
-    + (banEventsLoading ? ' <span class="inline-block h-3 w-3 align-middle border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></span>' : '')
-    + '</p>'
-    + '<div class="overflow-x-auto' + (banEventsLoading && latestBanEvents.length ? ' opacity-60' : '') + '"' + (banEventsLoading ? ' aria-busy="true"' : '') + '>'
-    + '  <table class="min-w-full divide-y divide-gray-200 text-sm">'
-    + '    <thead class="bg-gray-50">'
+    + '<div class="' + (banEventsLoading && latestBanEvents.length ? 'opacity-60' : '') + '"' + (banEventsLoading ? ' aria-busy="true"' : '') + '>'
+    + '  <table class="data-table events-table">'
+    + '    <thead>'
     + '      <tr>'
-    + '        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n="logs.table.time">Time</th>'
-    + '        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n="logs.table.server">Server</th>'
-    + '        <th class="hidden sm:table-cell px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n="logs.table.jail">Jail</th>'
-    + '        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n="logs.table.ip">IP</th>'
-    + '        <th class="hidden md:table-cell px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n="logs.table.country">Country</th>'
-    + '        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n="logs.table.actions">Actions</th>'
+    + '        <th data-i18n="logs.table.time">Time</th>'
+    + '        <th data-i18n="logs.table.event">Event</th>'
+    + '        <th data-i18n="logs.table.ip">IP</th>'
+    + '        <th data-i18n="logs.table.country">Country</th>'
+    + '        <th data-i18n="logs.table.jail">Jail</th>'
+    + '        <th data-i18n="logs.table.server">Server</th>'
+    + '        <th><span class="sr-only" data-i18n="logs.table.actions">Actions</span></th>'
     + '      </tr>'
     + '    </thead>'
-    + '    <tbody class="bg-white divide-y divide-gray-200">';
+    + '    <tbody>';
   if (!latestBanEvents.length && banEventsLoading) {
-    html += '<tr><td colspan="6" class="px-2 py-6">' + renderLoadingState() + '</td></tr>';
+    html += '<tr><td colspan="7" class="events-empty">' + renderLoadingState() + '</td></tr>';
   } else if (!latestBanEvents.length) {
-    html += '<tr><td colspan="6" class="px-2 py-6">' + (hasBanEventsFilter()
+    html += '<tr><td colspan="7" class="events-empty">' + (hasBanEventsFilter()
       ? renderEmptyState({
         compact: true,
         title: 'No matching events', titleKey: 'logs.overview.recent_filtered_empty_title',
@@ -915,37 +843,30 @@ function renderLogOverviewContent() {
       if (event.ip && recurringMap[event.ip]) {
         ipCellInteractive += ' ' + renderEventStateLabel('recurring');
       }
-      var eventTypeBadge = ' ' + renderEventStateLabel(event.eventType === 'unban' ? 'unbanned' : 'banned');
       html += ''
-        + '      <tr class="hover:bg-gray-50">'
-        + '        <td class="px-2 py-2 whitespace-nowrap">' + escapeHtml(formatDateTime(event.occurredAt || event.createdAt)) + '</td>'
-        + '        <td class="px-2 py-2 whitespace-nowrap">' + serverCell + '</td>'
-        + '        <td class="hidden sm:table-cell px-2 py-2 whitespace-nowrap">' + jailCell + '</td>'
-        + '        <td class="px-2 py-2 whitespace-nowrap">' + ipCellInteractive + eventTypeBadge + '</td>'
-        + '        <td class="hidden md:table-cell px-2 py-2 whitespace-nowrap">' + escapeHtml(event.country || ' - ') + '</td>'
-        + '        <td class="px-2 py-2 whitespace-nowrap">'
-        + '          <div class="flex gap-2">'
-        + (hasWhois ? '            <button onclick="openWhoisModal(' + index + ')" class="px-2 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700" data-i18n="logs.actions.whois">Whois</button>' : '            <button disabled class="px-2 py-1 text-xs bg-gray-300 text-gray-500 rounded cursor-not-allowed" data-i18n="logs.actions.whois">Whois</button>')
-        + (hasLogs ? '            <button onclick="openLogsModal(' + index + ')" class="px-2 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700" data-i18n="logs.actions.logs">Logs</button>' : '            <button disabled class="px-2 py-1 text-xs bg-gray-300 text-gray-500 rounded cursor-not-allowed" data-i18n="logs.actions.logs">Logs</button>')
-        + '          </div>'
+        + '      <tr>'
+        + '        <td class="event-time">' + escapeHtml(formatDateTime(event.occurredAt || event.createdAt)) + '</td>'
+        + '        <td class="event-state">' + renderEventStateLabel(event.eventType === 'unban' ? 'unbanned' : 'banned') + '</td>'
+        + '        <td class="event-ip">' + ipCellInteractive + '</td>'
+        + '        <td class="event-country">' + escapeHtml(event.country || '') + '</td>'
+        + '        <td class="event-jail">' + jailCell + '</td>'
+        + '        <td class="event-server">' + serverCell + '</td>'
+        + '        <td class="event-actions">'
+        + (hasWhois ? '<button type="button" onclick="openWhoisModal(' + index + ')" class="btn btn-sm btn-primary" data-i18n="logs.actions.whois">Whois</button>' : '')
+        + (hasLogs ? '<button type="button" onclick="openLogsModal(' + index + ')" class="btn btn-sm btn-logs" data-i18n="logs.actions.logs">Logs</button>' : '')
         + '        </td>'
         + '      </tr>';
     });
   }
   html += '    </tbody></table></div>';
-  if (banEventsHasMore && latestBanEvents.length > 0 && latestBanEvents.length < BAN_EVENTS_MAX_LOADED) {
-    var loadMoreLabel = t('logs.overview.load_more', 'Load more');
-    var loadingMoreLabel = t('logs.overview.loading_more', 'Loading..');
-    var buttonDisabled = isBanEventsLoadingMore ? ' disabled aria-busy="true"' : '';
-    var buttonClass = 'px-4 py-2 text-sm font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500';
-    buttonClass += isBanEventsLoadingMore
-      ? ' text-gray-500 bg-gray-100 border-gray-200 cursor-not-allowed'
-      : ' text-blue-600 bg-blue-50 border-blue-200 hover:bg-blue-100';
-    var buttonContent = isBanEventsLoadingMore
-      ? '<span class="inline-flex items-center gap-2"><span class="inline-block h-3 w-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></span>' + escapeHtml(loadingMoreLabel) + '</span>'
-      : escapeHtml(loadMoreLabel);
-    html += '<div class="mt-3 text-center">'
-      + '<button type="button" class="' + buttonClass + '" onclick="loadMoreBanEvents()"' + buttonDisabled + '>' + buttonContent + '</button>'
+  if (latestBanEvents.length) {
+    var canLoadMore = banEventsHasMore && latestBanEvents.length < BAN_EVENTS_MAX_LOADED;
+    html += '<div class="events-foot">'
+      + '<span class="text-sm text-gray-500">' + escapeHtml(t('logs.overview.shown', '{shown} of {total} bans and unbans')
+          .replace('{shown}', formatNumber(latestBanEvents.length)).replace('{total}', String(totalLabel))) + '</span>'
+      + (canLoadMore ? '<button type="button" class="btn btn-secondary" onclick="loadMoreBanEvents()"' + (isBanEventsLoadingMore ? ' disabled aria-busy="true"' : '') + '>'
+          + escapeHtml(isBanEventsLoadingMore ? t('loading', 'Loading…') : t('logs.overview.load_more', 'Load more')) + '</button>' : '<span></span>')
+      + '<button type="button" class="btn-link btn-link-danger" onclick="clearStoredBanEvents()" data-i18n="logs.overview.delete_all">Delete all events</button>'
       + '</div>';
   }
   html += '</div>';
@@ -978,10 +899,20 @@ function updateBanEventsSearch(value) {
   scheduleBanEventsRefetch();
 }
 
+// The current events stay on the screen until the new ones are there. Only a slow answer dims them.
 function refetchBanEvents() {
-  banEventsLoading = true;
-  renderLogOverviewSection();
-  return fetchBanEventsData().finally(function() {
+  clearTimeout(banEventsDimTimer);
+  banEventsDimTimer = setTimeout(function() {
+    banEventsLoading = true;
+    renderLogOverviewSection();
+  }, SEARCH_DIM_MS);
+  var request = fetchBanEventsData();
+  var token = banEventsRequestToken;
+  return request.finally(function() {
+    if (token !== banEventsRequestToken) {
+      return;
+    }
+    clearTimeout(banEventsDimTimer);
     banEventsLoading = false;
     renderLogOverviewSection();
   });
@@ -1036,36 +967,33 @@ function scheduleBannedIPsRefetch() {
   if (bannedIPsFilterDebounce) {
     clearTimeout(bannedIPsFilterDebounce);
   }
-  bannedIPsFilterDebounce = setTimeout(function() {
-    bannedIPsFilterDebounce = null;
-    bannedSearchRequestToken += 1;
-    var token = bannedSearchRequestToken;
-    bannedSearchPendingCount = 0;
-    var jailNames = Object.keys(jailBannedState || {});
-    if (jailNames.length === 0) {
-      setJailsSearchLoadingState(false);
+  bannedIPsFilterDebounce = setTimeout(runBannedIPsSearch, SEARCH_DELAY_MS);
+}
+
+// The current list stays on the screen until every jail has answered, then all rows change in one step.
+function runBannedIPsSearch() {
+  bannedIPsFilterDebounce = null;
+  bannedSearchRequestToken += 1;
+  var token = bannedSearchRequestToken;
+  var jailNames = Object.keys(jailBannedState || {});
+  clearTimeout(bannedSearchDimTimer);
+  bannedSearchDimTimer = setTimeout(function() { setJailsSearchLoadingState(true); }, SEARCH_DIM_MS);
+  return Promise.all(jailNames.map(function(jailName) {
+    var state = jailBannedState[jailName];
+    state.loading = false;
+    state.outdated = true;
+    return fetchJailBannedIPs(jailName, { append: false, searchToken: token, skipCellRender: true });
+  })).then(function() {
+    if (!isActiveBannedSearchToken(token)) {
       return;
     }
-    jailNames.forEach(function(jailName) {
-      var state = jailBannedState[jailName];
-      state.loading = false;
-      state.ips = [];
-      state.total = 0;
-      state.hasMore = false;
-      state.loadedQuery = null;
-      state.error = null;
-      renderJailBannedCell(jailName);
-      updateSearchLoadingCounter(1);
-      fetchJailBannedIPs(jailName, { append: false, searchToken: token, skipCellRender: true })
-        .finally(function() {
-          if (!isActiveBannedSearchToken(token)) {
-            return;
-          }
-          renderJailBannedCell(jailName);
-          updateSearchLoadingCounter(-1);
-        });
-    });
-  }, 300);
+    clearTimeout(bannedSearchDimTimer);
+    setJailsSearchLoadingState(false);
+    // The text changed again, so the next search draws the list.
+    if (!bannedIPsFilterDebounce) {
+      jailNames.forEach(renderJailBannedCell);
+    }
+  });
 }
 
 function loadMoreJailBannedIPs(jailName) {
@@ -1078,19 +1006,18 @@ function loadMoreJailBannedIPs(jailName) {
 
 function clearStoredBanEvents() {
   return confirmAction({
-    title: t('logs.overview.clear_events_title', 'Clear event history'),
-    message: t('logs.overview.clear_events_confirm',
-      'This will permanently delete all stored ban events. Statistics, insights, and the event history will be reset to zero.\n\nThis action cannot be undone. Continue?'),
-    confirmLabel: t('logs.overview.clear_events_button', 'Clear events'),
+    title: t('logs.overview.delete_all_title', 'Delete all events?'),
+    message: t('logs.overview.delete_all_confirm',
+      'This deletes every stored ban and unban of all servers, with their Whois data and log lines. The statistics start again at zero.\n\nActive bans stay in place. You cannot undo this.'),
+    confirmLabel: t('logs.overview.delete_all', 'Delete all events'),
     danger: true
   }).then(function(confirmed) {
     if (!confirmed) return;
     return fetch(appPath('/api/events/bans'), { method: 'DELETE' })
       .then(readJsonResponse)
       .then(function() {
-        showToast(t('logs.overview.clear_events_success', 'All stored ban events cleared.'), 'success');
+        showToast(t('logs.overview.clear_events_success', 'All events deleted.'), 'success');
         latestBanEvents = [];
-        latestBanStats = {};
         latestBanInsights = null;
         banEventsTotal = 0;
         banEventsHasMore = false;
@@ -1113,18 +1040,15 @@ function filterIPs() {
 // =========================================================================
 
 function toggleManualBlockSection() {
-  var container = document.getElementById('manualBlockFormContainer');
-  var icon = document.getElementById('manualBlockToggleIcon');
-  if (!container || !icon) {
+  var form = document.getElementById('manualBlockFormContainer');
+  var button = document.getElementById('manualBlockToggle');
+  if (!form || !button) {
     return;
   }
-  manualBlockState.expanded = container.classList.contains("hidden");
-  if (manualBlockState.expanded) {
-    container.classList.remove("hidden");
-  } else {
-    container.classList.add("hidden");
-  }
-  icon.innerHTML = renderIcon(manualBlockState.expanded ? 'chevron-up' : 'chevron-down', 'text-gray-400');
+  manualBlockState.expanded = form.classList.contains('hidden');
+  form.classList.toggle('hidden', !manualBlockState.expanded);
+  button.setAttribute('aria-expanded', manualBlockState.expanded ? 'true' : 'false');
+  if (manualBlockState.expanded) document.getElementById('blockIPInput').focus();
 }
 
 function handleManualBlock() {
@@ -1190,7 +1114,7 @@ function applyJailRowVisibility(jailName) {
   }
   var query = (bannedIPsFilterText || '').trim();
   var state = getJailBannedState(jailName);
-  row.style.display = (!query || state.loading || state.total > 0) ? '' : 'none';
+  row.style.display = (!query || (state.loading && !state.outdated) || state.total > 0 || state.error) ? '' : 'none';
   updateBannedSearchEmptyState();
 }
 
@@ -1204,7 +1128,7 @@ function updateBannedSearchEmptyState() {
   var names = Object.keys(jailBannedState || {});
   var noMatch = !!query && names.length > 0 && names.every(function(name) {
     var state = jailBannedState[name];
-    return !state.loading && !state.error && state.loadedQuery === query && state.total === 0;
+    return (!state.loading || state.outdated) && !state.error && state.loadedQuery === query && state.total === 0;
   });
   target.classList.toggle('hidden', !noMatch);
   target.innerHTML = noMatch ? renderEmptyState({
@@ -1390,7 +1314,6 @@ function refreshDashboardData() {
   }
   summaryPromise.then(scheduleRender);
   Promise.all([
-    fetchBanStatisticsData(),
     fetchBanInsightsData(),
     fetchBanEventCountries()
   ]).then(function() {
@@ -1416,14 +1339,8 @@ function refreshDashboardData() {
 
 function insightsTotals() {
   var totals = (latestBanInsights && latestBanInsights.totals) || {};
-  var overall = (typeof totals.overall === 'number') ? totals.overall : null;
-  if (overall === null) {
-    overall = latestBanStats ? Object.keys(latestBanStats).reduce(function(sum, key) {
-      return sum + (latestBanStats[key] || 0);
-    }, 0) : 0;
-  }
   return {
-    overall: overall,
+    overall: (typeof totals.overall === 'number') ? totals.overall : 0,
     today: (typeof totals.today === 'number') ? totals.today : 0,
     week: (typeof totals.week === 'number') ? totals.week : 0
   };
@@ -1491,7 +1408,7 @@ function scheduleBanEventsRefetch() {
   banEventsFilterDebounce = setTimeout(function() {
     banEventsFilterDebounce = null;
     refetchBanEvents();
-  }, 300);
+  }, SEARCH_DELAY_MS);
 }
 
 function getRecurringIPMap() {

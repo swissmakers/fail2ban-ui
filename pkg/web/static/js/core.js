@@ -80,8 +80,8 @@ function banEventToastHTML(event, operationId) {
   var server = event.serverName || event.serverId || unknown;
   var country = event.country || '';
 
-  var title = isUnban ? t('toast.unban.title', 'IP unblocked') : t('toast.ban.title', 'New block occurred');
-  var action = isUnban ? t('toast.unban.action', 'unblocked from') : t('toast.ban.action', 'banned in');
+  var title = isUnban ? t('toast.unban.done', 'IP unbanned') : t('toast.ban.done', 'IP banned');
+  var action = isUnban ? t('toast.unban.from', 'unbanned in') : t('toast.ban.action', 'banned in');
   var icon = isUnban ? renderIcon('check-circle', 'text-green-400') : renderIcon('shield-check', 'text-red-500');
 
   return ''
@@ -129,7 +129,7 @@ function banToastBurst(state, event, now) {
 
 function banEventBurstToastHTML(burst, event) {
   var isUnban = event.eventType === 'unban';
-  var title = (isUnban ? t('toast.unban.burst_title', '{count} IPs unblocked') : t('toast.ban.burst_title', '{count} new blocks'))
+  var title = (isUnban ? t('toast.unban.burst_title', '{count} IPs unbanned') : t('toast.ban.burst_title', '{count} IPs banned'))
     .replace('{count}', burst.count);
   var jails = burst.jails.slice(0, 3).join(', ') + (burst.jails.length > 3 ? ', …' : '');
   var server = event.serverName || event.serverId || t('common.unknown', 'Unknown');
@@ -320,18 +320,10 @@ function formatDateTimeShort(value, now) {
 }
 
 function renderStatCard(card) {
-  var isCard = card.variant === 'card';
-  var wrapperClass = isCard ? 'bg-white rounded-lg shadow p-4' : 'border border-gray-200 rounded-lg p-4 bg-gray-50';
-  var labelClass = isCard ? 'text-sm text-gray-500' : 'text-xs uppercase tracking-wide text-gray-500';
-  var valueClass = isCard ? 'text-2xl font-semibold text-gray-800' : 'text-3xl font-semibold text-gray-900 mt-1';
-  var html = '<div class="' + wrapperClass + '">'
-    + '<p class="' + labelClass + '"' + (card.labelKey ? ' data-i18n="' + card.labelKey + '"' : '') + '>' + escapeHtml(card.label || '') + '</p>'
-    + '<p' + (card.id ? ' id="' + card.id + '"' : '') + ' class="' + valueClass + '">' + escapeHtml(card.value) + '</p>';
-  if (card.sub || card.subKey) {
-    html += '<p class="text-xs text-gray-500 mt-1"' + (card.subKey ? ' data-i18n="' + card.subKey + '"' : '') + '>' + escapeHtml(card.sub || '') + '</p>';
-  }
-  html += '</div>';
-  return html;
+  return '<div class="bg-white rounded-lg shadow p-4">'
+    + '<p class="text-sm text-gray-500" data-i18n="' + card.labelKey + '">' + escapeHtml(card.label) + '</p>'
+    + '<p id="' + card.id + '" class="text-2xl font-semibold text-gray-800">' + escapeHtml(card.value) + '</p>'
+    + '</div>';
 }
 
 // =========================================================================
@@ -420,6 +412,7 @@ function showSection(sectionId) {
   document.getElementById('settingsSection').classList.add('hidden');
 
   document.getElementById(sectionId).classList.remove('hidden');
+  markCurrentSection(sectionId);
 
   if (sectionId === 'filterSection') {
     if (typeof showFilterSection === 'function') {
@@ -432,6 +425,13 @@ function showSection(sectionId) {
     }
   }
   document.getElementById('mobileMenu').classList.add('hidden');
+}
+
+function markCurrentSection(sectionId) {
+  document.querySelectorAll('[data-nav-section]').forEach(function(link) {
+    if (link.getAttribute('data-nav-section') === sectionId) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
 }
 
 function toggleMobileMenu() {

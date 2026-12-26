@@ -5,12 +5,11 @@
 //  Modal Lifecycle
 // =========================================================================
 
+// Open dialogs from bottom to top, each with the element that had the focus before.
+var openModals = [];
+
 function updateBodyScrollLock() {
-  if (openModalCount > 0) {
-    document.body.classList.add('modal-open');
-  } else {
-    document.body.classList.remove('modal-open');
-  }
+  document.body.classList.toggle('modal-open', openModals.length > 0);
 }
 
 function closeModal(modalId) {
@@ -27,8 +26,11 @@ function closeModal(modalId) {
     }
   }
   modal.classList.add('hidden');
-  openModalCount = Math.max(0, openModalCount - 1);
+  var entry = openModals.find(function(item) { return item.id === modalId; });
+  openModals = openModals.filter(function(item) { return item !== entry; });
   updateBodyScrollLock();
+  var opener = entry && entry.opener;
+  if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus();
 }
 
 function openModal(modalId) {
@@ -37,29 +39,96 @@ function openModal(modalId) {
     updateBodyScrollLock();
     return;
   }
+  openModals.push({ id: modalId, opener: document.activeElement, changed: false });
   modal.classList.remove('hidden');
-  openModalCount += 1;
   updateBodyScrollLock();
+  var content = modal.querySelector('.modal-content');
+  if (content) {
+    content.setAttribute('tabindex', '-1');
+    content.focus();
+  }
+}
+
+// After saving, closing the dialog loses nothing any more.
+function markModalSaved(modalId) {
+  var entry = openModals.find(function(item) { return item.id === modalId; });
+  if (entry) entry.changed = false;
+}
+
+// Escape and a click beside the dialog. Typed text is not thrown away without asking.
+function dismissTopModal() {
+  var top = openModals[openModals.length - 1];
+  if (!top) return;
+  if (top.id === 'confirmActionModal') {
+    if (confirmDialogPending) confirmDialogPending.finish(false);
+    return;
+  }
+  if (!top.changed) {
+    closeModal(top.id);
+    return;
+  }
+  confirmDiscard(top.id).then(function(confirmed) { if (confirmed) closeModal(top.id); });
+}
+
+// Resolves true when nothing typed gets lost, or when the user agrees to lose it.
+function confirmDiscard(modalId) {
+  var entry = openModals.find(function(item) { return item.id === modalId; });
+  if (!entry || !entry.changed) return Promise.resolve(true);
+  return confirmAction({
+    title: t('modal.discard_title', 'Discard your changes?'),
+    message: t('modal.discard_message', 'What you typed in this window is not saved.'),
+    confirmLabel: t('modal.discard', 'Discard'),
+    danger: true
+  });
+}
+
+// Index of the element that receives focus on Tab, so focus never leaves the dialog.
+function modalFocusIndex(count, current, backwards) {
+  if (count < 1) return -1;
+  if (current < 0) return backwards ? count - 1 : 0;
+  return (current + (backwards ? count - 1 : 1)) % count;
+}
+
+function onModalKeydown(event) {
+  var top = openModals[openModals.length - 1];
+  if (!top) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    dismissTopModal();
+  } else if (event.key === 'Tab') {
+    var modal = document.getElementById(top.id);
+    var items = Array.from(modal.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex="0"]'))
+      .filter(function(element) { return !element.disabled && element.getClientRects().length > 0; });
+    var current = items.indexOf(document.activeElement);
+    var next = modalFocusIndex(items.length, current, event.shiftKey);
+    // Between the first and the last element the browser moves the focus itself.
+    if (current >= 0 && next === current + (event.shiftKey ? -1 : 1)) return;
+    event.preventDefault();
+    if (next >= 0) items[next].focus();
+  }
+}
+
+function initModals() {
+  document.addEventListener('keydown', onModalKeydown);
+  document.querySelectorAll('.modal').forEach(function(modal) {
+    modal.addEventListener('mousedown', function(event) {
+      if (event.target === modal || event.target.classList.contains('modal-backdrop')) dismissTopModal();
+    });
+    modal.addEventListener('input', function(event) {
+      var entry = openModals.find(function(item) { return item.id === modal.id; });
+      if (entry && event.target.closest('[data-draft]')) entry.changed = true;
+    });
+  });
 }
 
 // =========================================================================
 //  Confirmation Dialog
 // =========================================================================
 
-var CONFIRM_BUTTON_BASE_CLASS = 'w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm';
 var confirmDialogPending = null;
 
 function confirmButtonClass(danger) {
-  return CONFIRM_BUTTON_BASE_CLASS + (danger
-    ? ' bg-red-600 hover:bg-red-700 focus:ring-red-500'
-    : ' bg-blue-600 hover:bg-blue-700 focus:ring-blue-500');
-}
-
-// Index of the button that receives focus on Tab, so focus never leaves the dialog.
-function confirmFocusIndex(count, current, backwards) {
-  if (count < 1) return -1;
-  if (current < 0) return backwards ? count - 1 : 0;
-  return (current + (backwards ? count - 1 : 1)) % count;
+  return 'btn ' + (danger ? 'btn-danger' : 'btn-primary');
 }
 
 // Asks in the app instead of the browser. Resolves true only when the user confirms.
@@ -72,7 +141,6 @@ function confirmAction(options) {
   var message = document.getElementById('confirmActionMessage');
   var confirmButton = document.getElementById('confirmActionConfirm');
   var cancelButton = document.getElementById('confirmActionCancel');
-  var opener = document.activeElement;
   title.textContent = options.title || '';
   message.textContent = options.message || '';
   confirmButton.textContent = options.confirmLabel || '';
@@ -85,32 +153,18 @@ function confirmAction(options) {
   }
 
   return new Promise(function(resolve) {
-    function onKeydown(event) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        finish(false);
-      } else if (event.key === 'Tab') {
-        var buttons = [cancelButton, confirmButton];
-        event.preventDefault();
-        buttons[confirmFocusIndex(buttons.length, buttons.indexOf(document.activeElement), event.shiftKey)].focus();
-      }
-    }
     function onConfirm() { finish(true); }
     function onCancel() { finish(false); }
     function finish(confirmed) {
       if (confirmDialogPending !== pending) return;
       confirmDialogPending = null;
-      document.removeEventListener('keydown', onKeydown, true);
       confirmButton.removeEventListener('click', onConfirm);
       cancelButton.removeEventListener('click', onCancel);
       closeModal('confirmActionModal');
-      if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus();
       resolve(confirmed);
     }
     var pending = { finish: finish };
     confirmDialogPending = pending;
-    document.addEventListener('keydown', onKeydown, true);
     confirmButton.addEventListener('click', onConfirm);
     cancelButton.addEventListener('click', onCancel);
     openModal('confirmActionModal');
@@ -286,80 +340,34 @@ function setThreatIntelContentState() {
 //  Ban Insights Modal
 // =========================================================================
 
-function openBanInsightsModal() {
-  var countriesContainer = document.getElementById('countryStatsContainer');
-  var recurringContainer = document.getElementById('recurringIPsContainer');
-  var summaryContainer = document.getElementById('insightsSummary');
+// One line per entry: name, share as a bar, number.
+function renderInsightsBars(rows) {
+  var max = rows.reduce(function(top, row) { return Math.max(top, row.count); }, 0) || 1;
+  return rows.map(function(row) {
+    return '<div class="insights-bar"><span class="insights-bar-name">' + escapeHtml(row.label) + '</span>'
+      + '<span class="insights-bar-track"><span style="width:' + Math.max(1, Math.round(row.count / max * 100)) + '%"></span></span>'
+      + '<span class="insights-bar-count">' + formatNumber(row.count) + '</span></div>';
+  }).join('');
+}
 
-  var totals = (latestBanInsights && latestBanInsights.totals) || { overall: 0, today: 0, week: 0 };
-  if (summaryContainer) {
-    var summaryCards = [
-      {
-        label: t('logs.overview.total_events', 'Total stored events'),
-        value: formatNumber(totals.overall || 0),
-        sub: t('logs.modal.total_overall_note', 'Lifetime bans recorded')
-      },
-      {
-        label: t('logs.overview.total_today', 'Today'),
-        value: formatNumber(totals.today || 0),
-        sub: t('logs.modal.total_today_note', 'Last 24 hours')
-      },
-      {
-        label: t('logs.overview.total_week', 'Last 7 days'),
-        value: formatNumber(totals.week || 0),
-        sub: t('logs.modal.total_week_note', 'Weekly activity')
-      }
-    ];
-    summaryContainer.innerHTML = summaryCards.map(renderStatCard).join('');
-  }
-  var countries = (latestBanInsights && latestBanInsights.countries) || [];
-  if (!countries.length) {
-    countriesContainer.innerHTML = '<p class="text-sm text-gray-500" data-i18n="logs.modal.insights_countries_empty">No bans recorded for this period.</p>';
-  } else {
-    var totalCountries = countries.reduce(function(sum, stat) {
-      return sum + (stat.count || 0);
-    }, 0) || 1;
-    var countryHTML = countries.map(function(stat) {
-      var label = countryLabel(stat.country);
-      var percent = Math.round(((stat.count || 0) / totalCountries) * 100);
-      percent = Math.min(Math.max(percent, 3), 100);
-      return ''
-        + '<div class="space-y-2">'
-        + '  <div class="flex items-center justify-between text-sm font-medium text-gray-800">'
-        + '    <span>' + escapeHtml(label) + '</span>'
-        + '    <span>' + formatNumber(stat.count || 0) + '</span>'
-        + '  </div>'
-        + '  <div class="w-full bg-gray-200 rounded-full h-2">'
-        + '    <div class="h-2 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600" style="width:' + percent + '%;"></div>'
-        + '  </div>'
-        + '</div>';
-    }).join('');
-    countriesContainer.innerHTML = countryHTML;
-  }
-  var recurring = (latestBanInsights && latestBanInsights.recurring) || [];
-  if (!recurring.length) {
-    recurringContainer.innerHTML = '<p class="text-sm text-gray-500" data-i18n="logs.modal.insights_recurring_empty">No recurring IPs detected.</p>';
-  } else {
-    var recurringHTML = recurring.map(function(stat) {
-      var statCountry = countryLabel(stat.country);
-      var lastSeenLabel = stat.lastSeen ? formatDateTime(stat.lastSeen) : ' - ';
-      return ''
-        + '<div class="rounded-lg bg-white border border-gray-200 shadow-sm p-4">'
-        + '  <div class="flex items-center justify-between">'
-        + '    <div>'
-        + '      <p class="font-mono text-base text-gray-900">' + escapeHtml(stat.ip || ' - ') + '</p>'
-        + '      <p class="text-xs text-gray-500 mt-1">' + escapeHtml(statCountry) + '</p>'
-        + '    </div>'
-        + '    ' + renderEventStateLabel('recurring', formatNumber(stat.count || 0) + '×')
-        + '  </div>'
-        + '  <div class="mt-3 flex justify-between text-xs text-gray-500">'
-        + '    <span>' + t('logs.overview.last_seen', 'Last seen') + '</span>'
-        + '    <span>' + escapeHtml(lastSeenLabel) + '</span>'
-        + '  </div>'
-        + '</div>';
-    }).join('');
-    recurringContainer.innerHTML = recurringHTML;
-  }
+function renderInsightsLists(insights, serverCounts) {
+  var empty = '<p class="text-sm text-gray-500" data-i18n="logs.modal.insights_countries_empty">No bans recorded for this period.</p>';
+  var countries = ((insights && insights.countries) || []).map(function(stat) { return { label: countryLabel(stat.country), count: stat.count || 0 }; });
+  document.getElementById('countryStatsContainer').innerHTML = renderInsightsBars(countries) || empty;
+  var servers = Object.keys(serverCounts || {}).map(function(id) { return { label: serverDisplayName(id, serversCache), count: serverCounts[id] || 0 }; })
+    .sort(function(a, b) { return b.count - a.count; });
+  document.getElementById('serverStatsContainer').innerHTML = renderInsightsBars(servers) || empty;
+  var recurring = (insights && insights.recurring) || [];
+  document.getElementById('recurringIPsContainer').innerHTML = recurring.length ? recurring.map(function(stat) {
+    return '<div class="insights-recurring"><span class="insights-bar-name">' + escapeHtml(stat.ip || '') + '</span>'
+      + '<span class="text-gray-500">' + escapeHtml(countryLabel(stat.country)) + '</span>'
+      + '<span class="insights-bar-count">' + formatNumber(stat.count || 0) + '×</span>'
+      + '<span class="insights-recurring-seen">' + escapeHtml(t('logs.modal.last_ban', 'Last ban')) + ' ' + escapeHtml(stat.lastSeen ? formatDateTimeShort(stat.lastSeen) : '') + '</span></div>';
+  }).join('') : '<p class="text-sm text-gray-500" data-i18n="logs.modal.insights_recurring_empty">No recurring IPs detected.</p>';
+}
+
+function openBanInsightsModal() {
+  ['countryStatsContainer', 'serverStatsContainer', 'recurringIPsContainer'].forEach(function(id) { document.getElementById(id).innerHTML = renderLoadingState(); });
   updateTranslations();
   openModal('banInsightsModal');
   var modal = document.getElementById('banInsightsModal');
@@ -392,8 +400,8 @@ function openServerManager() {
   showLoading(true);
   loadServers()
     .then(function() {
-      showServerManagerInfoView();
-      renderServerManagerList();
+      selectedServerId = '';
+      showServerList();
       openModal('serverManagerModal');
     })
     .finally(function() {
@@ -412,6 +420,13 @@ function openManageJailsModal(options) {
   options = options || {};
   var actions = document.getElementById('manageJailsActions');
   if (actions) actions.classList.toggle('hidden', !currentServerId);
+  var jailsTitle = document.getElementById('manageJailsModalTitle');
+  if (currentServer) {
+    jailsTitle.removeAttribute('data-i18n');
+    jailsTitle.textContent = t('modal.jails_on_server', 'Jails on {server}').replace('{server}', currentServer.name || currentServer.id);
+  } else {
+    setI18nText(jailsTitle, 'modal.manage_jails_title', 'Manage jails');
+  }
   if (!currentServerId) {
     document.getElementById('jailsList').innerHTML = '<div class="p-3">'
       + renderNoServerState('Jails belong to a server. Enable a server or add a new one first.', 'modal.jails_no_server', 'closeModal(\'manageJailsModal\'); openServerManager()')
@@ -439,28 +454,12 @@ function openManageJailsModal(options) {
         const escapedJailName = escapeHtml(jail.jailName);
         const jsEscapedJailName = escapeJs(jail.jailName);
         return ''
-          + '<div class="flex items-center justify-between gap-3 p-3 bg-gray-50">'
-          + '  <div class="flex-1"><span class="text-sm font-medium text-gray-900">' + escapedJailName + '</span>'
+          + '<div class="row-list-item jail-item">'
+          + '  <div class="min-w-0 flex-1"><span class="text-sm font-medium text-gray-900 break-words">' + escapedJailName + '</span>'
           + '  <p id="jail-state-' + jail.jailName.replace(/[^a-zA-Z0-9]/g, '_') + '" class="hidden text-xs text-gray-500 mt-1"></p></div>'
-          + '  <div class="flex items-center gap-3">'
-          + '    <button'
-          + '      type="button"'
-          + '      onclick="openJailConfigModal(\'' + jsEscapedJailName + '\')"'
-          + '      class="text-xs px-3 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors whitespace-nowrap"'
-          + '      data-i18n="modal.filter_config_edit"'
-          + '      title="' + escapeHtml(t('modal.filter_config_edit', 'Edit filter / jail')) + '"'
-          + '    >'
-          + escapeHtml(t('modal.filter_config_edit', 'Edit filter / jail'))
-          + '    </button>'
-          + '    <button'
-          + '      type="button"'
-          + '      onclick="deleteJail(\'' + jsEscapedJailName + '\')"'
-          + '      class="inline-flex text-xs px-3 py-1.5 bg-red-500 text-white rounded hover:bg-red-600 transition-colors whitespace-nowrap"'
-          + '      title="' + escapeHtml(t('modal.delete_jail', 'Delete jail')) + '"'
-          + '      aria-label="' + escapeHtml(t('modal.delete_jail', 'Delete jail')) + '"'
-          + '    >'
-          + '      ' + renderIcon('trash')
-          + '    </button>'
+          + '  <div class="row-actions">'
+          + '    <button type="button" class="btn btn-sm btn-primary" onclick="openJailConfigModal(\'' + jsEscapedJailName + '\')" data-i18n="modal.edit">' + escapeHtml(t('modal.edit', 'Edit')) + '</button>'
+          + '    <button type="button" class="btn btn-sm btn-danger" onclick="deleteJail(\'' + jsEscapedJailName + '\')" data-i18n="modal.delete">' + escapeHtml(t('modal.delete', 'Delete')) + '</button>'
           + '    <input'
           + '      type="checkbox"'
           + '      data-jail-name="' + escapedJailName + '" data-confirmed-enabled="' + String(!!jail.enabled) + '"'
@@ -486,7 +485,9 @@ function openManageJailsModal(options) {
           body: 'Create a jail to protect a service on this server.', bodyKey: 'modal.no_jails_body'
         });
       }
-      document.getElementById('jailsList').innerHTML = emptyState ? '<div class="p-3">' + emptyState + '</div>' : html;
+      const list = document.getElementById('jailsList');
+      const focusState = captureFocusState(list);
+      list.innerHTML = emptyState ? '<div class="p-3">' + emptyState + '</div>' : html;
 
       document.querySelectorAll('#jailsList input[type="checkbox"]').forEach(function(checkbox) {
         checkbox.addEventListener('change', function() {
@@ -495,6 +496,7 @@ function openManageJailsModal(options) {
       });
 
       if (typeof updateJailChangeProgress === 'function') updateJailChangeProgress();
+      restoreFocusState(focusState);
 
       if (!options.silent) openModal('manageJailsModal');
     })

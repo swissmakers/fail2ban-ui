@@ -92,12 +92,15 @@ func parseStorageTime(s string) time.Time {
 
 // All rows are RFC3339 (legacy formats are rewritten by migrateLegacyTimestamps),
 // so a plain string comparison is correct and keeps the occurred_at indexes usable.
-func addOccurredAtSinceFilter(query *string, args *[]any, since time.Time) {
-	if since.IsZero() {
-		return
+func addOccurredAtFilter(query *string, args *[]any, since, until time.Time) {
+	if !since.IsZero() {
+		*query += " AND occurred_at >= ?"
+		*args = append(*args, formatStorageTime(since))
 	}
-	*query += " AND occurred_at >= ?"
-	*args = append(*args, formatStorageTime(since))
+	if !until.IsZero() {
+		*query += " AND occurred_at < ?"
+		*args = append(*args, formatStorageTime(until))
+	}
 }
 
 // Turns user input into an FTS5 MATCH expression. -> each whitespace token becomes a quoted prefix phrase ("203.0.113"* matches 203.0.113.45), joined with implicit AND
@@ -154,12 +157,7 @@ func (f BanEventFilter) buildWhere() (string, []any) {
 	if f.BansOnly {
 		conditions += bansOnlyClause
 	}
-	addOccurredAtSinceFilter(&conditions, &args, f.Since)
-	if !f.Until.IsZero() {
-		// Same string-comparison reasoning as addOccurredAtSinceFilter.
-		conditions += " AND occurred_at < ?"
-		args = append(args, formatStorageTime(f.Until))
-	}
+	addOccurredAtFilter(&conditions, &args, f.Since, f.Until)
 	addSearchFilter(&conditions, &args, strings.TrimSpace(f.Search))
 	if f.Country != "" && f.Country != "all" {
 		if f.Country == "__unknown__" {
@@ -376,10 +374,21 @@ END;`
 	ftsAvailable = true
 }
 
+// Value of PRAGMA user_version once all timestamps are RFC3339
+const timestampsMigratedVersion = 1
+
 // Rewrites legacy Go-default timestamps ("2006-01-02 15:04:05.999999999 +0000 UTC")
 // to RFC3339 so occurred_at / created_at compare correctly as strings and the
 // occurred_at indexes stay usable.
+// Finding such rows reads the whole table, so a finished run is noted in the database and not repeated on later starts.
 func migrateLegacyTimestamps(ctx context.Context) error {
+	var version int
+	if err := db.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
+		return fmt.Errorf("failed to read the database version: %w", err)
+	}
+	if version >= timestampsMigratedVersion {
+		return nil
+	}
 	for _, column := range []string{"occurred_at", "created_at"} {
 		query := fmt.Sprintf(
 			`UPDATE ban_events SET %[1]s = replace(substr(%[1]s, 1, length(%[1]s)-10), ' ', 'T') || 'Z' WHERE %[1]s LIKE '%% +0000 UTC'`,
@@ -392,6 +401,9 @@ func migrateLegacyTimestamps(ctx context.Context) error {
 		if affected, err := res.RowsAffected(); err == nil && affected > 0 {
 			log.Printf("Migrated %d legacy %s timestamps to RFC3339", affected, column)
 		}
+	}
+	if _, err := db.ExecContext(ctx, fmt.Sprintf(`PRAGMA user_version = %d`, timestampsMigratedVersion)); err != nil {
+		return fmt.Errorf("failed to save the database version: %w", err)
 	}
 	return nil
 }
@@ -1037,7 +1049,7 @@ func CountBanEventsFiltered(ctx context.Context, f BanEventFilter) (int64, error
 }
 
 // Returns simple aggregation per server.
-func CountBanEventsByServer(ctx context.Context, since time.Time) (map[string]int64, error) {
+func CountBanEventsByServer(ctx context.Context, since, until time.Time) (map[string]int64, error) {
 	if db == nil {
 		return nil, errors.New("storage not initialised")
 	}
@@ -1048,7 +1060,7 @@ FROM ban_events
 WHERE 1=1` + bansOnlyClause
 	args := []any{}
 
-	addOccurredAtSinceFilter(&query, &args, since)
+	addOccurredAtFilter(&query, &args, since, until)
 
 	query += " GROUP BY server_id"
 
@@ -1085,7 +1097,7 @@ SELECT jail, COUNT(*)
 FROM ban_events
 WHERE server_id = ?` + bansOnlyClause
 	args := []any{serverID}
-	addOccurredAtSinceFilter(&query, &args, since)
+	addOccurredAtFilter(&query, &args, since, time.Time{})
 	query += " GROUP BY jail"
 
 	rows, err := db.QueryContext(ctx, query, args...)
@@ -1134,7 +1146,7 @@ WHERE ip = ?` + bansOnlyClause
 }
 
 // Returns aggregation per country code, optionally filtered by server.
-func CountBanEventsByCountry(ctx context.Context, since time.Time, serverID string) (map[string]int64, error) {
+func CountBanEventsByCountry(ctx context.Context, since, until time.Time, serverID string) (map[string]int64, error) {
 	if db == nil {
 		return nil, errors.New("storage not initialised")
 	}
@@ -1154,7 +1166,7 @@ WHERE 1=1` + bansOnlyClause
 		args = append(args, serverID)
 	}
 
-	addOccurredAtSinceFilter(&query, &args, since)
+	addOccurredAtFilter(&query, &args, since, until)
 
 	query += " GROUP BY COALESCE(country, '')"
 
@@ -1439,7 +1451,7 @@ func PruneBanEventsBefore(ctx context.Context, cutoff time.Time) (int64, error) 
 // =========================================================================
 
 // Returns IPs that have been banned at least minCount times, optionally filtered by server.
-func ListRecurringIPStats(ctx context.Context, since time.Time, minCount, limit int, serverID string) ([]RecurringIPStat, error) {
+func ListRecurringIPStats(ctx context.Context, since, until time.Time, minCount, limit int, serverID string) ([]RecurringIPStat, error) {
 	if db == nil {
 		return nil, errors.New("storage not initialised")
 	}
@@ -1466,7 +1478,7 @@ WHERE ip != ''` + bansOnlyClause
 		args = append(args, serverID)
 	}
 
-	addOccurredAtSinceFilter(&query, &args, since)
+	addOccurredAtFilter(&query, &args, since, until)
 
 	query += `
 GROUP BY ip, COALESCE(country, '')
@@ -1739,12 +1751,13 @@ CREATE INDEX IF NOT EXISTS idx_ban_events_occurred_at ON ban_events(occurred_at)
 CREATE INDEX IF NOT EXISTS idx_ban_events_ip ON ban_events(ip);
 CREATE INDEX IF NOT EXISTS idx_ban_events_server_jail_occurred_at ON ban_events(server_id, jail, occurred_at);
 CREATE INDEX IF NOT EXISTS idx_ban_events_occurred_at_ip ON ban_events(occurred_at, ip, country, event_type, server_id);
-CREATE INDEX IF NOT EXISTS idx_ban_events_server_occurred_at ON ban_events(server_id, occurred_at);
+CREATE INDEX IF NOT EXISTS idx_ban_events_server_occurred_at_type ON ban_events(server_id, occurred_at, event_type);
 CREATE INDEX IF NOT EXISTS idx_ban_events_country ON ban_events(country);
 
 CREATE INDEX IF NOT EXISTS idx_perm_blocks_updated_at ON permanent_blocks(updated_at);
 
 DROP INDEX IF EXISTS idx_ban_events_server_id;
+DROP INDEX IF EXISTS idx_ban_events_server_occurred_at;
 DROP INDEX IF EXISTS idx_perm_blocks_status;
 `
 

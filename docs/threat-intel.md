@@ -1,10 +1,10 @@
 # Threat intelligence
 
-Fail2Ban UI can query external threat-intelligence sources for suspicious IPs. The feature is optional and disabled by default.
+Fail2ban-UI can query external threat-intelligence sources for suspicious IPs. The feature is optional and disabled by default.
 
 ## What it does
 
-* Adds a **Threat intelligence** modal in the dashboard and log views, opened by clicking an IP address.
+* Adds a **Threat intelligence** modal to the dashboard, opened by clicking an IP address in a jail or in the **Event history**.
 * Queries the configured provider through the backend, not from the browser. This avoids CORS issues and keeps the API key out of the client.
 * Normalizes the response as:
   * `provider`
@@ -23,11 +23,11 @@ Fail2Ban UI can query external threat-intelligence sources for suspicious IPs. T
 
 ## Configuration
 
-Under **Settings -> Alert Settings**:
+Under **Settings -> Data and enrichment**:
 
 1. If you do not have an API key yet, create one with the selected provider.
-2. Set **Threat Intel Provider** to `AlienVault OTX` or `AbuseIPDB`.
-3. Enter the matching API key.
+2. Set **Threat intelligence provider** to `AlienVault OTX` or `AbuseIPDB`.
+3. Enter the matching API key in **AlienVault API key** or **AbuseIPDB API key**. The field appears after you select the provider.
 4. Save the settings.
 
 ## Usage

@@ -37,8 +37,12 @@ import (
 	"github.com/swissmakers/fail2ban-ui/pkg/web"
 )
 
-// How long in-flight requests get to finish before the process is killed
-const shutdownTimeout = 10 * time.Second
+const (
+	// Podman and Docker kill the process 10 seconds after the stop signal, so the whole shutdown has to fit into that
+	shutdownTimeout = 8 * time.Second
+	// How long in-flight requests get to finish before they are cancelled
+	requestGrace = 5 * time.Second
+)
 
 // =========================================================================
 //  Entrypoint
@@ -77,13 +81,6 @@ func main() {
 	if err := web.StartOperations(); err != nil {
 		log.Fatalf("failed to start background operations: %v", err)
 	}
-	defer func() {
-		closeCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
-		defer cancel()
-		if err := web.CloseOperations(closeCtx); err != nil {
-			log.Printf("background operation shutdown: %v", err)
-		}
-	}()
 
 	// Sync local/SSH/agent runtime config and reload so callbacks and defaults become active
 	startupSyncDone := make(chan struct{})
@@ -202,15 +199,28 @@ func main() {
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
-	if err := server.Shutdown(shutdownCtx); err != nil {
-		log.Printf("warning: HTTP server shutdown: %v", err)
+	stopHTTPServer(shutdownCtx, server, requestGrace)
+	select {
+	case <-startupSyncDone:
+	case <-shutdownCtx.Done():
 	}
-	<-startupSyncDone
 	if err := web.CloseOperations(shutdownCtx); err != nil {
 		log.Printf("background operations will reconcile on restart: %v", err)
 	}
 	fail2ban.GetManager().Close()
 	log.Println("Fail2ban-UI stopped.")
+}
+
+// Lets running requests finish, then closes the connections of the rest, which also cancels their database queries
+func stopHTTPServer(ctx context.Context, server *http.Server, grace time.Duration) {
+	graceCtx, cancel := context.WithTimeout(ctx, grace)
+	defer cancel()
+	if err := server.Shutdown(graceCtx); err != nil {
+		log.Printf("warning: cancelling requests that are still running after %s: %v", grace, err)
+		if err := server.Close(); err != nil {
+			log.Printf("warning: failed to close HTTP connections: %v", err)
+		}
+	}
 }
 
 func printWelcomeBanner(bindAddress, appPort string, isLOTRMode bool) {

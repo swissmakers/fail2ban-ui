@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -464,6 +465,10 @@ VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		t.Fatalf("insert legacy event: %v", err)
 	}
 
+	// A database of an older version has no version number yet.
+	if _, err := db.ExecContext(ctx, `PRAGMA user_version = 0`); err != nil {
+		t.Fatalf("reset user_version: %v", err)
+	}
 	if err := migrateLegacyTimestamps(ctx); err != nil {
 		t.Fatalf("migrateLegacyTimestamps: %v", err)
 	}
@@ -492,6 +497,47 @@ VALUES (?, ?, ?, ?, ?, ?, ?)`,
 	}
 	if got["sshd"] != 0 {
 		t.Fatalf("recent ban count=%d want 0 for later since", got["sshd"])
+	}
+}
+
+func TestMigrateLegacyTimestampsRunsOnlyOnce(t *testing.T) {
+	initTestStorage(t)
+	ctx := context.Background()
+
+	const legacy = "2026-05-27 14:27:38.369492374 +0000 UTC"
+	if _, err := db.ExecContext(ctx, `
+INSERT INTO ban_events (server_id, server_name, jail, ip, event_type, occurred_at, created_at)
+VALUES ('srv-1', 'server 1', 'sshd', '192.0.2.10', 'ban', ?, ?)`, legacy, legacy); err != nil {
+		t.Fatalf("insert event: %v", err)
+	}
+	if err := migrateLegacyTimestamps(ctx); err != nil {
+		t.Fatalf("migrateLegacyTimestamps: %v", err)
+	}
+	var occurredAt string
+	if err := db.QueryRowContext(ctx, `SELECT occurred_at || '' FROM ban_events`).Scan(&occurredAt); err != nil {
+		t.Fatalf("select event: %v", err)
+	}
+	if occurredAt != legacy {
+		t.Fatalf("occurred_at = %q: the table was read again although Init already finished the migration", occurredAt)
+	}
+}
+
+// These run on every dashboard refresh. Reading the table rows for them takes seconds on a large database.
+func TestServerStatisticsUseOnlyTheIndex(t *testing.T) {
+	initTestStorage(t)
+	for name, query := range map[string]string{
+		"totals of one server": `SELECT COUNT(*), SUM(occurred_at >= '2026') FROM ban_events WHERE 1=1` + bansOnlyClause + ` AND server_id = 'srv-1'`,
+		"bans by server":       `SELECT server_id, COUNT(*) FROM ban_events WHERE 1=1` + bansOnlyClause + ` GROUP BY server_id`,
+		"bans by server since": `SELECT server_id, COUNT(*) FROM ban_events WHERE 1=1` + bansOnlyClause + ` AND occurred_at >= '2026' GROUP BY server_id`,
+	} {
+		var id, parent, unused int
+		var plan string
+		if err := db.QueryRow("EXPLAIN QUERY PLAN "+query).Scan(&id, &parent, &unused, &plan); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !strings.Contains(plan, "COVERING INDEX") {
+			t.Errorf("%s: plan %q reads the table rows", name, plan)
+		}
 	}
 }
 
@@ -748,11 +794,46 @@ func TestCountsExcludeUnbans(t *testing.T) {
 	if overall, today, week, err := CountBanEventTotals(ctx, "", now); err != nil || overall != 1 || today != 1 || week != 1 {
 		t.Fatalf("totals = %d/%d/%d err=%v, want 1/1/1", overall, today, week, err)
 	}
-	if byServer, err := CountBanEventsByServer(ctx, since); err != nil || byServer["srv-1"] != 1 {
+	if byServer, err := CountBanEventsByServer(ctx, since, time.Time{}); err != nil || byServer["srv-1"] != 1 {
 		t.Fatalf("by server = %v err=%v, want srv-1:1", byServer, err)
 	}
-	if byCountry, err := CountBanEventsByCountry(ctx, since, ""); err != nil || byCountry["CH"] != 1 {
+	if byCountry, err := CountBanEventsByCountry(ctx, since, time.Time{}, ""); err != nil || byCountry["CH"] != 1 {
 		t.Fatalf("by country = %v err=%v, want CH:1", byCountry, err)
+	}
+}
+
+// The ban insights show a range that can end in the past, for example after a zoom into an attack.
+func TestInsightCountsFollowRange(t *testing.T) {
+	initTestStorage(t)
+	ctx := context.Background()
+	now := time.Date(2026, 6, 10, 12, 0, 0, 0, time.UTC)
+	events := []BanEventRecord{
+		{ServerID: "srv-1", ServerName: "s1", Jail: "sshd", IP: "192.0.2.1", Country: "CH", EventType: "ban", OccurredAt: now.Add(-6 * time.Hour)},
+		{ServerID: "srv-1", ServerName: "s1", Jail: "sshd", IP: "192.0.2.1", Country: "CH", EventType: "ban", OccurredAt: now.Add(-5 * time.Hour)},
+		{ServerID: "srv-2", ServerName: "s2", Jail: "sshd", IP: "192.0.2.2", Country: "DE", EventType: "ban", OccurredAt: now.Add(-2 * time.Hour)},
+		{ServerID: "srv-2", ServerName: "s2", Jail: "sshd", IP: "192.0.2.2", Country: "DE", EventType: "ban", OccurredAt: now.Add(-1 * time.Hour)},
+	}
+	for i, event := range events {
+		if _, _, err := RecordBanEventOnce(ctx, event); err != nil {
+			t.Fatalf("RecordBanEventOnce %d: %v", i, err)
+		}
+	}
+	since, until := now.Add(-8*time.Hour), now.Add(-2*time.Hour)
+
+	byServer, err := CountBanEventsByServer(ctx, since, until)
+	if err != nil || len(byServer) != 1 || byServer["srv-1"] != 2 {
+		t.Errorf("by server = %v err=%v, want only srv-1:2", byServer, err)
+	}
+	byCountry, err := CountBanEventsByCountry(ctx, since, until, "")
+	if err != nil || len(byCountry) != 1 || byCountry["CH"] != 2 {
+		t.Errorf("by country = %v err=%v, want only CH:2", byCountry, err)
+	}
+	recurring, err := ListRecurringIPStats(ctx, since, until, 2, 10, "")
+	if err != nil || len(recurring) != 1 || recurring[0].IP != "192.0.2.1" || recurring[0].Count != 2 {
+		t.Errorf("recurring = %v err=%v, want only 192.0.2.1 twice", recurring, err)
+	}
+	if all, err := CountBanEventsByServer(ctx, time.Time{}, time.Time{}); err != nil || all["srv-1"] != 2 || all["srv-2"] != 2 {
+		t.Errorf("without range = %v err=%v, want 2 and 2", all, err)
 	}
 }
 
@@ -761,6 +842,7 @@ func TestEnsureSchemaDropsRedundantIndexes(t *testing.T) {
 	ctx := context.Background()
 	for _, ddl := range []string{
 		"CREATE INDEX idx_ban_events_server_id ON ban_events(server_id)",
+		"CREATE INDEX idx_ban_events_server_occurred_at ON ban_events(server_id, occurred_at)",
 		"CREATE INDEX idx_perm_blocks_status ON permanent_blocks(status)",
 	} {
 		if _, err := db.ExecContext(ctx, ddl); err != nil {
@@ -770,7 +852,7 @@ func TestEnsureSchemaDropsRedundantIndexes(t *testing.T) {
 	if err := ensureSchema(ctx); err != nil {
 		t.Fatalf("ensureSchema: %v", err)
 	}
-	for _, name := range []string{"idx_ban_events_server_id", "idx_perm_blocks_status"} {
+	for _, name := range []string{"idx_ban_events_server_id", "idx_ban_events_server_occurred_at", "idx_perm_blocks_status"} {
 		var n int
 		if err := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?", name).Scan(&n); err != nil || n != 0 {
 			t.Fatalf("index %s: count=%d err=%v, want dropped", name, n, err)

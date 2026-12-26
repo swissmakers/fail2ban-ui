@@ -1,6 +1,6 @@
 # OIDC development stack
 
-This stack provides a complete OIDC test environment for Fail2Ban UI with Keycloak, Pocket-ID, and Authentik.
+This stack provides a complete OIDC test environment for Fail2ban-UI with Keycloak, Pocket-ID, and Authentik.
 
 **Warning:** This setup is for development only. See [Production considerations](#production-considerations) before deploying anything similar in production.
 
@@ -47,7 +47,7 @@ Lightweight OIDC provider with passkey support. Uncomment it in `container-compo
 
 Full-featured identity provider with OIDC support. Requires migrations and initial setup; uncomment it in `container-compose.yml` to use it.
 
-### Fail2Ban UI
+### Fail2ban-UI
 
 
 | Property      | Value                                     |
@@ -110,7 +110,7 @@ podman compose up -d
 
 ## Setup
 
-### 1. Build the Fail2Ban UI image
+### 1. Build the Fail2ban-UI image
 
 ```bash
 cd /opt/fail2ban-ui
@@ -180,7 +180,7 @@ If the automatic configuration fails, create the client by hand:
   - **Client protocol:** `openid-connect`. Click **Next**.
   - **Client authentication:** toggle **ON** (confidential client). Leave **Authorization** off and the authentication flow at the defaults. Click **Next**.
   - **Login settings:** leave Root URL and Home URL empty. Set **Valid redirect URIs** to `http://localhost:3080/auth/callback` (must match exactly) and **Web origins** to `http://localhost:3080`. Click **Save**.
-  - **PKCE:** on the client's **Advanced** tab, under **Advanced settings**, set **Proof Key for Code Exchange Code Challenge Method** to `S256` and save. Fail2Ban UI always sends an S256 challenge, so Keycloak can require it.
+  - **PKCE:** on the client's **Advanced** tab, under **Advanced settings**, set **Proof Key for Code Exchange Code Challenge Method** to `S256` and save. Fail2ban-UI always sends an S256 challenge, so Keycloak can require it.
 5. **Copy the client secret.** On the client page, open the **Credentials** tab and copy the secret. In `container-compose.yml`, replace `change-me-secret` in the line `- OIDC_CLIENT_SECRET=change-me-secret` with that value.
 6. **Restart fail2ban-ui:**
   ```bash
@@ -190,7 +190,7 @@ If the automatic configuration fails, create the client by hand:
   - **Users -> Create new user**, set a username (for example `testuser`) and optionally an email. Click **Create**.
   - On the **Credentials** tab, set a password and toggle **Temporary** off, so no password reset is forced on first login. Save.
 
-Then open `http://localhost:3080`: you are redirected to the Keycloak login, and after authentication back to Fail2Ban UI.
+Then open `http://localhost:3080` and click **Sign in with OIDC**: you are redirected to the Keycloak login, and after authentication back to Fail2ban-UI.
 
 ### Optional: custom realm
 
@@ -212,9 +212,9 @@ To use a custom realm instead of `master`:
    # Look for: "OIDC authentication enabled"
    # Retry messages mean Keycloak is not fully up yet - wait.
   ```
-2. Open `http://localhost:3080`. You are redirected to the Keycloak login.
-3. Log in with the test user; you are redirected back to Fail2Ban UI.
-4. Verify the session: check the header for the user information and test the logout.
+2. Open `http://localhost:3080`. The **Sign in to Fail2ban-UI** page opens. Click **Sign in with OIDC** to go to the Keycloak login. With `OIDC_SKIP_LOGINPAGE=true`, the UI redirects to Keycloak directly.
+3. Log in with the test user; you are redirected back to Fail2ban-UI.
+4. Verify the session: check the header for the user information and test **Logout**.
 
 ## Switching providers
 
@@ -350,7 +350,7 @@ podman compose down -v
 docker-compose down -v
 ```
 
-**Warning:** This deletes all development data, including the Keycloak database and the Fail2Ban UI configuration. Back up anything you want to keep first.
+**Warning:** This deletes all development data, including the Keycloak database and the Fail2ban-UI configuration. Back up anything you want to keep first.
 
 ## Production considerations
 

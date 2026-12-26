@@ -18,12 +18,14 @@ function createHarness(responses, serverId = 'test-server') {
   const listeners = [];
   const elements = {
     jailsList: { innerHTML: '' },
+    manageJailsModalTitle: { textContent: '', attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, removeAttribute(name) { delete this.attributes[name]; } },
     newJailName: { value: 'old name' },
     newJailContent: { value: 'old config' },
     newJailFilter: { value: 'old filter', innerHTML: '' }
   };
   const context = vm.createContext({
     currentServerId: serverId,
+    currentServer: serverId ? { id: serverId, name: 'web01.example.com' } : null,
     translations: {},
     showLoading: active => loading.push(active),
     showToast: (message, type) => toasts.push({ message, type }),
@@ -98,8 +100,20 @@ test('populated lists still render jail controls', async () => {
   assert.match(h.elements.jailsList.innerHTML, /sshd/);
   assert.match(h.elements.jailsList.innerHTML, /checked/);
   assert.doesNotMatch(h.elements.jailsList.innerHTML, /No jails on this server/);
+  assert.equal(h.elements.manageJailsModalTitle.textContent, 'Jails on web01.example.com', 'the dialog names the server it changes');
   assert.equal(h.listeners.length, 1);
   assert.equal(h.listeners[0].event, 'change');
+});
+
+test('a silent refresh writes the jail list in the chosen language', async () => {
+  const jails = [{ jailName: 'sshd', enabled: true }];
+  const h = createHarness([{ status: 200, body: { jails } }]);
+  const german = { 'modal.edit': 'Bearbeiten', 'modal.delete': 'Löschen' };
+  h.context.t = (key, fallback) => german[key] || fallback;
+  h.context.openManageJailsModal({ silent: true });
+  await new Promise(setImmediate);
+  assert.deepEqual([...h.elements.jailsList.innerHTML.matchAll(/data-i18n="[^"]*">([^<]*)</g)].map(match => match[1]), ['Bearbeiten', 'Löschen']);
+  assert.deepEqual(h.opened, [], 'a refresh does not open the dialog');
 });
 
 test('clears previous jail rows when the next list is empty', async () => {

@@ -41,6 +41,19 @@ func sanitizeHeaderValue(s string) string {
 	return headerValueSanitizer.Replace(s)
 }
 
+func normalizeWebhookFormat(format string) (string, bool) {
+	format = strings.ToLower(strings.TrimSpace(format))
+	if format == "" {
+		format = config.WebhookFormatJSON
+	}
+	switch format {
+	case config.WebhookFormatJSON, config.WebhookFormatText:
+		return format, true
+	default:
+		return format, false
+	}
+}
+
 func normalizeWebhookMethod(method string) (string, bool) {
 	method = strings.ToUpper(strings.TrimSpace(method))
 	if method == "" {
@@ -142,6 +155,11 @@ func normalizeAndValidateSettingsRequest(req *config.AppSettings) error {
 		return fmt.Errorf("webhook method must be one of GET, POST, PUT, PATCH, DELETE")
 	}
 	req.Webhook.Method = method
+	format, ok := normalizeWebhookFormat(req.Webhook.Format)
+	if !ok {
+		return errors.New("webhook payload format must be json or text")
+	}
+	req.Webhook.Format = format
 	if len(req.Webhook.Headers) > 0 {
 		cleaned := make(map[string]string, len(req.Webhook.Headers))
 		for k, v := range req.Webhook.Headers {

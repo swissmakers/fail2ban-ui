@@ -7,6 +7,7 @@
 
 window.addEventListener('DOMContentLoaded', function() {
   initThemeManager();
+  initModals();
   showLoading(true);
   checkAuthStatus().then(function(authStatus) {
     if (!authStatus.enabled || authStatus.authenticated) {

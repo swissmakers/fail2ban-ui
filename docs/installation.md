@@ -4,13 +4,13 @@ This document describes the shortest path to a running instance and points to th
 
 ## Supported platforms
 
-Fail2Ban UI targets Linux hosts. Typical environments are RHEL, Rocky Linux, AlmaLinux, Debian, Ubuntu, and container runtimes in general.
+Fail2ban-UI targets Linux hosts. Typical environments are RHEL, Rocky Linux, AlmaLinux, Debian, Ubuntu, and container runtimes in general.
 
 ## Container deployment
 
 ### Option A: Pre-built image
 
-Run the image with the local connector (Fail2Ban on the same host):
+Run the image with the local connector (Fail2ban on the same host):
 
 ```bash
 podman pull swissmakers/fail2ban-ui:latest
@@ -29,7 +29,7 @@ The same image is published to three registries; use whichever your environment 
 * `ghcr.io/swissmakers/fail2ban-ui`
 * `registry.swissmakers.ch/infra/fail2ban-ui`
 
-Each carries `latest`, a version tag (for example `v1.5.3`), and a commit-SHA tag. Pin to a version tag for reproducible deployments.
+Each carries `latest`, a version tag (for example `v1.6.2`), and a commit-SHA tag. Pin to a version tag for reproducible deployments.
 
 Notes on the mounts:
 
@@ -42,7 +42,7 @@ Copy one of the examples and adapt it to your environment:
 
 ```bash
 cp docker-compose.example.yml docker-compose.yml
-# or, for Fail2Ban and the UI in one stack:
+# or, for Fail2ban and the UI in one stack:
 cp docker-compose-allinone.example.yml docker-compose.yml
 
 podman compose up -d
@@ -77,7 +77,7 @@ High-level procedure:
 git clone https://github.com/swissmakers/fail2ban-ui.git /opt/fail2ban-ui
 cd /opt/fail2ban-ui
 
-# Build the static CSS assets
+# Optional: rebuild the static CSS assets (needs nodejs and npm; only required after template changes)
 ./build-tailwind.sh
 
 # Build the Go binary (embeds pkg/web/templates, pkg/web/locales, and pkg/web/static)
@@ -86,7 +86,7 @@ go build -o fail2ban-ui ./cmd/server/main.go
 
 Then follow [deployment/systemd/README.md](../deployment/systemd/README.md) to install the unit file and configure permissions.
 
-**Note:** On RHEL-family hosts with SELinux enforcing, the Fail2Ban-to-UI HTTP callbacks usually require `setsebool -P nis_enabled 1`. See [security.md](security.md#selinux).
+**Note:** On RHEL-family hosts with SELinux enforcing, the Fail2ban-to-UI HTTP callbacks usually require `setsebool -P nis_enabled 1`. See [security.md](security.md#selinux).
 
 ## Production recommendations
 

@@ -78,7 +78,7 @@ func resolveWithinDir(dir, name, suffix string) (string, error) {
 	}
 	cleanDir := filepath.Clean(dir)
 	candidate := filepath.Join(cleanDir, safeName+suffix)
-	if candidate != cleanDir && !strings.HasPrefix(candidate, cleanDir+string(os.PathSeparator)) {
+	if !strings.HasPrefix(candidate, cleanDir+string(os.PathSeparator)) {
 		return "", fmt.Errorf("resolved path %q escapes base directory %q", candidate, cleanDir)
 	}
 	return candidate, nil

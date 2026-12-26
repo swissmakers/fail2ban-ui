@@ -78,3 +78,11 @@ test('placeholder tokens match en.json in every locale', () => {
     assert.deepEqual(mismatched, [], file);
   }
 });
+
+test('every locale file is sorted from A to Z', () => {
+  for (const [file, locale] of Object.entries(locales)) {
+    const keys = Object.keys(locale);
+    const wrong = keys.find((key, i) => i > 0 && keys[i - 1] > key);
+    assert.equal(wrong, undefined, file + ': the first key in the wrong place');
+  }
+});

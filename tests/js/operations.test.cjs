@@ -220,6 +220,61 @@ test('active progress stays visible, then success disappears once after three se
   assert.equal(h.elements['operation-toasts'].children.length, 0, 'duplicate events cannot resurrect dismissed results');
 });
 
+const sync = (server, state, extra = {}) => operation(state, { id: 'sync-' + server, serverId: server, kind: 'server.sync', target: '', desiredStates: {}, ...extra });
+const notices = h => h.elements['operation-toasts'].children;
+
+test('sending the settings to several servers is one message', () => {
+  const h = harness();
+  h.context.receiveOperation(sync('a', 'running'));
+  h.context.receiveOperation(sync('b', 'running'));
+  assert.equal(notices(h).length, 1);
+  assert.match(notices(h)[0].innerHTML, /Sending the settings…/);
+  assert.match(notices(h)[0].innerHTML, /Waiting for Server A[\s\S]*Waiting for Server B/);
+  h.context.receiveOperation(sync('a', 'succeeded'));
+  h.context.receiveOperation(sync('b', 'failed', { error: 'exit status 255 (output: ssh: connect to host 10.0.0.9 port 22: Host is unreachable)' }));
+  assert.equal(notices(h).length, 1);
+  assert.match(notices(h)[0].innerHTML, /Settings sent to 1 of 2 servers/);
+  assert.match(notices(h)[0].innerHTML, /Server B did not answer/);
+  assert.doesNotMatch(notices(h)[0].innerHTML, /exit status 255/);
+  h.timers[0].fn();
+  assert.match(notices(h)[0].innerHTML, /Settings sent to 1 of 2 servers/, 'the server that is done still counts');
+});
+
+test('a failed transfer to a reachable server names the reason', () => {
+  const h = harness();
+  h.context.receiveOperation(sync('a', 'failed', { error: 'permission denied: jail.local' }));
+  assert.match(notices(h)[0].innerHTML, /Settings not sent/);
+  assert.match(notices(h)[0].innerHTML, /Server A: permission denied: jail\.local/);
+});
+
+test('a transfer from an earlier save does not count, and success closes the message', () => {
+  const h = harness();
+  h.context.receiveOperation(sync('a', 'succeeded', { createdAt: '2026-10-06T09:00:00Z' }));
+  h.timers[0].fn();
+  assert.equal(notices(h).length, 0);
+  h.context.receiveOperation(sync('b', 'failed', { error: 'broken' }));
+  assert.match(notices(h)[0].innerHTML, /Settings not sent/);
+  h.context.receiveOperation(sync('b', 'succeeded', { id: 'sync-b2', createdAt: '2026-10-06T10:05:00Z' }));
+  assert.match(notices(h)[0].innerHTML, /Settings sent</);
+  h.timers[1].fn();
+  assert.equal(notices(h).length, 0);
+});
+
+test('a transfer that needs a decision or carries a warning keeps its own message', () => {
+  const h = harness();
+  h.context.receiveOperation(sync('a', 'succeeded', { result: { disabledJails: ['sshd'], autoDisabled: true } }));
+  h.context.receiveOperation(sync('b', 'failed', { error: 'boom', result: { configurationRestored: true } }));
+  assert.equal(notices(h).length, 2);
+  assert.match(notices(h)[0].innerHTML, /sshd/);
+  assert.match(notices(h)[1].innerHTML, /boom/);
+});
+
+test('a waiting transfer can be cancelled from the shared message', () => {
+  const h = harness();
+  h.context.receiveOperation(sync('a', 'queued'));
+  assert.match(notices(h)[0].innerHTML, /data-cancel-operation="sync-a"/);
+});
+
 test('reload restores active progress without replaying completed history', async () => {
   const h = harness();
   const refresh = h.context.refreshOperations();
@@ -354,7 +409,7 @@ test('an unban event updates the existing task toast without completing its pend
   await pending;
   assert.equal(visibleToasts(h).length, 1);
   assert.equal(original.className, 'toast toast-unban-event show');
-  assert.match(original.innerHTML, /IP unblocked/);
+  assert.match(original.innerHTML, /IP unbanned/);
   assert.match(original.innerHTML, /192\.0\.2\.1/);
   assert.match(original.innerHTML, /Server A - TH/);
   assert.equal(h.timers.filter(timer => timer.delay === 3000).length, 1);
@@ -388,7 +443,7 @@ test('verified success uses the normal unban toast even if the live event is mis
   h.context.receiveOperation(unbanOperation('succeeded'));
   const original = visibleToasts(h)[0];
   assert.equal(original.className, 'toast toast-unban-event show');
-  assert.match(original.innerHTML, /IP unblocked/);
+  assert.match(original.innerHTML, /IP unbanned/);
   h.context.showBanEventToast(unbanEvent());
   assert.equal(visibleToasts(h).length, 1);
   assert.equal(visibleToasts(h)[0], original);
@@ -413,7 +468,7 @@ test('ban operations use the same event toast and normalize IPv6 identities', ()
   h.context.receiveOperation(unbanOperation('succeeded', changes));
   assert.equal(visibleToasts(h).length, 1);
   assert.equal(visibleToasts(h)[0].className, 'toast toast-ban-event show');
-  assert.match(visibleToasts(h)[0].innerHTML, /New block occurred/);
+  assert.match(visibleToasts(h)[0].innerHTML, /IP banned/);
 });
 
 test('CIDR requests and canonical daemon addresses share the same toast', () => {

@@ -203,6 +203,21 @@ function renderTimelineRangePicker() {
 //  Data fetching
 // =========================================================================
 
+// Countries, servers and recurring IPs follow the chosen range.
+function fetchInsightsLists(query, token) {
+  return Promise.all([
+    fetch(appPath('/api/events/bans/insights' + query)).then(readJsonResponse),
+    fetch(appPath('/api/events/bans/stats' + query)).then(readJsonResponse)
+  ])
+    .then(function(data) {
+      if (token !== insightsTimeline.fetchToken || !insightsTimeline.active) return;
+      renderInsightsLists(normalizeInsights(data[0]), data[1] && data[1].counts);
+    })
+    .catch(function(err) {
+      if (token === insightsTimeline.fetchToken && insightsTimeline.active) showToast(err.message, 'error');
+    });
+}
+
 function fetchTimelineData() {
   var range = insightsTimeline.range;
   if (!range.since || !range.until) return;
@@ -215,6 +230,7 @@ function fetchTimelineData() {
   var query = '?since=' + encodeURIComponent(range.since.toISOString())
     + '&until=' + encodeURIComponent(range.until.toISOString());
 
+  fetchInsightsLists(query, token);
   fetch(appPath('/api/events/bans/timeline' + query))
     .then(readJsonResponse)
     .then(function(data) {
@@ -329,6 +345,8 @@ function buildTimelineOption(isDark) {
   var bansLabel = t('logs.timeline.series_bans', 'Bans');
   var unbansLabel = t('logs.timeline.series_unbans', 'Unbans');
   var buckets = insightsTimeline.buckets;
+  // Narrow bars keep no outline, otherwise the outline covers them on a phone.
+  var outline = insightsTimeline.chart && buckets.length && insightsTimeline.chart.getWidth() / buckets.length < 8 ? 0 : 1;
 
   return {
     animation: false,
@@ -379,14 +397,14 @@ function buildTimelineOption(isDark) {
         type: 'bar',
         stack: 'events',
         barCategoryGap: '20%',
-        itemStyle: { color: banColor, borderColor: surface, borderWidth: 1 },
+        itemStyle: { color: banColor, borderColor: surface, borderWidth: outline },
         data: buckets.map(function(b) { return b.bans; })
       },
       {
         name: unbansLabel,
         type: 'bar',
         stack: 'events',
-        itemStyle: { color: unbanColor, borderColor: surface, borderWidth: 1, borderRadius: [2, 2, 0, 0] },
+        itemStyle: { color: unbanColor, borderColor: surface, borderWidth: outline, borderRadius: [2, 2, 0, 0] },
         data: buckets.map(function(b) { return b.unbans; })
       }
     ]
@@ -460,22 +478,25 @@ function renderTimelineEventList() {
   var html = '';
   for (var i = 0; i < state.items.length; i++) {
     var event = state.items[i];
-    var typeBadge = renderEventStateLabel(event.eventType === 'unban' ? 'unbanned' : 'banned');
-    var expanded = !!state.expanded[event.id];
+    // Fail2ban sends log lines only with a ban, so there is nothing to open on an unban.
+    var expandable = event.eventType !== 'unban';
+    var expanded = expandable && !!state.expanded[event.id];
     var country = (typeof countryLabel === 'function') ? countryLabel(event.country) : (event.country || '');
 
-    html += '<div class="border border-gray-200 rounded-md bg-white">'
-      + '<button type="button" class="w-full flex flex-wrap items-center gap-2 px-3 py-2 text-left text-sm hover:bg-gray-50" onclick="toggleTimelineEventDetail(' + event.id + ')">'
-      + renderIcon('chevron-right', 'text-gray-400 transition-transform' + (expanded ? ' rotate-90' : ''))
-      + '<span class="text-xs text-gray-500 whitespace-nowrap">' + escapeHtml(formatDateTime(event.occurredAt || event.createdAt)) + '</span>'
-      + '<span class="font-mono text-gray-900">' + escapeHtml(event.ip || '') + '</span>'
-      + typeBadge
-      + '<span class="text-xs text-gray-500">' + escapeHtml(event.jail || '') + '</span>'
-      + '<span class="text-xs text-gray-400">' + escapeHtml(event.serverName || event.serverId || '') + '</span>'
-      + '<span class="text-xs text-gray-400 ml-auto">' + escapeHtml(country) + '</span>'
-      + '</button>';
+    html += '<div>'
+      + (expandable
+        ? '<button type="button" class="timeline-event" aria-expanded="' + expanded + '" onclick="toggleTimelineEventDetail(' + event.id + ')">'
+          + renderIcon('chevron-right', 'text-gray-400 transition-transform' + (expanded ? ' rotate-90' : ''))
+        : '<div class="timeline-event"><span class="icon"></span>')
+      + '<span class="timeline-event-time">' + escapeHtml(formatDateTime(event.occurredAt || event.createdAt)) + '</span>'
+      + '<span class="timeline-event-state">' + renderEventStateLabel(expandable ? 'banned' : 'unbanned') + '</span>'
+      + '<span class="timeline-event-ip">' + escapeHtml(event.ip || '') + '</span>'
+      + '<span class="timeline-event-country">' + escapeHtml(country) + '</span>'
+      + '<span class="timeline-event-jail">' + escapeHtml(event.jail || '') + '</span>'
+      + '<span class="timeline-event-server">' + escapeHtml(event.serverName || event.serverId || '') + '</span>'
+      + (expandable ? '</button>' : '</div>');
     if (expanded) {
-      html += '<div id="timelineEventDetail-' + event.id + '" class="border-t border-gray-200 px-3 py-2">'
+      html += '<div id="timelineEventDetail-' + event.id + '" class="timeline-event-detail">'
         + renderTimelineEventDetailContent(event)
         + '</div>';
     }
@@ -485,7 +506,7 @@ function renderTimelineEventList() {
 
   if (moreContainer) {
     if (state.hasMore && state.items.length < 1000) {
-      moreContainer.innerHTML = '<button type="button" class="px-3 py-1 text-xs rounded border border-blue-200 text-blue-600 hover:bg-blue-50" onclick="fetchTimelineEvents()">'
+      moreContainer.innerHTML = '<button type="button" class="btn btn-secondary btn-sm" onclick="fetchTimelineEvents()">'
         + escapeHtml(t('logs.overview.load_more', 'Load more')) + '</button>';
     } else {
       moreContainer.innerHTML = '';
@@ -495,7 +516,7 @@ function renderTimelineEventList() {
 
 function renderTimelineEventDetailContent(event) {
   var html = '<div class="text-xs text-gray-600 mb-2">'
-    + '<span class="font-semibold">' + escapeHtml(t('logs.timeline.events_reason', 'Why blocked')) + ':</span> '
+    + '<span class="font-semibold">' + escapeHtml(t('logs.timeline.events_reason', 'Why banned')) + ':</span> '
     + escapeHtml(t('logs.table.jail', 'Jail')) + ' <span class="font-mono">' + escapeHtml(event.jail || '?') + '</span>';
   if (event.failures) {
     html += ', ' + escapeHtml(t('logs.timeline.events_failures', 'failures')) + ': <span class="font-mono">' + escapeHtml(event.failures) + '</span>';
@@ -678,14 +699,14 @@ function renderIncidentCompare() {
         ? t('loading', 'Loading…')
         : t('logs.timeline.ip_count', '{count} IPs').replace('{count}', formatNumber(incident.ips.length))
           + (incident.truncated ? ' ' + t('logs.timeline.ip_count_capped', '(limit reached)') : '');
-      chipsHtml += '<span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs">'
+      chipsHtml += '<span class="inline-flex items-center gap-2 px-3 py-1 rounded bg-blue-100 text-blue-800 text-xs">'
         + '<b>' + escapeHtml(slotLabel) + '</b> '
         + escapeHtml(formatDateTime(incident.since) + ' - ' + formatDateTime(incident.until))
         + ' - ' + escapeHtml(detail)
         + '<button type="button" class="inline-flex text-blue-500 hover:text-blue-800" onclick="clearIncident(\'' + slot + '\')" title="' + escapeHtml(t('logs.timeline.compare_clear', 'Clear')) + '" aria-label="' + escapeHtml(t('logs.timeline.compare_clear', 'Clear')) + '">' + renderIcon('x') + '</button>'
         + '</span>';
     } else {
-      chipsHtml += '<span class="inline-flex items-center px-3 py-1 rounded-full bg-gray-100 text-gray-400 text-xs">'
+      chipsHtml += '<span class="inline-flex items-center px-3 py-1 rounded bg-gray-100 text-gray-500 text-xs">'
         + escapeHtml(slotLabel) + ' - ' + escapeHtml(t('logs.timeline.compare_unpinned', 'not pinned'))
         + '</span>';
     }
@@ -705,9 +726,9 @@ function renderIncidentCompare() {
       + escapeHtml(t('logs.timeline.compare_overlap', 'IPs present in both incidents')) + ': ' + formatNumber(overlap.length)
       + '</span>'
       + '<span class="flex gap-2">'
-      + '<button type="button" class="px-3 py-1 text-xs rounded border border-gray-300 text-gray-600 hover:bg-gray-100" onclick="exportTimelineIPs(\'csv\', \'overlap\')">' + escapeHtml(t('logs.timeline.export_csv', 'Export CSV')) + '</button>'
-      + '<button type="button" class="px-3 py-1 text-xs rounded border border-gray-300 text-gray-600 hover:bg-gray-100" onclick="exportTimelineIPs(\'json\', \'overlap\')">' + escapeHtml(t('logs.timeline.export_json', 'Export JSON')) + '</button>'
-      + '<button type="button" data-min-access="admin" class="px-3 py-1 text-xs rounded border border-red-200 text-red-600 hover:bg-red-50" onclick="openBulkBlockConfirm(\'overlap\')">' + escapeHtml(t('logs.timeline.block_all', 'Block all via firewall')) + '</button>'
+      + '<button type="button" class="btn btn-secondary btn-sm" onclick="exportTimelineIPs(\'csv\', \'overlap\')">' + escapeHtml(t('logs.timeline.export_csv', 'Export CSV')) + '</button>'
+      + '<button type="button" class="btn btn-secondary btn-sm" onclick="exportTimelineIPs(\'json\', \'overlap\')">' + escapeHtml(t('logs.timeline.export_json', 'Export JSON')) + '</button>'
+      + '<button type="button" data-min-access="admin" class="btn btn-danger-quiet btn-sm" onclick="openBulkBlockConfirm(\'overlap\')">' + escapeHtml(t('logs.timeline.block_all', 'Block all via firewall')) + '</button>'
       + '</span></div>'
       + '<div class="max-h-48 overflow-y-auto border border-gray-200 rounded-md divide-y divide-gray-100 bg-white">';
     for (var i = 0; i < overlap.length; i++) {
@@ -728,7 +749,7 @@ function renderIncidentCompare() {
     var sHtml = '<p class="text-xs font-medium text-gray-700 mb-1">' + escapeHtml(t('logs.timeline.suggestions_title', 'Similar past periods')) + '</p>'
       + '<div class="flex flex-wrap gap-2">';
     for (var s = 0; s < suggestions.length; s++) {
-      sHtml += '<button type="button" class="px-2 py-1 text-xs rounded border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100" onclick="applySuggestedPeriod(' + s + ')">'
+      sHtml += '<button type="button" class="btn btn-secondary btn-sm" onclick="applySuggestedPeriod(' + s + ')">'
         + escapeHtml(suggestions[s].day) + ' - ' + escapeHtml(t('logs.timeline.ip_count', '{count} IPs').replace('{count}', formatNumber(suggestions[s].overlap)))
         + '</button>';
     }
