@@ -391,17 +391,7 @@ func ListBanEventsHandler(c *gin.Context) {
 	limit := clampInt(c.Query("limit"), storage.MaxBanEventsLimit, 1, storage.MaxBanEventsLimit)
 	offset := clampInt(c.Query("offset"), 0, 0, math.MaxInt32)
 
-	var since, until time.Time
-	if sinceStr := c.Query("since"); sinceStr != "" {
-		if parsed, err := time.Parse(time.RFC3339, sinceStr); err == nil {
-			since = parsed
-		}
-	}
-	if untilStr := c.Query("until"); untilStr != "" {
-		if parsed, err := time.Parse(time.RFC3339, untilStr); err == nil {
-			until = parsed
-		}
-	}
+	since, until := optionalEventRange(c)
 
 	filter := storage.BanEventFilter{
 		ServerID: serverID,
@@ -473,16 +463,22 @@ func GetBanEventHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"event": event})
 }
 
+// Reads the optional since/until query parameters. A missing or invalid value means no limit on that side.
+func optionalEventRange(c *gin.Context) (since, until time.Time) {
+	if parsed, err := time.Parse(time.RFC3339, c.Query("since")); err == nil {
+		since = parsed
+	}
+	if parsed, err := time.Parse(time.RFC3339, c.Query("until")); err == nil {
+		until = parsed
+	}
+	return since, until
+}
+
 // Returns aggregated ban event counts per server.
 func BanStatisticsHandler(c *gin.Context) {
-	var since time.Time
-	if sinceStr := c.Query("since"); sinceStr != "" {
-		if parsed, err := time.Parse(time.RFC3339, sinceStr); err == nil {
-			since = parsed
-		}
-	}
+	since, until := optionalEventRange(c)
 
-	stats, err := storage.CountBanEventsByServer(c.Request.Context(), since)
+	stats, err := storage.CountBanEventsByServer(c.Request.Context(), since, until)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -506,12 +502,7 @@ func failInsightsQuery(c *gin.Context, query string, err error) bool {
 }
 
 func BanInsightsHandler(c *gin.Context) {
-	var since time.Time
-	if sinceStr := c.Query("since"); sinceStr != "" {
-		if parsed, err := time.Parse(time.RFC3339, sinceStr); err == nil {
-			since = parsed
-		}
-	}
+	since, until := optionalEventRange(c)
 	serverID := c.Query("serverId")
 
 	minCount := clampInt(c.Query("minCount"), 3, 1, math.MaxInt32)
@@ -534,11 +525,11 @@ func BanInsightsHandler(c *gin.Context) {
 	wg.Add(3)
 	go func() {
 		defer wg.Done()
-		countriesMap, countriesErr = storage.CountBanEventsByCountry(ctx, since, serverID)
+		countriesMap, countriesErr = storage.CountBanEventsByCountry(ctx, since, until, serverID)
 	}()
 	go func() {
 		defer wg.Done()
-		recurring, recurringErr = storage.ListRecurringIPStats(ctx, since, minCount, limit, serverID)
+		recurring, recurringErr = storage.ListRecurringIPStats(ctx, since, until, minCount, limit, serverID)
 	}()
 	go func() {
 		defer wg.Done()

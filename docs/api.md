@@ -98,8 +98,8 @@ A server that is unreachable is reported in `errors` and does not fail the reque
 | `GET /api/events/bans/:id` | Read a single ban event, including the stored whois text and log lines |
 | `DELETE /api/events/bans` | Delete all stored ban events |
 | `GET /api/events/bans/countries` | Distinct country codes present in the stored events; populates the country filter |
-| `GET /api/events/bans/stats` | Ban statistics: counts and time series |
-| `GET /api/events/bans/insights` | Ban insights: country distribution and recurring IPs (`minCount`, `limit` query parameters) |
+| `GET /api/events/bans/stats` | Number of bans per server (`since`, `until` query parameters) |
+| `GET /api/events/bans/insights` | Ban insights: country distribution and recurring IPs (`since`, `until`, `minCount`, `limit` query parameters) |
 | `GET /api/events/bans/timeline` | Time-bucketed ban/unban counts for the insights timeline |
 | `GET /api/events/bans/ips` | Per-IP ban aggregates for a time range |
 | `GET /api/events/bans/ips/activity` | Per-IP activity periods, for the insights activity view |

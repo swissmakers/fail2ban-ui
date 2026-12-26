@@ -748,11 +748,46 @@ func TestCountsExcludeUnbans(t *testing.T) {
 	if overall, today, week, err := CountBanEventTotals(ctx, "", now); err != nil || overall != 1 || today != 1 || week != 1 {
 		t.Fatalf("totals = %d/%d/%d err=%v, want 1/1/1", overall, today, week, err)
 	}
-	if byServer, err := CountBanEventsByServer(ctx, since); err != nil || byServer["srv-1"] != 1 {
+	if byServer, err := CountBanEventsByServer(ctx, since, time.Time{}); err != nil || byServer["srv-1"] != 1 {
 		t.Fatalf("by server = %v err=%v, want srv-1:1", byServer, err)
 	}
-	if byCountry, err := CountBanEventsByCountry(ctx, since, ""); err != nil || byCountry["CH"] != 1 {
+	if byCountry, err := CountBanEventsByCountry(ctx, since, time.Time{}, ""); err != nil || byCountry["CH"] != 1 {
 		t.Fatalf("by country = %v err=%v, want CH:1", byCountry, err)
+	}
+}
+
+// The ban insights show a range that can end in the past, for example after a zoom into an attack.
+func TestInsightCountsFollowRange(t *testing.T) {
+	initTestStorage(t)
+	ctx := context.Background()
+	now := time.Date(2026, 6, 10, 12, 0, 0, 0, time.UTC)
+	events := []BanEventRecord{
+		{ServerID: "srv-1", ServerName: "s1", Jail: "sshd", IP: "192.0.2.1", Country: "CH", EventType: "ban", OccurredAt: now.Add(-6 * time.Hour)},
+		{ServerID: "srv-1", ServerName: "s1", Jail: "sshd", IP: "192.0.2.1", Country: "CH", EventType: "ban", OccurredAt: now.Add(-5 * time.Hour)},
+		{ServerID: "srv-2", ServerName: "s2", Jail: "sshd", IP: "192.0.2.2", Country: "DE", EventType: "ban", OccurredAt: now.Add(-2 * time.Hour)},
+		{ServerID: "srv-2", ServerName: "s2", Jail: "sshd", IP: "192.0.2.2", Country: "DE", EventType: "ban", OccurredAt: now.Add(-1 * time.Hour)},
+	}
+	for i, event := range events {
+		if _, _, err := RecordBanEventOnce(ctx, event); err != nil {
+			t.Fatalf("RecordBanEventOnce %d: %v", i, err)
+		}
+	}
+	since, until := now.Add(-8*time.Hour), now.Add(-2*time.Hour)
+
+	byServer, err := CountBanEventsByServer(ctx, since, until)
+	if err != nil || len(byServer) != 1 || byServer["srv-1"] != 2 {
+		t.Errorf("by server = %v err=%v, want only srv-1:2", byServer, err)
+	}
+	byCountry, err := CountBanEventsByCountry(ctx, since, until, "")
+	if err != nil || len(byCountry) != 1 || byCountry["CH"] != 2 {
+		t.Errorf("by country = %v err=%v, want only CH:2", byCountry, err)
+	}
+	recurring, err := ListRecurringIPStats(ctx, since, until, 2, 10, "")
+	if err != nil || len(recurring) != 1 || recurring[0].IP != "192.0.2.1" || recurring[0].Count != 2 {
+		t.Errorf("recurring = %v err=%v, want only 192.0.2.1 twice", recurring, err)
+	}
+	if all, err := CountBanEventsByServer(ctx, time.Time{}, time.Time{}); err != nil || all["srv-1"] != 2 || all["srv-2"] != 2 {
+		t.Errorf("without range = %v err=%v, want 2 and 2", all, err)
 	}
 }
 
