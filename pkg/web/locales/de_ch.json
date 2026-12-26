@@ -400,7 +400,7 @@
   "settings.advanced.pfsense_nexus.note": "Bruucht di offizielli Netgate Nexus API, iigbaut i pfSense Plus 25.07+.",
   "settings.advanced.pfsense_nexus.api_docs": "Netgate Nexus-Dokumentation",
   "settings.advanced.pfsense_nexus.base_url": "Basis-URL",
-  "settings.advanced.pfsense_nexus.base_url_hint": "D Nexus-GUI und d API lausche uf Port 8443 (HTTPS) oder 8080 (HTTP), lueg System > Advanced > Netgate Nexus.",
+  "settings.advanced.pfsense_nexus.base_url_hint": "D Nexus-GUI und d API lausche uf Port 8443 (HTTPS), lueg System > Advanced > Netgate Nexus.",
   "settings.advanced.pfsense_nexus.username": "Benutzername",
   "settings.advanced.pfsense_nexus.password": "Passwort",
   "settings.advanced.pfsense_nexus.password_hint": "Nexus het kei statische API-Token: de Benutzer meldet sich pro Vorgang aa. Er muess ere Gruppe mit API-Modify-Berechtigung angehöre (User Manager uf em Nexus-Knoten).",

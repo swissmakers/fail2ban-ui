@@ -69,6 +69,7 @@ For SSH-managed hosts:
 When using the firewall integrations (MikroTik, pfSense, OPNsense):
 
 * Use a dedicated service account on the firewall device with the minimum permissions needed: address-list management only on MikroTik; alias management only on pfSense and OPNsense.
+* For pfSense (Netgate Nexus), create a dedicated local user that belongs only to the Nexus group granting firewall modification (e.g. `mim_modify_firewall`) — never an `admins` or `mim_superuser` account.
 * For pfSense and OPNsense, use a dedicated API token with limited scope.
 * Restrict network access so the Fail2Ban UI host is the only source allowed to reach the firewall management interface.
 * Configure the MikroTik SSH host-key fingerprint. When no fingerprint is set, the connector accepts any host key (MITM exposure); with one configured, it is verified with a constant-time comparison.

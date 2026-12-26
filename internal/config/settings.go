@@ -98,14 +98,14 @@ type SMTPSettings struct {
 }
 
 type AdvancedActionsConfig struct {
-	Enabled     bool                        `json:"enabled"`
-	Threshold   int                         `json:"threshold"`
-	Integration string                      `json:"integration"`
-	Mikrotik       MikrotikIntegrationSettings       `json:"mikrotik"`
-	PfSense        PfSenseIntegrationSettings        `json:"pfSense"`
-	PfSenseNexus   PfSenseNexusIntegrationSettings   `json:"pfSenseNexus"`
-	OPNsense       OPNsenseIntegrationSettings       `json:"opnsense"`
-	UniFi          UniFiIntegrationSettings          `json:"unifi"`
+	Enabled      bool                            `json:"enabled"`
+	Threshold    int                             `json:"threshold"`
+	Integration  string                          `json:"integration"`
+	Mikrotik     MikrotikIntegrationSettings     `json:"mikrotik"`
+	PfSense      PfSenseIntegrationSettings      `json:"pfSense"`
+	PfSenseNexus PfSenseNexusIntegrationSettings `json:"pfSenseNexus"`
+	OPNsense     OPNsenseIntegrationSettings     `json:"opnsense"`
+	UniFi        UniFiIntegrationSettings        `json:"unifi"`
 }
 
 type MikrotikIntegrationSettings struct {

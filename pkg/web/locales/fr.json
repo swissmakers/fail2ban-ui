@@ -400,7 +400,7 @@
   "settings.advanced.pfsense_nexus.note": "Utilise l'API officielle Netgate Nexus intégrée à pfSense Plus 25.07+.",
   "settings.advanced.pfsense_nexus.api_docs": "Documentation Netgate Nexus",
   "settings.advanced.pfsense_nexus.base_url": "URL de base",
-  "settings.advanced.pfsense_nexus.base_url_hint": "L'interface et l'API Nexus écoutent sur les ports 8443 (HTTPS) ou 8080 (HTTP), comme indiqué dans Système > Avancé > Netgate Nexus.",
+  "settings.advanced.pfsense_nexus.base_url_hint": "L'interface et l'API Nexus écoutent sur le port 8443 (HTTPS), comme indiqué dans Système > Avancé > Netgate Nexus.",
   "settings.advanced.pfsense_nexus.username": "Nom d'utilisateur",
   "settings.advanced.pfsense_nexus.password": "Mot de passe",
   "settings.advanced.pfsense_nexus.password_hint": "Nexus n'a pas de jeton API statique : l'utilisateur se connecte à chaque opération. Il doit appartenir à un groupe avec la capacité API modify (User Manager sur le nœud Nexus).",

@@ -400,7 +400,7 @@
   "settings.advanced.pfsense_nexus.note": "使用 pfSense Plus 25.07+ 内置的官方 Netgate Nexus API。",
   "settings.advanced.pfsense_nexus.api_docs": "Netgate Nexus 文档",
   "settings.advanced.pfsense_nexus.base_url": "基础 URL",
-  "settings.advanced.pfsense_nexus.base_url_hint": "Nexus GUI 和 API 监听 8443（HTTPS）或 8080（HTTP）端口，见 System > Advanced > Netgate Nexus。",
+  "settings.advanced.pfsense_nexus.base_url_hint": "Nexus GUI 和 API 监听 8443（HTTPS）端口，见 System > Advanced > Netgate Nexus。",
   "settings.advanced.pfsense_nexus.username": "用户名",
   "settings.advanced.pfsense_nexus.password": "密码",
   "settings.advanced.pfsense_nexus.password_hint": "Nexus 没有静态 API 令牌：用户每次操作都会重新登录。该用户必须属于具有 API 修改权限的组（Nexus 节点上的 User Manager）。",

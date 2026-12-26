@@ -542,14 +542,14 @@ The **pfSense (Netgate Nexus)** integration talks to the official Netgate Nexus 
 
 ### Nexus login fails (401 / "Nexus login failed")
 
-* Verify Base URL and port: the Nexus GUI/API listens on **8443 (HTTPS)** or **8080 (HTTP)** as shown under *System > Advanced > Netgate Nexus*.
+* Verify Base URL and port: the Nexus GUI/API listens on **8443 (HTTPS)** as shown under *System > Advanced > Netgate Nexus*. Use HTTPS: Netgate marks the plain-HTTP port as local-testing only, and a firewall user password would cross it in cleartext.
 * Verify the username/password against a direct GUI login at the same URL (e.g. `https://<firewall>:8443/login`).
 * With self-signed certificates tick **Skip TLS verification (self-signed)**.
 * Make sure the Netgate Nexus controller is actually enabled for the instance and reachable from the Fail2ban-UI host (the firewall must allow the API port from the UI's network).
 
 ### Nexus login works but blocks fail with permission errors
 
-The configured user must belong to a User Manager group whose API authorization grants the **modify** capability for firewall aliases (for example a group with the `mim_firewall` role or equivalent per-interface modify permissions). Read-only users can list aliases but cannot create or update them.
+The configured user must belong to a User Manager group whose API authorization grants the **modify** capability for firewall aliases. Per the Netgate group-naming scheme (`mim_<capability>_<role>`), a dedicated group such as `mim_modify_firewall` is the least-privilege choice; on 26.07.x nodes the pre-created `mim_firewall` group also works (it additionally includes delete). Read-only users can list aliases but cannot create or update them.
 
 ### Alias updates are refused with "truncated"
 

@@ -400,7 +400,7 @@
   "settings.advanced.pfsense_nexus.note": "pfSense Plus 25.07+ に内蔵された公式 Netgate Nexus API を使用します。",
   "settings.advanced.pfsense_nexus.api_docs": "Netgate Nexus ドキュメント",
   "settings.advanced.pfsense_nexus.base_url": "ベースURL",
-  "settings.advanced.pfsense_nexus.base_url_hint": "Nexus の GUI と API はポート 8443 (HTTPS) または 8080 (HTTP) で待ち受けます（System > Advanced > Netgate Nexus 参照）。",
+  "settings.advanced.pfsense_nexus.base_url_hint": "Nexus の GUI と API はポート 8443 (HTTPS) で待ち受けます（System > Advanced > Netgate Nexus 参照）。",
   "settings.advanced.pfsense_nexus.username": "ユーザー名",
   "settings.advanced.pfsense_nexus.password": "パスワード",
   "settings.advanced.pfsense_nexus.password_hint": "Nexus に静的な API トークンはありません。ユーザーは操作ごとにログインします。ユーザーは API 変更権限を持つグループに属している必要があります（Nexus ノードの User Manager）。",
