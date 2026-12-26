@@ -1,15 +1,15 @@
 # systemd deployment
 
-This guide describes two ways to run Fail2Ban UI as a systemd service:
+This guide describes two ways to run Fail2ban-UI as a systemd service:
 
 1. A service that starts a locally compiled binary.
-2. A service that starts the Fail2Ban UI container.
+2. A service that starts the Fail2ban-UI container.
 
-## SELinux-enabled systems (host Fail2Ban → UI callbacks)
+## SELinux-enabled systems (host Fail2ban → UI callbacks)
 
-Fail2Ban runs its ban and unban actions as `fail2ban_t`. The UI callback uses `curl` to POST to the configured URL, plain HTTP, HTTPS, or HTTPS behind a reverse proxy. On RHEL, Rocky Linux, AlmaLinux, and similar distributions with the targeted policy, SELinux often denies that outbound TCP connection until the corresponding network access is allowed.
+Fail2ban runs its ban and unban actions as `fail2ban_t`. The UI callback uses `curl` to POST to the configured URL, plain HTTP, HTTPS, or HTTPS behind a reverse proxy. On RHEL, Rocky Linux, AlmaLinux, and similar distributions with the targeted policy, SELinux often denies that outbound TCP connection until the corresponding network access is allowed.
 
-Recommended fix, to be applied on **every** SELinux-enabled Fail2Ban host:
+Recommended fix, to be applied on **every** SELinux-enabled Fail2ban host:
 
 ```bash
 sudo setsebool -P nis_enabled 1
@@ -17,21 +17,21 @@ sudo setsebool -P nis_enabled 1
 
 This uses a boolean already shipped by the distribution, which is preferable to maintaining a one-off `audit2allow` module. If your security team forbids the boolean, work with them on an approved exception (a custom policy). Do not disable SELinux entirely.
 
-**Note:** A *containerized* Fail2Ban UI (Podman/Docker) talking to the host Fail2Ban socket and logs may additionally require the optional modules described in [deployment/container/README.md](../container/README.md#selinux-configuration). That is a separate concern.
+**Note:** A *containerized* Fail2ban-UI (Podman/Docker) talking to the host Fail2ban socket and logs may additionally require the optional modules described in [deployment/container/README.md](../container/README.md#selinux-configuration). That is a separate concern.
 
 ## Option 1: Run the compiled binary
 
-This option runs Fail2Ban UI from `/opt/fail2ban-ui/` under systemd.
+This option runs Fail2ban-UI from `/opt/fail2ban-ui/` under systemd.
 
 ### Prerequisites
 
-Install Go 1.27 or later and the required dependencies:
+Install Go 1.27.3 or later and the required dependencies:
 
 ```bash
 sudo dnf install -y golang git jq
 ```
 
-**Note:** A local Fail2Ban installation is optional. Fail2Ban UI can manage remote Fail2Ban servers over SSH or API agents without a local instance.
+**Note:** A local Fail2ban installation is optional. Fail2ban-UI can manage remote Fail2ban servers over SSH or API agents without a local instance.
 
 ### Build
 
@@ -52,7 +52,7 @@ Save the following as `/etc/systemd/system/fail2ban-ui.service`. For production 
 
 ```ini
 [Unit]
-Description=Fail2Ban UI
+Description=Fail2ban-UI
 After=network.target
 Wants=fail2ban.service
 
@@ -88,14 +88,14 @@ sudo systemctl stop fail2ban-ui.service     # stop
 
 After starting the service, open the web interface at `http://localhost:8080` (or your configured port).
 
-**Important:** On first launch you must either enable the **local connector** (if Fail2Ban runs on the same host) or add a **remote server** over SSH. Go to **Settings → Manage Servers** to configure the first Fail2Ban server.
+**Important:** On first launch you must either enable the **local connector** (if Fail2ban runs on the same host) or add a **remote server** over SSH. On the dashboard, click **Manage servers** to configure the first Fail2ban server.
 
 Then review the settings:
 
-- **Fail2Ban Callback URL**: the URL Fail2Ban instances use to send ban alerts. It auto-updates with port changes when the default localhost pattern is in use.
-- **Callback URL Secret**: an auto-generated 42-character secret for callback authentication, viewable in the settings with a show/hide toggle.
-- **GeoIP Provider**: MaxMind (local database) or Built-in (ip-api.com).
-- **Maximum Log Lines**: the number of log lines included in ban notifications (default: 50).
+- **Callback URL** (**General**): the URL Fail2ban instances use to send ban alerts. It auto-updates with port changes when the default localhost pattern is in use.
+- **Callback secret** (**General**): an auto-generated 42-character secret for callback authentication. The UI never displays the stored secret.
+- **GeoIP provider** (**Data and enrichment**): MaxMind (local database) or Built-in (ip-api.com).
+- **Maximum log lines** (**Alerts**): the number of log lines included in ban notifications (default: 50).
 - Email alerts and alert countries.
 - Language preferences.
 
@@ -103,7 +103,7 @@ The UI uses an embedded SQLite database (`fail2ban-ui.db`) for all server config
 
 ## Option 2: Run the container under systemd
 
-This option runs Fail2Ban UI as a containerized service with automatic startup managed by systemd.
+This option runs Fail2ban-UI as a containerized service with automatic startup managed by systemd.
 
 ### Prerequisites
 
@@ -130,7 +130,7 @@ Save the following as `/etc/systemd/system/fail2ban-ui-container.service`:
 
 ```ini
 [Unit]
-Description=Fail2Ban UI (Containerized)
+Description=Fail2ban-UI (Containerized)
 After=network.target
 Wants=fail2ban.service
 
@@ -152,7 +152,7 @@ WantedBy=multi-user.target
 
 ### SELinux-enabled systems
 
-With SELinux enabled, apply the policies that allow the container to communicate with Fail2Ban. The policies are located in `[../container/SELinux/](../container/SELinux/)`.
+With SELinux enabled, apply the policies that allow the container to communicate with Fail2ban. The policies are located in [../container/SELinux/](../container/SELinux/).
 
 Install the pre-built modules:
 

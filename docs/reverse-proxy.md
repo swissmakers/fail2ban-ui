@@ -1,15 +1,15 @@
 # Reverse proxy guide
 
-This guide describes how to run Fail2Ban UI behind a reverse proxy.
+This guide describes how to run Fail2ban-UI behind a reverse proxy.
 
 ## Why this matters
 
-Fail2Ban UI exposes administrative capabilities and callback endpoints. A reverse proxy lets you apply TLS, access controls, and standardized HTTP security policies before traffic reaches the application.
+Fail2ban-UI exposes administrative capabilities and callback endpoints. A reverse proxy lets you apply TLS, access controls, and standardized HTTP security policies before traffic reaches the application.
 
 ## Basic architecture
 
 ```text
-Browser / Fail2Ban hosts
+Browser / Fail2ban hosts
           |
       HTTPS (443)
           |
@@ -17,7 +17,7 @@ Browser / Fail2Ban hosts
           |
 HTTP (127.0.0.1:8080)
           |
-      Fail2Ban UI
+      Fail2ban-UI
 ```
 
 Recommended runtime settings for this layout:
@@ -38,7 +38,7 @@ For correct behavior, including WebSocket live updates, the proxy must:
 
 ## Subpath deployment (`BASE_PATH`)
 
-When Fail2Ban UI runs with `BASE_PATH=/myf2b` (see [configuration.md](configuration.md)):
+When Fail2ban-UI runs with `BASE_PATH=/myf2b` (see [configuration.md](configuration.md)):
 
 * The proxy `location` must match the prefix and pass the *same* path to the backend, with no strip: `https://host/myf2b/api/version` -> upstream `http://127.0.0.1:8080/myf2b/api/version`.
 * The WebSocket URL in the browser becomes `wss://host/myf2b/api/ws`.
@@ -154,13 +154,13 @@ Caddy handles TLS and WebSocket upgrades automatically for this basic setup.
 
 ## Caddy subpath configuration
 
-Use this when Fail2Ban UI shares a hostname with other content and lives under a subpath. Run the application with `BASE_PATH=/myf2b` and use `handle`, which keeps the request path. Do not use `handle_path` or `uri strip_prefix`, because both remove the prefix before the request reaches the application.
+Use this when Fail2ban-UI shares a hostname with other content and lives under a subpath. Run the application with `BASE_PATH=/myf2b` and use `handle`, which keeps the request path. Do not use `handle_path` or `uri strip_prefix`, because both remove the prefix before the request reaches the application.
 
 ```caddy
 example.com {
     encode zstd gzip
 
-    # Fail2Ban UI under /myf2b (BASE_PATH=/myf2b on the application)
+    # Fail2ban-UI under /myf2b (BASE_PATH=/myf2b on the application)
     @f2b path /myf2b /myf2b/*
     handle @f2b {
         header {
@@ -188,7 +188,7 @@ The matcher lists `/myf2b` and `/myf2b/*` so that both `https://example.com/myf2
 3. WebSocket working, in the browser developer tools:
    * `101 Switching Protocols` for `/api/ws` or `/myf2b/api/ws`
    * Live ban/unban events appear without a page refresh
-4. Callback path reachable from every managed Fail2Ban host to the configured `CALLBACK_URL`.
+4. Callback path reachable from every managed Fail2ban host to the configured `CALLBACK_URL`.
 
 ## Subpath problems
 

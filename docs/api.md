@@ -29,16 +29,17 @@ Every endpoint that accepts an IP address validates it server-side with Go's `ne
 | `DELETE /api/servers/:id` | Delete a server |
 | `POST /api/servers/:id/default` | Set a server as the default |
 | `POST /api/servers/:id/test` | Test server connectivity without changing anything on the host |
+| `POST /api/servers/:id/hostkey/accept` | Administrators only, SSH servers only: trust the changed host key. Body `{"fingerprint": "SHA256:..."}`; `409` with `messageKey: servers.errors.no_pending_host_key` when no key change is pending |
 | `GET /api/ssh/keys` | List available SSH keys |
 
 Each enabled server in `GET /api/servers` carries its state so the UI can flag a host that stopped protecting you, without waiting for a user to notice missing bans:
 
 | Field | Meaning |
 |-------|---------|
-| `health.state` | `ok`, `degraded` (Fail2Ban runs but callbacks cannot reach the UI), `down` (Fail2Ban or the host is unreachable), or `unknown` (not probed yet) |
+| `health.state` | `ok`, `busy` (a background change is running on this server), `degraded` (Fail2ban runs but callbacks cannot reach the UI), `down` (Fail2ban or the host is unreachable), or `unknown` (not probed yet) |
 | `health.checkedAt` | Time of the last probe |
 | `health.fail2banOk`, `health.callbackOk`, `health.error` | Probe details, administrators only. `callbackOk` is omitted when it does not apply, for example on local servers |
-| `restartNeeded` | Configuration files are on the host, the last attempt to load them failed, and no retry is running; restarting Fail2Ban applies them |
+| `restartNeeded` | Configuration files are on the host, the last attempt to load them failed, and no retry is running; restarting Fail2ban applies them |
 | `configSync` | Administrators only: `pending`, `phase` (`pending`, `written`, or `applied`), the last `error`, and the `lastAttempt`, `lastWritten`, and `lastApplied` times |
 
 The UI probes every enabled server every 45 seconds. Read-only users receive only `health.state` and `health.checkedAt`.
@@ -51,7 +52,7 @@ The UI probes every enabled server every 45 seconds. Read-only users receive onl
 | `GET /api/jails/:jail/banned` | Paginated banned-IP list for one jail (`limit`, `offset`, optional `q` search) |
 | `GET /api/jails/manage` | List jails with their enabled/disabled state |
 | `POST /api/jails/manage` | Update the enabled/disabled state of a jail |
-| `POST /api/jails` | Create a jail; `409` with `messageKey: jails.errors.already_exists` if the name is taken |
+| `POST /api/jails` | Create a jail; the operation fails with `messageKey: jails.errors.already_exists` if the name is taken |
 | `DELETE /api/jails/:jail` | Delete a jail |
 | `GET /api/jails/:jail/config` | Read jail and filter configuration |
 | `POST /api/jails/:jail/config` | Update jail and filter configuration |
@@ -60,7 +61,9 @@ The UI probes every enabled server every 45 seconds. Read-only users receive onl
 | `POST /api/jails/:jail/unban/:ip` | Unban an IP from a jail |
 | `GET /api/ips/:ip/search` | Search every configured server for jails that currently ban this IP |
 
-`GET /api/ips/:ip/search` queries all connectors in parallel against the *live* Fail2Ban state, not the stored event history, with a 15-second timeout per server. Response:
+Requests that change a managed host run in the background: ban and unban, jail enable/disable, create, delete and configuration updates, filter create and delete, and the Fail2ban restart. See [Background operations](#background-operations).
+
+`GET /api/ips/:ip/search` queries all connectors in parallel against the *live* Fail2ban state, not the stored event history, with a 15-second timeout per server. Response:
 
 ```json
 {
@@ -85,7 +88,7 @@ A server that is unreachable is reported in `errors` and does not fail the reque
 | `inaccessible` | `true` when the log directory could not be read by the connector's SSH user |
 | `message` | Human-readable explanation, currently set for the `inaccessible` case |
 
-`inaccessible: true` is a warning, not a failure: Fail2Ban runs as root on the managed host and will read the path regardless, so the jail can still be enabled. The UI renders this state in yellow, distinct from the red not-found and error states.
+`inaccessible: true` is a warning, not a failure: Fail2ban runs as root on the managed host and will read the path regardless, so the jail can still be enabled. The UI renders this state in yellow, distinct from the red not-found and error states.
 
 ### Events and analytics
 
@@ -109,7 +112,7 @@ A server that is unreachable is reported in `errors` and does not fail the reque
 
 **Paging and search on `GET /api/events/bans`.** Text search uses an SQLite FTS5 index and falls back to `LIKE` matching if the index is unavailable. Result counts are capped server-side at 5000: a `total` of `5001` means "more than 5000 matches", not an exact count.
 
-Stored events are pruned on a schedule; see [configuration.md](configuration.md#event-retention-ui-managed).
+Stored events are pruned on a schedule; see [configuration.md](configuration.md#event-retention).
 
 ### Advanced actions
 
@@ -120,7 +123,7 @@ Stored events are pruned on a schedule; see [configuration.md](configuration.md#
 | `DELETE /api/advanced-actions/blocks` | Delete all permanent block records |
 | `POST /api/advanced-actions/manual` | Block or unblock one IP on the configured integration (`{"action": "block"\|"unblock", "ip": "..."}`) |
 
-`POST /api/advanced-actions/blocks` takes `{"ips": ["203.0.113.10", "..."]}`, at most 500 addresses per request. It requires a configured and valid advanced-actions integration (MikroTik, pfSense, or OPNsense); otherwise it returns `400`. Duplicates are removed while preserving order, and loopback, link-local, multicast, unspecified, and private addresses are skipped. After five consecutive identical integration errors the run aborts and the remaining addresses are returned with status `aborted`.
+`POST /api/advanced-actions/blocks` takes `{"ips": ["203.0.113.10", "..."]}`, at most 500 addresses per request. It requires a configured and valid advanced-actions integration (MikroTik, pfSense, OPNsense, or UniFi Network); otherwise it returns `400`. Duplicates are removed while preserving order, and loopback, link-local, multicast, unspecified, and private addresses are skipped. After five consecutive identical integration errors the run aborts and the remaining addresses are returned with status `aborted`.
 
 Response: `{ "results": [{ "ip", "status", "message" }], "summary": { "requested", "blocked", "alreadyBlocked", "skipped", "invalid", "failed", "aborted" } }`, where `status` is one of `blocked`, `already_blocked`, `skipped_private`, `invalid`, `error`, or `aborted`. `summary.requested` counts the addresses left after deduplication.
 
@@ -138,7 +141,7 @@ Permanent blocks always target single addresses. Every path (manual, bulk, and t
 
 The settings payload includes the alert provider configuration (`alertProvider`, `webhook`, and `elasticsearch` fields). See [alert-providers.md](alert-providers.md) for the full provider documentation. Servers are not part of the settings payload; manage them through `/api/servers`.
 
-`POST /api/settings` saves the settings and queues a configuration sync for every server. It does not wait for the servers to apply the change; follow the progress in the operation toasts or under **Manage Servers**. The response carries:
+`POST /api/settings` saves the settings and queues a configuration sync for every server. It does not wait for the servers to apply the change; follow the progress in the operation toasts or under **Manage servers**. The response carries:
 
 | Field | Meaning |
 |-------|---------|
@@ -152,7 +155,7 @@ When the SMTP connection uses login credentials without TLS to a non-local relay
 |-----------------|-------------|
 | `GET /api/filters` | List available filters |
 | `GET /api/filters/:filter/content` | Read filter file content |
-| `POST /api/filters` | Create a filter; `409` with `messageKey: filters.errors.already_exists` if the name is taken |
+| `POST /api/filters` | Create a filter; the operation fails with `messageKey: filters.errors.already_exists` if the name is taken |
 | `POST /api/filters/test` | Test a filter regex against log lines |
 | `DELETE /api/filters/:filter` | Delete a filter |
 
@@ -160,9 +163,31 @@ When the SMTP connection uses login credentials without TLS to a non-local relay
 
 | Method and path | Description |
 |-----------------|-------------|
-| `POST /api/fail2ban/restart` | Apply pending configuration, validate it, then restart or reload Fail2Ban |
+| `POST /api/fail2ban/restart` | Apply pending configuration, validate it, then restart or reload Fail2ban |
 
-The restart refuses to run with `409` and `messageKey: servers.errors.config_not_applied` when the configuration never reached the host or fails `fail2ban-client -t`. Restarting into a broken configuration would stop Fail2Ban from protecting the host. The response `mode` is `restart` or `reload`: hosts without a usable service manager are reloaded instead.
+The restart runs as a [background operation](#background-operations). It fails with `messageKey: servers.errors.config_not_applied` when the configuration never reached the host or fails `fail2ban-client -t`. Restarting into a broken configuration would stop Fail2ban from protecting the host. The operation result carries `mode`, which is `restart` or `reload`: hosts without a usable service manager are reloaded instead.
+
+### Background operations
+
+Changes to jails, filters, bans, and the Fail2ban service do not block the request. Each server has its own queue, so a long change on one host, such as unbanning a whole jail, does not delay the others.
+
+| Method and path | Description |
+|-----------------|-------------|
+| `GET /api/operations` | List recent operations (optional `serverId`, at most 200) |
+| `GET /api/operations/:id` | Read one operation |
+| `POST /api/operations/:id/cancel` | Cancel an operation that is still queued; `409` once it runs. Administrators can cancel any operation, users with ban permission only their ban and unban operations |
+
+A request that starts an operation returns `202 Accepted` with a `Location: /api/operations/<id>` header and `{ "operation": { ... } }`. Poll `GET /api/operations/:id`, or listen for `operation` messages on the WebSocket, until `state` is `succeeded`, `failed`, or `cancelled`. Error details such as `messageKey` are in `operation.result`.
+
+| Field | Meaning |
+|-------|---------|
+| `id`, `serverId`, `kind`, `target` | What runs where, for example `kind: jail.config` on `target: sshd` |
+| `state` | `queued`, `running`, `reconciling` (the outcome is unknown and the UI is checking the host), `succeeded`, `failed`, or `cancelled` |
+| `phase`, `message`, `queuePosition` | Progress shown in the operation toasts |
+| `result`, `error` | Outcome of a finished operation |
+| `createdAt`, `startedAt`, `updatedAt`, `finishedAt` | Timestamps |
+
+To make a retry safe, send an `Idempotency-Key` header. A second request with the same key does not start the change twice; a key that was already used for a different request returns `409`.
 
 ### Threat intelligence
 
@@ -212,24 +237,27 @@ The connection streams real-time events to the frontend:
 | `unban_event` | Real-time unban event broadcast |
 | `ban_event_update` | Enrichment update for an event that was already delivered, sent once the asynchronous Whois/GeoIP lookup completes |
 | `server_health` | A server's health state changed: `{"serverId", "state", "checkedAt"}`, without error text so every viewer can receive it |
+| `operation` | Progress of a background change; read-only users receive it without diagnostics |
+| `snapshot_update` | A server's cached dashboard data changed: `{"serverId", "data"}` |
+| `toast` | Transient notice, for example a failed alert delivery: `{"level", "message", "time"}` |
 
 All message types are carried on the single `/api/ws` connection; there is no second WebSocket endpoint. `ban_event_update` is emitted after the callback response has already been returned: the event is stored and broadcast immediately, while the Whois and GeoIP lookups, which can take several seconds, run in the background. When they finish, the enriched record is broadcast, with the `whois` and `logs` fields stripped from the payload, so the frontend can merge the resolved country into the row it is already displaying.
 
 The WebSocket enforces a same-origin policy through the `Origin` header and requires authentication when OIDC is enabled.
 
-### Callbacks (Fail2Ban actions)
+### Callbacks (Fail2ban actions)
 
 | Method and path | Description |
 |-----------------|-------------|
-| `POST /api/ban` | Receive a ban notification from Fail2Ban |
-| `POST /api/unban` | Receive an unban notification from Fail2Ban |
+| `POST /api/ban` | Receive a ban notification from Fail2ban |
+| `POST /api/unban` | Receive an unban notification from Fail2ban |
 
 Callbacks require:
 
 * Header: `X-Callback-Secret: <secret>`
 * JSON body fields (typical): `serverId`, `ip`, `jail`, `hostname`, `failures`, `logs`
 
-Clients may also send `X-Callback-Event-ID` (at most 128 bytes). Reuse the same ID when retrying the same event. IDs are unique per server while their event records are retained: repeated delivery returns success without storing, broadcasting, or alerting twice. Reusing an ID for a different IP, jail, or event type is rejected. Clients without this header retain the original behavior, with each request stored independently. A database write failure returns `500`, so the sender can retry. Generated Fail2Ban actions supply an ID and retry transient delivery failures up to twice.
+Clients may also send `X-Callback-Event-ID` (at most 128 bytes). Reuse the same ID when retrying the same event. IDs are unique per server while their event records are retained: repeated delivery returns success without storing, broadcasting, or alerting twice. Reusing an ID for a different IP, jail, or event type is rejected. Clients without this header retain the original behavior, with each request stored independently. A database write failure returns `500`, so the sender can retry. Generated Fail2ban actions supply an ID and retry transient delivery failures up to twice.
 
 All IPs in callback payloads are validated before processing. After validation, the callback triggers:
 

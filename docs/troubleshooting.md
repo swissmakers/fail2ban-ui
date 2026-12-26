@@ -10,10 +10,10 @@ Check:
 
 ## A server shows Degraded or Down
 
-The UI probes every enabled server every 45 seconds and shows the result as a colored dot next to the server name. Open **Manage Servers** to see the reason.
+The UI probes every enabled server every 45 seconds and shows the result as a colored dot next to the server name. Open **Manage servers** to see the reason.
 
-* **Down** means Fail2Ban did not answer `fail2ban-client ping`, or the UI could not reach the host or agent. Bans still work on the host only if Fail2Ban itself runs; check the service there first.
-* **Degraded** means Fail2Ban runs, but ban events cannot reach the UI. For SSH servers, the UI runs `curl` on the host against `/api/healthcheck/callback`: install `curl`, check the callback URL and secret, and check the reverse tunnel if one is enabled. For agents, the agent reports its callback registration and the last delivery error; the UI re-sends a missing or outdated registration automatically.
+* **Down** means Fail2ban did not answer `fail2ban-client ping`, or the UI could not reach the host or agent. Bans still work on the host only if Fail2ban itself runs; check the service there first.
+* **Degraded** means Fail2ban runs, but ban events cannot reach the UI. For SSH servers, the UI runs `curl` on the host against `/api/healthcheck/callback`: install `curl`, check the callback URL and secret, and check the reverse tunnel if one is enabled. For agents, the agent reports its callback registration and the last delivery error; the UI re-sends a missing or outdated registration automatically.
 * **Unknown** appears for a few seconds after startup or after adding a server.
 
 ```bash
@@ -32,11 +32,11 @@ firewall-cmd --reload
 
 ## Stays in Checking result
 
-When the UI cannot confirm that a command took effect, for example because the connection dropped or Fail2Ban did not answer after a restart, the change shows **Checking result**. The UI then blocks further changes on that server and reads the server state every few seconds until it can confirm the outcome. It never sends the command again.
+When the UI cannot confirm that a command took effect, for example because the connection dropped or Fail2ban did not answer after a restart, the change shows **Checking result**. The UI then blocks further changes on that server and reads the server state every few seconds until it can confirm the outcome. It never sends the command again.
 
 The notice shows why the check is still waiting. The most common reasons:
 
-* Fail2Ban is not running on the host. Start it -> the check completes once Fail2Ban answers.
+* Fail2ban is not running on the host. Start it -> the check completes once Fail2ban answers.
 * Reading the server state takes longer than 30 seconds. On SSH hosts, check how long `time sudo fail2ban-client banned` takes on the host and how long an SSH login takes.
 
 ## Local connector fails
@@ -44,21 +44,21 @@ The notice shows why the check is still waiting. The most common reasons:
 Check:
 
 * The `jq` package is installed on the host.
-* Fail2Ban is running and the socket exists.
+* Fail2ban is running and the socket exists.
 * The container has the socket directory mounted, not the socket file itself.
 * Permissions allow access to the socket.
 * SELinux is not denying access.
-* The configuration path contains the complete Fail2Ban configuration, not only custom files.
+* The configuration path contains the complete Fail2ban configuration, not only custom files.
 
-If the log shows `configuration validation failed` with `Found no accessible config files`, Fail2Ban UI cannot see the complete configuration. Before it applies a change, Fail2Ban UI validates the configuration path with `fail2ban-client -t`. That path must contain `fail2ban.conf`, `jail.conf` and the stock `action.d` and `filter.d` files. Mount the directory that holds the configuration the daemon actually loads. For containerised Fail2Ban, use an image that keeps this tree in a host directory, such as linuxserver/fail2ban. See [Container deployment](../deployment/container/README.md#all-in-one-setup-fail2ban--fail2ban-ui).
+If the log shows `configuration validation failed` with `Found no accessible config files`, Fail2ban-UI cannot see the complete configuration. Before it applies a change, Fail2ban-UI validates the configuration path with `fail2ban-client -t`. That path must contain `fail2ban.conf`, `jail.conf` and the stock `action.d` and `filter.d` files. Mount the directory that holds the configuration the daemon actually loads. For containerised Fail2ban, use an image that keeps this tree in a host directory, such as linuxserver/fail2ban. See [Container deployment](../deployment/container/README.md#all-in-one-setup-fail2ban--fail2ban-ui).
 
-If the socket disappears from the container after Fail2Ban restarts on the host, while it still exists on the host, systemd recreated the socket directory. A bind mount keeps pointing at the old, deleted directory, so the container sees it empty. This happens when `/run/fail2ban` is a systemd runtime directory, as with newer Fail2Ban versions that ship a `fail2ban.socket` unit. Check the units on the host:
+If the socket disappears from the container after Fail2ban restarts on the host, while it still exists on the host, systemd recreated the socket directory. A bind mount keeps pointing at the old, deleted directory, so the container sees it empty. This happens when `/run/fail2ban` is a systemd runtime directory, as with newer Fail2ban versions that ship a `fail2ban.socket` unit. Check the units on the host:
 
 ```bash
 systemctl cat fail2ban.service fail2ban.socket 2>/dev/null | grep RuntimeDirectory
 ```
 
-If `RuntimeDirectory=fail2ban` appears without `RuntimeDirectoryPreserve=yes`, keep the directory across restarts with a drop-in (`systemctl edit fail2ban.service`, and `systemctl edit fail2ban.socket` with a `[Socket]` section if that unit exists), then restart the Fail2Ban UI container once:
+If `RuntimeDirectory=fail2ban` appears without `RuntimeDirectoryPreserve=yes`, keep the directory across restarts with a drop-in (`systemctl edit fail2ban.service`, and `systemctl edit fail2ban.socket` with a `[Socket]` section if that unit exists), then restart the Fail2ban-UI container once:
 
 ```ini
 [Service]
@@ -93,7 +93,7 @@ ssh -i ~/.ssh/<key> <user>@<host>
 sudo -l -U <user>
 getfacl /etc/fail2ban
 
-# Connect manually from the Fail2Ban UI container to the remote host
+# Connect manually from the Fail2ban-UI container to the remote host
 # (this example uses the development/ssh_and_local dev stack):
 sudo podman exec -it fail2ban-ui ssh -o StrictHostKeyChecking=no \
   -o UserKnownHostsFile=/dev/null -o BatchMode=yes \
@@ -108,9 +108,9 @@ Recommended minimum sudoers for SSH connector accounts:
 <user> ALL=(ALL) NOPASSWD: /usr/bin/systemctl reload fail2ban
 ```
 
-**Note:** Fail2Ban UI executes the Fail2Ban commands with `sudo` over SSH. The `NOPASSWD` option is therefore required.
+**Note:** Fail2ban-UI executes the Fail2ban commands with `sudo` over SSH. The `NOPASSWD` option is therefore required.
 
-Configuration files, including `ui-custom-action.conf`, are written as the service account itself, not through `sudo`. Each file is staged next to its target and renamed into place, so the account needs write access to the **directories** of the Fail2Ban configuration tree, `action.d` included, and rewritten files become owned by that account. Grant it with an ACL rather than a new sudoers entry:
+Configuration files, including `ui-custom-action.conf`, are written as the service account itself, not through `sudo`. Each file is staged next to its target and renamed into place, so the account needs write access to the **directories** of the Fail2ban configuration tree, `action.d` included, and rewritten files become owned by that account. Grant it with an ACL rather than a new sudoers entry:
 
 ```bash
 setfacl -R -m u:<user>:rwX /etc/fail2ban
@@ -121,11 +121,11 @@ A file left over from an earlier root-owned install can still be unwritable for 
 
 ## Ban/unban notifications do not appear in the UI
 
-This is one of the most common issues. The UI receives ban and unban events from Fail2Ban through HTTP callbacks. If nothing appears on the dashboard or under "Recent stored events", the callback chain is broken somewhere. Work through the following steps in order.
+This is one of the most common issues. The UI receives ban and unban events from Fail2ban through HTTP callbacks. If nothing appears on the dashboard or under "Recent stored events", the callback chain is broken somewhere. Work through the following steps in order.
 
 ### Step 1: Verify the action file exists and is correct
 
-Fail2Ban UI creates a custom action file at `/etc/fail2ban/action.d/ui-custom-action.conf` on each managed host. It contains the `curl` commands that notify the UI on bans and unbans.
+Fail2ban-UI creates a custom action file at `/etc/fail2ban/action.d/ui-custom-action.conf` on each managed host. It contains the `curl` commands that notify the UI on bans and unbans.
 
 ```bash
 cat /etc/fail2ban/action.d/ui-custom-action.conf
@@ -134,20 +134,20 @@ cat /etc/fail2ban/action.d/ui-custom-action.conf
 # to your callback URL, for example http://10.88.0.1:8080/api/ban
 ```
 
-On containerised hosts the file lives under `/config/fail2ban/action.d/` instead. The UI writes it wherever that host keeps its Fail2Ban configuration.
+On containerised hosts the file lives under `/config/fail2ban/action.d/` instead. The UI writes it wherever that host keeps its Fail2ban configuration.
 
-The UI synchronizes this file on startup, after callback settings change, when a server is saved, and when SSH jail status reveals drift. Failed writes, config validation, or reloads remain pending. The first retry runs after 45 seconds, then the interval doubles up to 15 minutes; saving the settings or accepting a changed host key retries immediately. Check the server's sync status under **Manage Servers** and the operational logs; these errors do not require debug mode. A correct file on disk is not proof that Fail2Ban loaded it. Check that the SSH service account may write to `action.d` and run `fail2ban-client -t` and `reload`. The preceding file content is retained in `ui-custom-action.conf.f2bui.bak`, including its callback credential; keep this backup private.
+The UI synchronizes this file on startup, after callback settings change, when a server is saved, and when SSH jail status reveals drift. Failed writes, config validation, or reloads remain pending. The first retry runs after 45 seconds, then the interval doubles up to 15 minutes; saving the settings or accepting a changed host key retries immediately. Check the server's sync status under **Manage servers** and the operational logs; these errors do not require debug mode. A correct file on disk is not proof that Fail2ban loaded it. Check that the SSH service account may write to `action.d` and run `fail2ban-client -t` and `reload`. The preceding file content is retained in `ui-custom-action.conf.f2bui.bak`, including its callback credential; keep this backup private.
 
 Two values are expected to differ from the global callback URL:
 
-- Servers with **reverse tunnel for events** enabled carry `http://localhost:<tunnel port><BASE_PATH>`. That is correct, see [Reverse SSH tunnel for callbacks](configuration.md#reverse-ssh-tunnel-for-callbacks). Their status also reports callback health through the tunnel, including authentication and routing failures.
+- Servers with **Enable reverse tunnel for events** turned on carry `http://localhost:<tunnel port><BASE_PATH>`. That is correct, see [Reverse SSH tunnel for callbacks](configuration.md#reverse-ssh-tunnel-for-callbacks). Their status also reports callback health through the tunnel, including authentication and routing failures.
 - Servers running the agent have no action file at all. The agent holds its callback configuration itself and refreshes it on every poll.
 
-If the file does not exist or looks wrong, open **Settings -> Manage Servers** and save the server again: saving re-writes the action file and reloads Fail2Ban. **Test connection** only reads from the host and never changes it.
+If the file does not exist or looks wrong, open **Manage servers** on the dashboard and save the server again: saving re-writes the action file and reloads Fail2ban. **Test connection** only reads from the host and never changes it.
 
 ### Step 2: Verify jail.local references the action
 
-Fail2Ban UI writes a `jail.local` that uses the custom action:
+Fail2ban-UI writes a `jail.local` that uses the custom action:
 
 ```bash
 head -30 /etc/fail2ban/jail.local
@@ -157,14 +157,14 @@ head -30 /etc/fail2ban/jail.local
 # and a definition of action_mwlg that references ui-custom-action
 ```
 
-If `jail.local` was created manually or by another tool, `ui-custom-action` might not be referenced. The simplest fix is to let the UI manage `jail.local`: remove the manual version and restart from the UI.
+If `jail.local` was created manually or by another tool, `ui-custom-action` might not be referenced. The simplest fix is to let the UI manage `jail.local`: remove the manual version and click **Save** on the settings page, so that the UI writes its managed version.
 
-### Step 3: Check connectivity from the Fail2Ban host to the UI
+### Step 3: Check connectivity from the Fail2ban host to the UI
 
-The `curl` command in the action file must reach the callback URL. Test from the Fail2Ban host (or from inside its container, if Fail2Ban runs in one):
+The `curl` command in the action file must reach the callback URL. Test from the Fail2ban host (or from inside its container, if Fail2ban runs in one):
 
 ```bash
-# Replace with your actual Fail2Ban UI address:
+# Replace with your actual Fail2ban-UI address:
 curl -s -o /dev/null -w "%{http_code}" http://10.88.0.1:8080/api/version
 
 # Expected: 200
@@ -178,7 +178,7 @@ Common causes:
 
 ### SELinux: callbacks blocked (`curl` denied)
 
-If bans work but events never reach the UI, and the audit log shows SELinux denying `curl` in domain `fail2ban_t` when connecting to an HTTP or HTTPS port (for example `name_connect` to `http_port_t` on 443), the Fail2Ban action cannot reach the callback URL.
+If bans work but events never reach the UI, and the audit log shows SELinux denying `curl` in domain `fail2ban_t` when connecting to an HTTP or HTTPS port (for example `name_connect` to `http_port_t` on 443), the Fail2ban action cannot reach the callback URL.
 
 On RHEL, Rocky Linux, AlmaLinux, and similar:
 
@@ -190,16 +190,16 @@ Then trigger a test ban and check `audit.log` or `sealert` again. This is the sa
 
 ### Step 4: Verify the callback secret
 
-Every callback must include the `X-Callback-Secret` header, and the value must match what the UI expects. The current secret is visible under **Settings -> General Settings -> Callback Secret** (with a show/hide toggle), or in the container environment.
+Every callback must include the `X-Callback-Secret` header, and the value must match what the UI expects. The UI does not display the stored secret: the **Callback secret** field under **Settings -> General** stays masked, and **Show secret** only reports that the secret is stored on the server. If you set the secret yourself, it is in the `CALLBACK_SECRET` variable of the container or service environment.
 
 ```bash
 # Secret used by the action file:
 grep "X-Callback-Secret" /etc/fail2ban/action.d/ui-custom-action.conf
 
-# Compare with the secret shown in the UI settings
+# Compare with CALLBACK_SECRET, or with the action file of a server whose events arrive
 ```
 
-If they do not match, save the server again under **Manage Servers** to re-deploy the action file, or update the secret in the action file manually and restart Fail2Ban.
+If they do not match, save the server again under **Manage servers** to re-deploy the action file, or update the secret in the action file manually and restart Fail2ban.
 
 ### Step 5: Simulate a ban notification with curl
 
@@ -253,15 +253,15 @@ curl -v -X POST http://$FAIL2BAN_UI_HOST:8080/api/unban \
   }'
 ```
 
-### Step 6: Check what Fail2Ban is actually sending
+### Step 6: Check what Fail2ban is actually sending
 
-If the curl test works but real bans still do not show up, Fail2Ban itself might not execute the action correctly:
+If the curl test works but real bans still do not show up, Fail2ban itself might not execute the action correctly:
 
 ```bash
 # Trigger a real ban (use a test jail or a test IP):
 fail2ban-client set sshd banip 198.51.100.1
 
-# Watch the Fail2Ban log for errors:
+# Watch the Fail2ban log for errors:
 tail -f /var/log/fail2ban.log
 
 # Look for lines like:
@@ -269,9 +269,9 @@ tail -f /var/log/fail2ban.log
 #   WARNING ... Command ... failed
 ```
 
-The callback runs detached from Fail2Ban, so a slow or unreachable UI never delays the next ban. As a consequence, Fail2Ban does not log a failed **delivery**: a missing `jq` or a TLS error only shows up when you run the command manually, as described next.
+The callback runs detached from Fail2ban, so a slow or unreachable UI never delays the next ban. As a consequence, Fail2ban does not log a failed **delivery**: a missing `jq` or a TLS error only shows up when you run the command manually, as described next.
 
-You can also run the exact `curl` command from the action file manually. Extract it, substitute the Fail2Ban variables (`<ip>`, `<name>`, and so on) with real values, and drop the surrounding `( ... ) </dev/null >/dev/null 2>&1 &` so that errors are printed:
+You can also run the exact `curl` command from the action file manually. Extract it, substitute the Fail2ban variables (`<ip>`, `<name>`, and so on) with real values, and drop the surrounding `( ... ) </dev/null >/dev/null 2>&1 &` so that errors are printed:
 
 ```bash
 grep -A5 "actionban" /etc/fail2ban/action.d/ui-custom-action.conf
@@ -281,9 +281,9 @@ Running it in a shell reveals whether `jq` is missing, `curl` has TLS issues, an
 
 * **`jq` not installed.** The action file uses `jq` to build the JSON. Install it: `dnf install jq` or `apt install jq`.
 * **TLS certificate issues.** Configure a trusted certificate chain. `CALLBACK_INSECURE_TLS=true` explicitly enables `-k` for HTTPS callbacks when certificate verification must be disabled.
-* **Fail2Ban has not loaded the change.** The UI validates configuration and reloads Fail2Ban after synchronizing it. Check for a pending sync or reload error before attempting a manual reload.
+* **Fail2ban has not loaded the change.** The UI validates configuration and reloads Fail2ban after synchronizing it. Check for a pending sync or reload error before attempting a manual reload.
 
-### Step 7: Check the Fail2Ban UI logs
+### Step 7: Check the Fail2ban-UI logs
 
 The UI logs every incoming callback:
 
@@ -300,15 +300,15 @@ journalctl -u fail2ban-ui -f
 #   JSON parsing error ...
 ```
 
-With debug mode enabled in the UI settings, the raw JSON body of every incoming callback is logged as well.
+With **Debug log** turned on under **Settings -> General**, the raw JSON body of every incoming callback is logged as well.
 
 Configured secrets and callback authentication headers are redacted from application and browser console logs. The browser console stream is restricted to administrators. Debug mode is not required for SSH connection, tunnel health, or config sync failures. Callback retries are bounded; they cannot recover events after a prolonged outage because there is no persistent outbound queue.
 
 ### Step 8: Verify that the serverId resolves
 
-The callback payload includes a `serverId`, which the UI uses to match the event to a configured server. If it matches no known server, the callback is rejected.
+The callback payload includes a `serverId`, which the UI uses to match the event to a configured server. If the `serverId` matches no known server, or the server is disabled, the callback is rejected. A callback without `serverId` is matched by the reported hostname and falls back to the default server.
 
-Check that the `serverId` in the action file matches the server ID shown under **Settings -> Manage Servers**:
+Check that the `serverId` in the action file matches the **Server-ID** of the server. To see it, open **Manage servers** and click **Edit** on the server, or query the API:
 
 ```bash
 curl -s http://$FAIL2BAN_UI_HOST:8080/api/servers \
@@ -318,10 +318,10 @@ curl -s http://$FAIL2BAN_UI_HOST:8080/api/servers \
 ### Quick reference: end-to-end callback flow
 
 ```
-Fail2Ban detects an intrusion
+Fail2ban detects an intrusion
   -> triggers actionban in ui-custom-action.conf
     -> curl POST /api/ban with JSON payload + X-Callback-Secret header
-      -> Fail2Ban UI validates the secret
+      -> Fail2ban-UI validates the secret
         -> validates the IP format
           -> resolves the server (by serverId)
             -> stores the event in SQLite (ban_events)
@@ -332,7 +332,7 @@ Fail2Ban detects an intrusion
 
 If any step fails, the chain stops and the event does not appear in the UI.
 
-### Restored bans after a Fail2Ban service restart
+### Restored bans after a Fail2ban service restart
 
 The generated action file `/etc/fail2ban/action.d/ui-custom-action.conf` sets:
 
@@ -340,22 +340,22 @@ The generated action file `/etc/fail2ban/action.d/ui-custom-action.conf` sets:
 norestored = 1
 ```
 
-With `norestored = 1`, Fail2Ban skips `actionban` and `actionunban` for ban events that are marked as *restored*. Why this is set, and what it means:
+With `norestored = 1`, Fail2ban skips `actionban` and `actionunban` for ban events that are marked as *restored*. Why this is set, and what it means:
 
-* After a Fail2Ban service restart, previously active blocks are loaded back from the persistence storage. Those bans are treated as restored, not as fresh bans in the current process. This is intended behavior - re-running the actions would flood the UI and any connected log-management system with duplicate events.
-* As a consequence, if you unban one of those restored IPs, Fail2Ban does *not* execute `actionunban`. Fail2Ban UI never receives the `POST /api/unban`, so no unban toast and no new row under "Recent stored events" appears.
+* After a Fail2ban service restart, previously active blocks are loaded back from the persistence storage. Those bans are treated as restored, not as fresh bans in the current process. This is intended behavior - re-running the actions would flood the UI and any connected log-management system with duplicate events.
+* As a consequence, if you unban one of those restored IPs, Fail2ban does *not* execute `actionunban`. Fail2ban-UI never receives the `POST /api/unban`, so no unban toast and no new row under "Recent stored events" appears.
 * Bans created *after* the last restart, and unbanned *without* another restart in between, go through the normal action pipeline. For those, ban and unban callbacks behave as expected.
 
-The symptom "unban works, but the UI only records unbans for *new* blocks" therefore matches `norestored = 1` combined with a Fail2Ban restart between the original ban and the unban.
+The symptom "unban works, but the UI only records unbans for *new* blocks" therefore matches `norestored = 1` combined with a Fail2ban restart between the original ban and the unban.
 
 ### The Logs button stays grey
 
-The **Logs** button shows the log lines that the ban action sent with the event. The action collects them on the Fail2Ban host at the moment of the ban. It searches the jail's `logpath` for the banned IP, newest lines first and up to `grepmax` lines (default 200). If that finds nothing, it searches the systemd journal of the last day. Fail2Ban UI does not read log files for this, so mounting logs into the Fail2Ban UI container does not change it.
+The **Logs** button shows the log lines that the ban action sent with the event. The action collects them on the Fail2ban host at the moment of the ban. It searches the jail's `logpath` for the banned IP, newest lines first and up to `grepmax` lines (default 200). If that finds nothing, it searches the systemd journal of the last day. Fail2ban-UI does not read log files for this, so mounting logs into the Fail2ban-UI container does not change it.
 
 The button stays grey when an event arrived without log lines, for example:
 
 * The jail calls `ui-custom-action` directly without a `logpath`. The action then searches `/dev/null`. Use `action = %(action_mwlg)s`, which passes the jail's log path, or pass it yourself: `ui-custom-action[logpath="%(logpath)s"]`.
-* The jail reads the systemd journal (`backend = systemd`), but the Fail2Ban host or container has no `journalctl` or no access to the journal.
+* The jail reads the systemd journal (`backend = systemd`), but the Fail2ban host or container has no `journalctl` or no access to the journal.
 
 Events that were stored without log lines keep a grey button. A fix applies to new bans.
 
@@ -363,10 +363,10 @@ Events that were stored without log lines keep a grey button. A fix applies to n
 
 ### Alerts not sent (any provider)
 
-1. Verify that alerts are enabled for the event type (ban and/or unban) under **Settings -> Alert Settings**. New installations start with alerts disabled.
+1. Verify that **Alerts for bans** or **Alerts for unbans** is on under **Settings -> Alerts**. New installations start with alerts disabled.
 2. Check which alert provider is selected, and re-check all settings of the active provider. The email provider needs a destination address, an SMTP host, and a sender address; without them the UI skips email alerts and logs a warning.
 3. Check the country filter: if specific countries are selected, only IPs geolocated to those countries trigger alerts. Set it to `ALL` to alert on every event.
-4. Confirm the dispatch in the Fail2Ban UI logs (enable debug logging for more detail):
+4. Confirm the dispatch in the Fail2ban-UI logs (enable debug logging for more detail):
 
 ```bash
 podman logs -f fail2ban-ui
@@ -374,7 +374,7 @@ podman logs -f fail2ban-ui
 # Successful email alert:
 #   sendEmail: Successfully sent email to ...
 # Successful webhook:
-#   Webhook alert sent successfully
+#   Webhook alert sent: POST https://example.com/hook -> 200
 # Successful Elasticsearch:
 #   Elasticsearch alert indexed: https://es.example.com:9200/logs-fail2ban_ui.events-default/_doc?require_data_stream=true -> 201
 ```
@@ -383,18 +383,18 @@ podman logs -f fail2ban-ui
 
 This typically happens because a real ban alert looks different from a test email - it contains IPs, special characters, and possibly attack payloads, which can trigger spam filtering. Check:
 
-* The Fail2Ban UI logs show "Successfully sent email" for the ban event. If so, the problem is not on the Fail2Ban UI side.
+* The Fail2ban-UI logs show "Successfully sent email" for the ban event. If so, the problem is not on the Fail2ban-UI side.
 * The email may be landing in spam. Check the spam or junk folder.
-* Some SMTP servers, especially Office365, are strict about message formatting. Fail2Ban UI uses `\r\n` line endings and includes `Message-ID` and `Date` headers for compliance, but strict policies may still require a whitelist entry in the company's spam policy. Make sure you run the latest version.
+* Some SMTP servers, especially Office365, are strict about message formatting. Fail2ban-UI uses `\r\n` line endings and includes `Message-ID` and `Date` headers for compliance, but strict policies may still require a whitelist entry in the company's spam policy. Make sure you run the latest version.
 
 ### Webhook: HTTP 400 or connection errors
 
 Common causes:
 
 * **ntfy returns 400 "topic invalid".** ntfy requires the topic in the URL path, for example `https://ntfy.sh/fail2ban-alerts`, not just the base URL. With JSON payloads, the topic must be either in the URL path or in the JSON body as a `topic` field.
-* **Connection refused.** The webhook URL is not reachable from the Fail2Ban UI host. Test with curl from the same host or container.
-* **401/403.** The endpoint requires authentication. Add the appropriate header in the Custom Headers field, for example `Authorization: Bearer <token>`.
-* **TLS certificate errors.** For self-signed endpoints, enable **Skip TLS Verification**.
+* **Connection refused.** The webhook URL is not reachable from the Fail2ban-UI host. Test with curl from the same host or container.
+* **401/403.** The endpoint requires authentication. Add the appropriate header in the **Custom headers** field, for example `Authorization: Bearer <token>`.
+* **TLS certificate errors.** For self-signed endpoints, enable **Skip TLS certificate verification**.
 
 Manual test:
 
@@ -408,12 +408,12 @@ curl -v -X POST https://your-webhook-url \
 
 Common causes:
 
-* **Connection refused / timeout.** Verify that the Elasticsearch URL is reachable from the Fail2Ban UI host.
+* **Connection refused / timeout.** Verify that the Elasticsearch URL is reachable from the Fail2ban-UI host.
 * **401 Unauthorized.** API key or credentials are incorrect. Verify the key in Kibana under **Stack Management -> API Keys**.
 * **Denied writing (403).** The API key lacks the `create_doc` and `auto_configure` privileges on the data stream. Keys created for the old `fail2ban-events-*` indices can't write to `logs-fail2ban_ui.events-*`; create a new key as described in [alert-providers.md](alert-providers.md#2-create-an-api-key).
 * **Not a data stream (404).** The configured name is a plain index, or no index template with data streams enabled matches it. Use the default `logs-fail2ban_ui.events-default`, or create a data stream template for your name.
 * **Unrecognized parameter `require_data_stream` (400).** Elasticsearch is older than 8.13. Upgrade the cluster.
-* **Unexpected field types.** Without the Fail2Ban UI index template, the built-in `logs-*-*` template maps fields dynamically. Create the template as described in [alert-providers.md](alert-providers.md#elasticsearch-setup); it applies to backing indices created afterwards, so roll the data stream over with `POST logs-fail2ban_ui.events-default/_rollover`.
+* **Unexpected field types.** Without the Fail2ban-UI index template, the built-in `logs-*-*` template maps fields dynamically. Create the template as described in [alert-providers.md](alert-providers.md#elasticsearch-setup); it applies to backing indices created afterwards, so roll the data stream over with `POST logs-fail2ban_ui.events-default/_rollover`.
 
 Manual test:
 
@@ -444,9 +444,9 @@ Symptoms often mention `iptables (nf_tables)` or action startup errors. Use a ba
 
 ## Banned IPs pass the firewall after a jail stops (nftables)
 
-All nftables jails share one table, `inet f2b-table`. When a jail stops, the `nftables` action of Fail2Ban 1.1.0 runs `grep -P` to check whether other jails still have sets in that table. Busybox `grep` in Alpine based containers, such as `linuxserver/fail2ban` and the agent image, has no `-P`, and SELinux denies it to Fail2Ban on RHEL. The check fails, and the action deletes the whole table with the sets of all other jails. Fail2Ban still lists the bans, but the firewall no longer blocks them. A jail stops when you disable or delete it, and when the UI restarts a single jail after a ban action change.
+All nftables jails share one table, `inet f2b-table`. When a jail stops, the `nftables` action of Fail2ban 1.1.0 runs `grep -P` to check whether other jails still have sets in that table. Busybox `grep` in Alpine based containers, such as `linuxserver/fail2ban` and the agent image, has no `-P`, and SELinux denies it to Fail2ban on RHEL. The check fails, and the action deletes the whole table with the sets of all other jails. Fail2ban still lists the bans, but the firewall no longer blocks them. A jail stops when you disable or delete it, and when the UI restarts a single jail after a ban action change.
 
-Fail2Ban UI prevents this with `action.d/nftables.local`, which replaces the two commands with the fixed versions from Fail2Ban 1.1.1. The UI writes it together with `ui-custom-action.conf`, and the agent before each reload or restart. The file is removed again once `nftables.conf` no longer uses `grep -P`. If you maintain your own `nftables.local`, the UI leaves it alone and logs a warning; copy the two commands into your file.
+Fail2ban-UI prevents this with `action.d/nftables.local`, which replaces the two commands with the fixed versions from Fail2ban 1.1.1. The UI writes it together with `ui-custom-action.conf`, and the agent before each reload or restart. The file is removed again once `nftables.conf` no longer uses `grep -P`. If you maintain your own `nftables.local`, the UI leaves it alone and logs a warning; copy the two commands into your file.
 
 To check a host, compare the bans of a jail with its firewall set:
 
@@ -455,7 +455,7 @@ fail2ban-client get <jail> banip
 nft list set inet f2b-table addr-set-<jail>
 ```
 
-If the set is missing or holds fewer addresses, restart Fail2Ban. It restores the bans from its database.
+If the set is missing or holds fewer addresses, restart Fail2ban. It restores the bans from its database.
 
 ## OIDC login problems
 
@@ -467,7 +467,7 @@ Check:
 
 ```bash
 podman logs fail2ban-ui
-# Enable debug logging through the environment or the web UI for more detail.
+# For more detail, turn on "Debug log" under Settings > General.
 ```
 
 ## WebSocket not connecting
@@ -475,7 +475,7 @@ podman logs fail2ban-ui
 If real-time dashboard updates - ban and unban events appearing without a page refresh - do not work, check:
 
 * The browser console for WebSocket errors (F12 -> Console).
-* The WebSocket status indicator in the UI footer.
+* The WebSocket status indicator in the UI header.
 * The reverse proxy, if one is used, supports WebSocket upgrades.
 
 Common causes:
@@ -512,7 +512,7 @@ Expected output: `ok`. Any other output indicates a problem - investigate filesy
 
 ### Database growing large
 
-The `ban_events` table dominates the file size. Check the configured retention window under **Settings -> Alert Settings -> Event Retention (Days)** - the default is 180, and `0` disables pruning entirely. Pruning runs at startup and then every 24 hours; look for `Pruned N ban events older than D days` in the log.
+The `ban_events` table dominates the file size. Check the configured retention window under **Settings -> Data and enrichment -> Event retention (days)** - the default is 180, and `0` disables pruning entirely. Pruning runs at startup and then every 24 hours; look for `Pruned N ban events older than D days` in the log.
 
 Reducing the window does not shrink the file on its own. To reclaim the space, stop the service and run:
 
@@ -520,7 +520,7 @@ Reducing the window does not shrink the file on its own. To reclaim the space, s
 sqlite3 /opt/fail2ban-ui/fail2ban-ui.db "VACUUM;"
 ```
 
-See [configuration.md](configuration.md#event-retention-ui-managed).
+See [configuration.md](configuration.md#event-retention).
 
 ### Event searches return nothing or are slow
 
