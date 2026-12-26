@@ -68,6 +68,18 @@ func TestValidateAbsolutePath(t *testing.T) {
 	}
 }
 
+func TestCheckedAbsolutePath(t *testing.T) {
+	const key = "/config/.ssh/id_rsa"
+	if got, err := CheckedAbsolutePath(key, "path"); err != nil || got != key {
+		t.Errorf("CheckedAbsolutePath(%q) = %q, %v; want the path unchanged", key, got, err)
+	}
+	for _, p := range []string{"", "relative/path", "/etc/../etc/passwd", "/etc/fail2ban\x00", "/etc/f;oo"} {
+		if got, err := CheckedAbsolutePath(p, "path"); err == nil || got != "" {
+			t.Errorf("CheckedAbsolutePath(%q) = %q, %v; want an error and no path", p, got, err)
+		}
+	}
+}
+
 func TestValidatePort(t *testing.T) {
 	for _, p := range []int{0, 1, 22, 65535} {
 		if err := ValidatePort(p); err != nil {

@@ -21,7 +21,6 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -115,10 +114,11 @@ func (m *mikrotikIntegration) runCommand(req Request, command string) error {
 		authMethods = append(authMethods, ssh.Password(cfg.Password))
 	}
 	if cfg.SSHKeyPath != "" {
-		if err := shared.ValidateAbsolutePath(cfg.SSHKeyPath, "mikrotik ssh key path"); err != nil {
+		keyPath, err := shared.CheckedAbsolutePath(cfg.SSHKeyPath, "mikrotik ssh key path")
+		if err != nil {
 			return err
 		}
-		key, err := os.ReadFile(filepath.Clean(cfg.SSHKeyPath))
+		key, err := os.ReadFile(keyPath)
 		if err != nil {
 			return fmt.Errorf("failed to read mikrotik ssh key: %w", err)
 		}

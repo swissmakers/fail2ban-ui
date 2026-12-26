@@ -73,6 +73,17 @@ func ValidateAbsolutePath(path, label string) error {
 	return nil
 }
 
+// Returns path only after it passed ValidateAbsolutePath, so callers open exactly the value that was checked.
+func CheckedAbsolutePath(path, label string) (string, error) {
+	if err := ValidateAbsolutePath(path, label); err != nil {
+		return "", err
+	}
+	if !absPathRe.MatchString(path) {
+		return "", fmt.Errorf("%s cannot be empty", label)
+	}
+	return path, nil
+}
+
 func ValidateServerFields(srv Fail2banServer) error {
 	if srv.ID != "" {
 		if err := ValidateServerID(srv.ID); err != nil {

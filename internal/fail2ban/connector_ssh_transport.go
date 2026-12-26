@@ -388,11 +388,12 @@ func (sc *SSHConnector) sshKeyDir() string {
 	if sc.server.SSHKeyPath == "" {
 		return ""
 	}
-	if err := shared.ValidateAbsolutePath(sc.server.SSHKeyPath, "sshKeyPath"); err != nil {
+	keyPath, err := shared.CheckedAbsolutePath(sc.server.SSHKeyPath, "sshKeyPath")
+	if err != nil {
 		debugf("ignoring invalid sshKeyPath for %s: %v", sc.server.Name, err)
 		return ""
 	}
-	return filepath.Dir(filepath.Clean(sc.server.SSHKeyPath))
+	return filepath.Dir(keyPath)
 }
 
 func (sc *SSHConnector) sshControlDir() string {
