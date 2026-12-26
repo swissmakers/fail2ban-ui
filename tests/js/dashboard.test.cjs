@@ -117,6 +117,45 @@ test('a newly confirmed snapshot invalidates expanded IP pages after missed call
   assert.deepEqual(Object.keys(h.context.jailBannedState), []);
 });
 
+test('every banned IP is one line with its own Unban', () => {
+  const h = harness();
+  h.context.isThreatIntelEnabled = () => false;
+  const ips = ['192.0.2.1', '255.255.255.255', '2001:db8:85a3:8d3:1319:8a2e:370:7348'];
+  h.context.jailBannedState = { sshd: { ips, total: 5, hasMore: true, loading: false, loadedQuery: '', error: null, lastErrorAt: 0 } };
+  const html = h.context.renderBannedIPs('sshd');
+  const lines = html.split('<div class="banned-ip-item').slice(1);
+  assert.equal(lines.length, ips.length);
+  lines.forEach((line, i) => {
+    assert.ok(line.includes('data-ip="' + ips[i] + '"'));
+    assert.ok(line.includes("unbanIP('sshd', '" + ips[i] + "')"));
+    assert.ok(line.includes('aria-label="Unban ' + ips[i] + '"'), 'a screen reader hears which IP the button unbans');
+  });
+  assert.match(html, /Show 2 more/);
+  h.context.jailBannedState.sshd = { ips: [], total: 0, hasMore: false, loading: false, loadedQuery: '', error: 'Timeout', lastErrorAt: 1 };
+  assert.match(h.context.renderBannedIPs('sshd'), /Timeout/);
+});
+
+test('new server data keeps the hits of a search on the screen until the new ones arrive', async () => {
+  const h = harness();
+  h.context.withServerParam = url => url;
+  const hit = { ips: ['192.0.2.1'], total: 1, hasMore: false, loading: false, loadedQuery: '192.0.2.1', error: null, lastErrorAt: 0 };
+  h.context.latestSummary = snapshot('a');
+  h.context.bannedIPsFilterText = '192.0.2.1';
+  h.context.jailBannedState = { sshd: hit };
+  const pending = h.context.fetchSummaryData();
+  h.requests[0].resolve(snapshot('a', { observedAt: '2026-10-06T10:10:00Z' }));
+  await pending;
+  assert.deepEqual(h.context.jailBannedState.sshd.ips, ['192.0.2.1']);
+  assert.equal(h.context.jailBannedState.sshd.outdated, true);
+
+  const refresh = h.context.fetchJailBannedIPs('sshd', { append: false, skipCellRender: true });
+  assert.match(h.context.renderBannedIPs('sshd'), /192\.0\.2\.1/, 'no loading text while the new hits are on their way');
+  h.requests[h.requests.length - 1].resolve({ bannedIPs: [], total: 0, hasMore: false });
+  await refresh;
+  assert.deepEqual(h.context.jailBannedState.sshd.ips, []);
+  assert.equal(h.context.jailBannedState.sshd.outdated, false);
+});
+
 test('new server data refreshes an open jail manager without repeated requests for unchanged data', () => {
   const h = harness();
   const refreshes = [];

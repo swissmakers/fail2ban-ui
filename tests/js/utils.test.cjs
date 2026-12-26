@@ -196,7 +196,7 @@ test('renderEmptyState renders a heading line, one sentence and one action', () 
   });
   assert.match(html, /<p class="text-base font-semibold text-gray-800" data-i18n="dashboard.no_enabled_servers_title">No server enabled<\/p>/);
   assert.match(html, /<p class="mt-1 text-sm text-gray-500">Enable a server\.<\/p>/);
-  assert.match(html, /<button type="button" class="mt-4 bg-blue-600[^"]*" onclick="openServerManager\(\)" data-i18n="dashboard.manage_servers">Manage servers<\/button>/);
+  assert.match(html, /<button type="button" class="btn btn-primary mt-4" onclick="openServerManager\(\)" data-i18n="dashboard.manage_servers">Manage servers<\/button>/);
   assert.equal((html.match(/<button/g) || []).length, 1);
   const compact = display.renderEmptyState({ compact: true, title: 'No matching events', body: 'Search "<x>".' });
   assert.match(compact, /text-sm font-semibold/);
