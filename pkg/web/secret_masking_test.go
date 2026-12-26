@@ -25,6 +25,7 @@ import (
 func TestMaskAppSettingsSecrets(t *testing.T) {
 	s := config.AppSettings{CallbackSecret: "topsecret"}
 	s.SMTP.Password = "pw"
+	s.AdvancedActions.BanIP.Password = "banip-pw"
 	s.Webhook.Headers = map[string]string{"Authorization": "Bearer xyz"}
 
 	masked := maskAppSettingsSecrets(s)
@@ -34,6 +35,9 @@ func TestMaskAppSettingsSecrets(t *testing.T) {
 	}
 	if masked.SMTP.Password != secretMaskSentinel {
 		t.Errorf("smtp password not masked: %q", masked.SMTP.Password)
+	}
+	if masked.AdvancedActions.BanIP.Password != secretMaskSentinel {
+		t.Errorf("banip password not masked: %q", masked.AdvancedActions.BanIP.Password)
 	}
 	if masked.Webhook.Headers["Authorization"] != secretMaskSentinel {
 		t.Errorf("webhook header not masked: %q", masked.Webhook.Headers["Authorization"])
@@ -54,11 +58,13 @@ func TestMaskEmptySecretStaysEmpty(t *testing.T) {
 func TestRestoreMaskedSecrets(t *testing.T) {
 	stored := config.AppSettings{CallbackSecret: "stored-secret"}
 	stored.SMTP.Password = "stored-pw"
+	stored.AdvancedActions.BanIP.Password = "stored-banip-pw"
 	stored.Webhook.Headers = map[string]string{"Authorization": "Bearer stored"}
 
 	// Client leaves callback secret unchanged (sentinel) but rotates SMTP password.
 	req := config.AppSettings{CallbackSecret: secretMaskSentinel}
 	req.SMTP.Password = "new-pw"
+	req.AdvancedActions.BanIP.Password = secretMaskSentinel
 	req.Webhook.Headers = map[string]string{"Authorization": secretMaskSentinel}
 
 	restoreMaskedSecrets(&req, stored)
@@ -68,6 +74,9 @@ func TestRestoreMaskedSecrets(t *testing.T) {
 	}
 	if req.SMTP.Password != "new-pw" {
 		t.Errorf("changed secret should be kept, got %q", req.SMTP.Password)
+	}
+	if req.AdvancedActions.BanIP.Password != "stored-banip-pw" {
+		t.Errorf("unchanged banip password should be restored, got %q", req.AdvancedActions.BanIP.Password)
 	}
 	if req.Webhook.Headers["Authorization"] != "Bearer stored" {
 		t.Errorf("unchanged header should be restored, got %q", req.Webhook.Headers["Authorization"])
@@ -84,6 +93,7 @@ func settingsWithAllSecrets() (config.AppSettings, map[string]func(*config.AppSe
 		"Elasticsearch.APIKey":   func(s *config.AppSettings) *string { return &s.Elasticsearch.APIKey },
 		"Elasticsearch.Password": func(s *config.AppSettings) *string { return &s.Elasticsearch.Password },
 		"Mikrotik.Password":      func(s *config.AppSettings) *string { return &s.AdvancedActions.Mikrotik.Password },
+		"BanIP.Password":         func(s *config.AppSettings) *string { return &s.AdvancedActions.BanIP.Password },
 		"PfSense.APIToken":       func(s *config.AppSettings) *string { return &s.AdvancedActions.PfSense.APIToken },
 		"OPNsense.APIKey":        func(s *config.AppSettings) *string { return &s.AdvancedActions.OPNsense.APIKey },
 		"OPNsense.APISecret":     func(s *config.AppSettings) *string { return &s.AdvancedActions.OPNsense.APISecret },
