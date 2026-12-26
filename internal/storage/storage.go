@@ -1802,7 +1802,7 @@ ON CONFLICT(ip, integration) DO UPDATE SET
 	status = excluded.status,
 	details = excluded.details,
 	message = excluded.message,
-	server_id = excluded.server_id,
+	server_id = CASE WHEN excluded.server_id != '' THEN excluded.server_id ELSE permanent_blocks.server_id END,
 	updated_at = excluded.updated_at`
 
 	_, err := db.ExecContext(ctx, query,
