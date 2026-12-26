@@ -374,10 +374,21 @@ END;`
 	ftsAvailable = true
 }
 
+// Value of PRAGMA user_version once all timestamps are RFC3339
+const timestampsMigratedVersion = 1
+
 // Rewrites legacy Go-default timestamps ("2006-01-02 15:04:05.999999999 +0000 UTC")
 // to RFC3339 so occurred_at / created_at compare correctly as strings and the
 // occurred_at indexes stay usable.
+// Finding such rows reads the whole table, so a finished run is noted in the database and not repeated on later starts.
 func migrateLegacyTimestamps(ctx context.Context) error {
+	var version int
+	if err := db.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
+		return fmt.Errorf("failed to read the database version: %w", err)
+	}
+	if version >= timestampsMigratedVersion {
+		return nil
+	}
 	for _, column := range []string{"occurred_at", "created_at"} {
 		query := fmt.Sprintf(
 			`UPDATE ban_events SET %[1]s = replace(substr(%[1]s, 1, length(%[1]s)-10), ' ', 'T') || 'Z' WHERE %[1]s LIKE '%% +0000 UTC'`,
@@ -390,6 +401,9 @@ func migrateLegacyTimestamps(ctx context.Context) error {
 		if affected, err := res.RowsAffected(); err == nil && affected > 0 {
 			log.Printf("Migrated %d legacy %s timestamps to RFC3339", affected, column)
 		}
+	}
+	if _, err := db.ExecContext(ctx, fmt.Sprintf(`PRAGMA user_version = %d`, timestampsMigratedVersion)); err != nil {
+		return fmt.Errorf("failed to save the database version: %w", err)
 	}
 	return nil
 }
@@ -1737,12 +1751,13 @@ CREATE INDEX IF NOT EXISTS idx_ban_events_occurred_at ON ban_events(occurred_at)
 CREATE INDEX IF NOT EXISTS idx_ban_events_ip ON ban_events(ip);
 CREATE INDEX IF NOT EXISTS idx_ban_events_server_jail_occurred_at ON ban_events(server_id, jail, occurred_at);
 CREATE INDEX IF NOT EXISTS idx_ban_events_occurred_at_ip ON ban_events(occurred_at, ip, country, event_type, server_id);
-CREATE INDEX IF NOT EXISTS idx_ban_events_server_occurred_at ON ban_events(server_id, occurred_at);
+CREATE INDEX IF NOT EXISTS idx_ban_events_server_occurred_at_type ON ban_events(server_id, occurred_at, event_type);
 CREATE INDEX IF NOT EXISTS idx_ban_events_country ON ban_events(country);
 
 CREATE INDEX IF NOT EXISTS idx_perm_blocks_updated_at ON permanent_blocks(updated_at);
 
 DROP INDEX IF EXISTS idx_ban_events_server_id;
+DROP INDEX IF EXISTS idx_ban_events_server_occurred_at;
 DROP INDEX IF EXISTS idx_perm_blocks_status;
 `
 
