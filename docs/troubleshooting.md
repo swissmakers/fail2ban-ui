@@ -140,7 +140,7 @@ The UI synchronizes this file on startup, after callback settings change, when a
 
 Two values are expected to differ from the global callback URL:
 
-- Servers with **Enable reverse tunnel for events** turned on carry `http://localhost:<tunnel port><BASE_PATH>`. That is correct, see [Reverse SSH tunnel for callbacks](configuration.md#reverse-ssh-tunnel-for-callbacks). Their status also reports callback health through the tunnel, including authentication and routing failures.
+- Servers with **Reverse tunnel** turned on carry `http://localhost:<tunnel port><BASE_PATH>`. That is correct, see [Reverse SSH tunnel for callbacks](configuration.md#reverse-ssh-tunnel-for-callbacks). Their status also reports callback health through the tunnel, including authentication and routing failures.
 - Servers running the agent have no action file at all. The agent holds its callback configuration itself and refreshes it on every poll.
 
 If the file does not exist or looks wrong, open **Manage servers** on the dashboard and save the server again: saving re-writes the action file and reloads Fail2ban. **Test connection** only reads from the host and never changes it.
@@ -190,7 +190,7 @@ Then trigger a test ban and check `audit.log` or `sealert` again. This is the sa
 
 ### Step 4: Verify the callback secret
 
-Every callback must include the `X-Callback-Secret` header, and the value must match what the UI expects. The UI does not display the stored secret: the **Callback secret** field under **Settings -> General** stays masked, and **Show secret** only reports that the secret is stored on the server. If you set the secret yourself, it is in the `CALLBACK_SECRET` variable of the container or service environment.
+Every callback must include the `X-Callback-Secret` header, and the value must match what the UI expects. The UI never displays the stored secret: the **Callback secret** field under **Settings -> General** stays masked. If you set the secret yourself, it is in the `CALLBACK_SECRET` variable of the container or service environment.
 
 ```bash
 # Secret used by the action file:
@@ -308,7 +308,7 @@ Configured secrets and callback authentication headers are redacted from applica
 
 The callback payload includes a `serverId`, which the UI uses to match the event to a configured server. If the `serverId` matches no known server, or the server is disabled, the callback is rejected. A callback without `serverId` is matched by the reported hostname and falls back to the default server.
 
-Check that the `serverId` in the action file matches the **Server-ID** of the server. To see it, open **Manage servers** and click **Edit** on the server, or query the API:
+Check that the `serverId` in the action file matches the **Server-ID** of the server. To see it, open **Manage servers** and click the server, or query the API:
 
 ```bash
 curl -s http://$FAIL2BAN_UI_HOST:8080/api/servers \

@@ -68,7 +68,7 @@ With a subpath:
 
 ### Reverse SSH tunnel for callbacks
 
-SSH-connected servers can turn on **Enable reverse tunnel for events** in the server form under **Manage servers**. The UI then opens a reverse tunnel (`ssh -R <tunnel port>:localhost:<server port>`) alongside the SSH control connection so callbacks reach the UI even when the managed host cannot connect to it directly (NAT, firewall, isolated DMZ without outbound access). Two ports are involved: the **Tunnel port** is where the remote host listens locally for the fail2ban callbacks, and the **Server port** (**Settings -> General**) is where the UI's HTTP API listens -> the tunnel carries connections from the former to the latter.
+SSH-connected servers can turn on **Reverse tunnel** in the server form under **Manage servers**. The UI then opens a reverse tunnel (`ssh -R <tunnel port>:localhost:<server port>`) alongside the SSH control connection so callbacks reach the UI even when the managed host cannot connect to it directly (NAT, firewall, isolated DMZ without outbound access). Two ports are involved: the **Tunnel port** is where the remote host listens locally for the fail2ban callbacks, and the **Server port** (**Settings -> General**) is where the UI's HTTP API listens -> the tunnel carries connections from the former to the latter.
 
 Each server has its own tunnel port setting. Leave it empty to use the UI bind port (`PORT`, default 8080). If set, it must be between 1024 and 65535. Choose a free port on the remote host. The UI uses `ExitOnForwardFailure=yes`, so an occupied port or rejected forwarding request fails the tunnel connection and produces an operational warning. The tunnel port only affects the remote side; the tunnel always forwards to the UI's configured server port, so a custom tunnel port does not need to match it.
 
@@ -193,7 +193,7 @@ Set the value to `0` to keep events forever. The database then grows without bou
 
 Notes:
 
-* Retention only affects `ban_events`. Permanent-block records are never pruned automatically; clear them with **Clear** in the **Permanent block log** under **Settings -> Advanced actions**, or through `DELETE /api/advanced-actions/blocks`.
+* Retention only affects `ban_events`. Permanent-block records are never pruned automatically; clear them with **Delete this list** under **Settings -> Permanent blocks**, or through `DELETE /api/advanced-actions/blocks`.
 * After a prune the write-ahead log is checkpointed and truncated, but the main database file keeps its allocated size. Run `VACUUM` manually, with the service stopped, if you need to reclaim disk space after shrinking the retention window.
 
 ## Threat intelligence settings (UI-managed)

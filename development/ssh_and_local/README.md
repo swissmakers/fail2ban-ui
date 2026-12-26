@@ -129,9 +129,9 @@ podman logs DEV_fail2ban-ssh
   | Hostname / IP        | `127.0.0.1`                          |
   | Port                 | `2222`                               |
   | SSH user             | `testuser`                           |
-  | SSH private key path | `/config/.ssh/id_rsa` (auto-mounted) |
+  | Private key          | `/config/.ssh/id_rsa` (auto-mounted) |
 
-   Turn on **Enable connector**, click **Save server**, then click **Test connection** on the server in **Registered servers**.
+   Turn on **Server enabled**, click **Save server**, then click **Test connection**.
 
 ## SSH connection details
 

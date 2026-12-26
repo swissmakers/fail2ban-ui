@@ -83,7 +83,7 @@ podman run -d --name fail2ban-ui --network=host \
 
 1. Open `http://localhost:8080`.
 2. On the dashboard, click **Manage servers**.
-3. On the local server, click **Enable**, then **Test connection**.
+3. Click the local server, then **Enable** and **Test connection**.
 
 For Compose, systemd, SELinux, and the remote connectors, see the documentation below.
 
@@ -142,7 +142,7 @@ Typical workflows:
 
 [![Edit jail](screenshots/1.2_Dashboard_Manage_Jails_Edit.png)](screenshots/1.2_Dashboard_Manage_Jails_Edit.png)
 
-Clicking **Edit filter / jail** opens the configuration editor. Edit the jail and filter settings, add or change log paths and test them, then save -> the change is pushed to the managed host and Fail2ban is reloaded.
+Clicking **Edit** next to a jail opens the configuration editor. Edit the jail and filter settings, add or change log paths and test them, then save -> the change is pushed to the managed host and Fail2ban is reloaded.
 
 ### Filter debug
 

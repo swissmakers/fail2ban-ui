@@ -437,7 +437,7 @@ If Fail2ban fails to ban IPs with errors related to iptables or multiport extens
 Symptoms: empty dashboard, no servers visible.
 
 1. On the dashboard, click **Manage servers**.
-2. If Fail2ban runs locally, click **Enable** on the local server.
+2. If Fail2ban runs locally, click the local server, then **Enable**.
 3. Add a remote server over SSH or an API agent.
 4. Verify the server connection status.
 
