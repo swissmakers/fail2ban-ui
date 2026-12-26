@@ -50,8 +50,7 @@ function renderAlienVaultThreatIntel(payload, selectedIP) {
   html += renderThreatIntelHero({
     ip: payload && payload.indicator ? payload.indicator : selectedIP,
     provider: t('threat.provider.alienvault', 'AlienVault OTX'),
-    riskLabel: riskLabel,
-    riskClass: tiClassForReputation(riskLabel),
+    risk: riskLabel,
     cards: [
       { label: t('threat.metric.pulses', 'Pulses'), value: tiValue(pulseCount) },
       { label: t('threat.metric.country', 'Country'), value: tiValue(payload && (payload.country_name || payload.country_code)) },
@@ -60,12 +59,12 @@ function renderAlienVaultThreatIntel(payload, selectedIP) {
     ]
   });
 
-  html += '<section class="threat-intel-section"><h4>' + escapeHtml(t('threat.section.overview', 'Overview')) + '</h4><div class="threat-intel-grid" style="margin-bottom: 0.9rem;">';
+  html += '<section class="threat-intel-section"><h4>' + escapeHtml(t('threat.section.overview', 'Overview')) + '</h4><dl class="facts">';
   html += threatIntelDetailCard(t('threat.field.continent', 'Continent'), tiValue(payload && payload.continent_code));
   html += threatIntelDetailCard(t('threat.field.latitude', 'Latitude'), tiValue(payload && payload.latitude));
   html += threatIntelDetailCard(t('threat.field.longitude', 'Longitude'), tiValue(payload && payload.longitude));
   html += threatIntelDetailCard(t('threat.field.subdivision', 'Subdivision'), tiValue(payload && payload.subdivision));
-  html += '</div>';
+  html += '</dl>';
 
   if (validations.length) {
     html += buildThreatIntelCollapsibleEntries(
@@ -74,7 +73,7 @@ function renderAlienVaultThreatIntel(payload, selectedIP) {
         var name = t('threat.field.validation_name', 'Rule') + ': ' + tiValue(v && v.name);
         var detail = source + ' | ' + name;
         var msg = tiRichTextBlock(v && v.message, selectedIP + '-otx-validation', idx, 220);
-        return '<div class="rounded-md border border-gray-200 bg-white p-2">'
+        return '<div class="threat-entry">'
           + '<p class="text-xs font-semibold text-gray-700">' + escapeHtml(detail) + '</p>'
           + msg
           + '</div>';
@@ -99,11 +98,11 @@ function renderAlienVaultThreatIntel(payload, selectedIP) {
   }
 
   if (relatedIndustries.length || relatedAdversary.length || relatedMalware.length) {
-    html += '<section class="threat-intel-section"><h4>' + escapeHtml(t('threat.section.related_context', 'Related context')) + '</h4><div class="threat-intel-grid">';
+    html += '<section class="threat-intel-section"><h4>' + escapeHtml(t('threat.section.related_context', 'Related context')) + '</h4><dl class="facts">';
     html += threatIntelDetailCard(t('threat.field.industries', 'Industries'), tiJoinList(relatedIndustries));
     html += threatIntelDetailCard(t('threat.field.adversary', 'Adversary'), tiJoinList(relatedAdversary));
     html += threatIntelDetailCard(t('threat.field.malware_families', 'Malware families'), tiJoinList(relatedMalware));
-    html += '</div></section>';
+    html += '</dl></section>';
   }
 
   return html;
@@ -140,8 +139,7 @@ function renderAbuseIPDBThreatIntel(payload, selectedIP) {
   html += renderThreatIntelHero({
     ip: entry.ipAddress || selectedIP,
     provider: t('threat.provider.abuseipdb', 'AbuseIPDB'),
-    riskLabel: riskLabel,
-    riskClass: tiClassForReputation(riskLabel),
+    risk: riskLabel,
     cards: [
       { label: t('threat.metric.abuse_confidence', 'Abuse confidence'), value: tiValue(score) + '%' },
       { label: t('threat.metric.total_reports', 'Total reports'), value: tiValue(entry.totalReports) },
@@ -150,7 +148,7 @@ function renderAbuseIPDBThreatIntel(payload, selectedIP) {
     ]
   });
 
-  html += '<section class="threat-intel-section"><h4>' + escapeHtml(t('threat.section.overview', 'Overview')) + '</h4><div class="threat-intel-grid">';
+  html += '<section class="threat-intel-section"><h4>' + escapeHtml(t('threat.section.overview', 'Overview')) + '</h4><dl class="facts">';
   html += threatIntelDetailCard(t('threat.field.country', 'Country'), tiAbuseCountry(entry));
   html += threatIntelDetailCard(t('threat.field.ip_version', 'IP version'), tiValue(entry.ipVersion));
   html += threatIntelDetailCard(t('threat.field.public_ip', 'Public IP'), tiBool(entry.isPublic));
@@ -159,7 +157,7 @@ function renderAbuseIPDBThreatIntel(payload, selectedIP) {
   html += threatIntelDetailCard(t('threat.field.domain', 'Domain'), tiValue(entry.domain));
   html += threatIntelDetailCard(t('threat.field.usage_type', 'Usage type'), tiValue(entry.usageType));
   html += threatIntelDetailCard(t('threat.field.whitelisted', 'Whitelisted'), tiBool(entry.isWhitelisted));
-  html += '</div></section>';
+  html += '</dl></section>';
 
   html += hostnameSection;
 
@@ -170,20 +168,14 @@ function renderAbuseIPDBThreatIntel(payload, selectedIP) {
   return html;
 }
 
+var THREAT_VERDICT_TINTS = { malicious: 'threat-verdict-red', suspicious: 'threat-verdict-yellow', 'low-risk': 'threat-verdict-green' };
+
+// The verdict and its numbers on the colour of the risk. The dialog title already names the IP.
 function renderThreatIntelHero(opts) {
-  var cards = Array.isArray(opts.cards) ? opts.cards : [];
-  var html = '';
-  html += '<section class="threat-intel-hero ' + escapeHtml(opts.riskClass || '') + '">';
-  html += '  <div class="threat-intel-hero-main">';
-  html += '    <p class="threat-intel-hero-kicker">' + escapeHtml(t('threat.metric.provider', 'Provider')) + ': ' + escapeHtml(tiValue(opts.provider)) + '</p>';
-  html += '    <h4 class="threat-intel-hero-title">' + escapeHtml(tiValue(opts.ip)) + '</h4>';
-  html += '    <p class="threat-intel-hero-subtitle">' + escapeHtml(t('threat.metric.risk', 'Risk')) + ': ' + escapeHtml(tiRiskLabel(opts.riskLabel)) + '</p>';
-  html += '  </div><div class="threat-intel-priority-grid">';
-  cards.forEach(function(card) {
-    html += threatIntelMetricCard(card.label, card.value, 'threat-intel-card-compact');
-  });
-  html += '  </div></section>';
-  return html;
+  return '<div class="threat-verdict ' + THREAT_VERDICT_TINTS[opts.risk] + '">'
+    + '<div class="threat-verdict-head"><strong>' + escapeHtml(tiRiskLabel(opts.risk)) + '</strong>'
+    + '<span>' + escapeHtml(t('threat.modal.source', 'Source: {provider}').replace('{provider}', tiValue(opts.provider))) + '</span></div>'
+    + '<dl class="facts facts-main">' + (opts.cards || []).map(function(card) { return threatIntelDetailCard(card.label, card.value); }).join('') + '</dl></div>';
 }
 
 function buildThreatIntelCollapsibleEntries(entries, selectedIP, suffix, visibleCount) {
@@ -212,7 +204,7 @@ function buildThreatIntelCollapsibleEntries(entries, selectedIP, suffix, visible
     html += '</div>';
     var moreLabel = t('dashboard.banned.show_more', 'Show more') + ' +' + hidden.length;
     var lessLabel = t('dashboard.banned.show_less', 'Hide extra');
-    html += '<button type="button" class="mt-2 text-xs font-semibold text-blue-600 hover:text-blue-800"'
+    html += '<button type="button" class="btn-link mt-2"'
       + ' id="' + toggleId + '"'
       + ' data-more-label="' + escapeHtml(moreLabel) + '"'
       + ' data-less-label="' + escapeHtml(lessLabel) + '"'
@@ -225,20 +217,8 @@ function buildThreatIntelCollapsibleEntries(entries, selectedIP, suffix, visible
   return html;
 }
 
-function threatIntelMetricCard(label, value, extraClass) {
-  return ''
-    + '<div class="threat-intel-card ' + (extraClass || '') + '">'
-    + '  <p class="threat-intel-card-label">' + escapeHtml(label) + '</p>'
-    + '  <p class="threat-intel-card-value">' + escapeHtml(value) + '</p>'
-    + '</div>';
-}
-
 function threatIntelDetailCard(label, value) {
-  return ''
-    + '<div class="threat-intel-card">'
-    + '  <p class="threat-intel-card-label">' + escapeHtml(label) + '</p>'
-    + '  <p class="threat-intel-card-text">' + escapeHtml(value) + '</p>'
-    + '</div>';
+  return '<div class="fact"><dt>' + escapeHtml(label) + '</dt><dd>' + escapeHtml(value) + '</dd></div>';
 }
 
 function renderAbuseIpDbReportItem(report, selectedIP, idx) {
@@ -255,7 +235,7 @@ function renderAbuseIpDbReportItem(report, selectedIP, idx) {
     : countryCode;
   var metaLine = reporterLabel + ': ' + reporterValue + ' | ' + t('threat.field.reporter_id', 'Reporter ID') + ': ' + reporterId;
   var commentHtml = tiRichTextBlock(report && report.comment, selectedIP + '-abuse-report', idx, 260);
-  var html = '<div class="rounded-md border border-gray-200 bg-white p-2">';
+  var html = '<div class="threat-entry">';
   html += '<div class="threat-intel-list-row">';
   html += '  <span>' + escapeHtml(tiDate(report && report.reportedAt)) + '</span>';
   if (categoryLabels.length) {
@@ -281,7 +261,7 @@ function renderOtxPulseItem(pulse, selectedIP, idx) {
   }).filter(Boolean);
   var descriptionHtml = tiRichTextBlock(pulse && pulse.description, selectedIP + '-otx-pulse', idx, 220);
 
-  var html = '<div class="rounded-md border border-gray-200 bg-white p-2">';
+  var html = '<div class="threat-entry">';
   html += '<div class="threat-intel-list-row">';
   html += '  <span>' + escapeHtml(tiValue(pulse && pulse.name)) + '</span>';
   html += '  <strong>' + escapeHtml(tiDate(pulse && pulse.modified)) + '</strong>';
@@ -320,7 +300,7 @@ function renderThreatIntelStringListSection(title, items, selectedIP, suffix) {
   var sectionHtml = '<section class="threat-intel-section"><h4>' + escapeHtml(title) + '</h4>';
   sectionHtml += buildThreatIntelCollapsibleEntries(
     safeItems.map(function(item) {
-      return '<div class="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 break-all">' + escapeHtml(item) + '</div>';
+      return '<div class="threat-entry text-sm text-gray-800 break-all">' + escapeHtml(item) + '</div>';
     }),
     selectedIP,
     suffix
@@ -368,7 +348,7 @@ function tiRichTextBlock(text, baseId, idx, maxChars) {
   return ''
     + '<p id="' + textId + '" class="mt-1 text-xs text-gray-600 whitespace-pre-wrap break-words"'
     + ' data-short="' + escapedShort + '" data-full="' + escapedFull + '" data-expanded="false">' + escapedShort + '</p>'
-    + '<button type="button" id="' + btnId + '" class="mt-1 text-xs font-semibold text-blue-600 hover:text-blue-800"'
+    + '<button type="button" id="' + btnId + '" class="btn-link mt-1"'
     + ' data-more-label="' + escapeHtml(moreLabel) + '" data-less-label="' + escapeHtml(lessLabel) + '"'
     + ' onclick="toggleThreatIntelText(\'' + textId + '\', \'' + btnId + '\')">' + escapeHtml(moreLabel) + '</button>';
 }
@@ -461,13 +441,6 @@ function tiBool(value) {
     return ' - ';
   }
   return value ? t('threat.boolean.yes', 'Yes') : t('threat.boolean.no', 'No');
-}
-
-function tiClassForReputation(risk) {
-  if (risk === 'malicious' || risk === 'suspicious') {
-    return 'threat-intel-card-danger';
-  }
-  return risk === 'low-risk' ? 'threat-intel-card-safe' : '';
 }
 
 function tiRiskLabel(risk) {

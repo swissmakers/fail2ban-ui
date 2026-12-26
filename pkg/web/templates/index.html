@@ -79,7 +79,6 @@
     <symbol id="icon-check-circle" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></symbol>
     <symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></symbol>
     <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
-    <symbol id="icon-chevron-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></symbol>
     <symbol id="icon-cog" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></symbol>
     <symbol id="icon-duplicate" viewBox="0 0 24 24"><path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></symbol>
     <symbol id="icon-exclamation" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></symbol>
@@ -91,7 +90,6 @@
     <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></symbol>
     <symbol id="icon-server" viewBox="0 0 24 24"><path d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></symbol>
     <symbol id="icon-shield-check" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></symbol>
-    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></symbol>
     <symbol id="icon-x" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></symbol>
     <symbol id="icon-x-circle" viewBox="0 0 24 24"><path d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></symbol>
   </svg>
@@ -122,10 +120,10 @@
           </div>
         </div>
         <div class="hidden md:block">
-          <div class="ml-10 flex items-baseline space-x-4 items-center">
-            <a href="#" onclick="showSection('dashboardSection')" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors" data-i18n="nav.dashboard">Dashboard</a>
-            <a href="#" onclick="showSection('filterSection')" data-min-access="admin" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors" data-i18n="nav.filter_debug">Filter debug</a>
-            <a href="#" onclick="showSection('settingsSection')" data-min-access="admin" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors" data-i18n="nav.settings">Settings</a>
+          <div class="ml-10 flex items-center space-x-4">
+            <a href="#" onclick="showSection('dashboardSection')" data-nav-section="dashboardSection" aria-current="page" class="nav-link px-3 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors" data-i18n="nav.dashboard">Dashboard</a>
+            <a href="#" onclick="showSection('filterSection')" data-nav-section="filterSection" data-min-access="admin" class="nav-link px-3 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors" data-i18n="nav.filter_debug">Filter debug</a>
+            <a href="#" onclick="showSection('settingsSection')" data-nav-section="settingsSection" data-min-access="admin" class="nav-link px-3 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors" data-i18n="nav.settings">Settings</a>
             <div id="clockDisplay" class="ml-4 text-sm font-mono">
               <span id="clockTime">--:--:--</span>
             </div>
@@ -156,9 +154,9 @@
     <!-- Mobile menu -->
     <div id="mobileMenu" class="hidden md:hidden">
       <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-        <a href="#" onclick="showSection('dashboardSection')" class="block px-3 py-2 rounded-md text-base font-medium hover:bg-blue-700 transition-colors" data-i18n="nav.dashboard">Dashboard</a>
-        <a href="#" onclick="showSection('filterSection')" data-min-access="admin" class="block px-3 py-2 rounded-md text-base font-medium hover:bg-blue-700 transition-colors" data-i18n="nav.filter_debug">Filter debug</a>
-        <a href="#" onclick="showSection('settingsSection')" data-min-access="admin" class="block px-3 py-2 rounded-md text-base font-medium hover:bg-blue-700 transition-colors" data-i18n="nav.settings">Settings</a>
+        <a href="#" onclick="showSection('dashboardSection')" data-nav-section="dashboardSection" aria-current="page" class="nav-link block px-3 py-2 rounded-md text-base font-medium hover:bg-blue-700 transition-colors" data-i18n="nav.dashboard">Dashboard</a>
+        <a href="#" onclick="showSection('filterSection')" data-nav-section="filterSection" data-min-access="admin" class="nav-link block px-3 py-2 rounded-md text-base font-medium hover:bg-blue-700 transition-colors" data-i18n="nav.filter_debug">Filter debug</a>
+        <a href="#" onclick="showSection('settingsSection')" data-nav-section="settingsSection" data-min-access="admin" class="nav-link block px-3 py-2 rounded-md text-base font-medium hover:bg-blue-700 transition-colors" data-i18n="nav.settings">Settings</a>
         <div id="mobileUserInfoContainer" class="hidden border-t border-blue-500 mt-2 pt-2">
           <div class="px-3 py-2">
             <div class="text-sm font-medium" id="mobileUserDisplayName"></div>
@@ -183,8 +181,7 @@
           <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-blue-600 mb-4">
             <svg class="icon icon-xl text-white" aria-hidden="true" focusable="false"><use href="#icon-lock-closed"></use></svg>
           </div>
-          <h2 class="text-3xl font-bold text-gray-900 mb-2" data-i18n="auth.login_title">Sign in to Fail2ban-UI</h2>
-          <p class="text-sm text-gray-600" data-i18n="auth.login_description">Please authenticate to access the management interface</p>
+          <h2 class="text-2xl font-bold text-gray-900" data-i18n="auth.login_title">Sign in to Fail2ban-UI</h2>
         </div>
         <div id="loginError" class="hidden bg-red-50 border-l-4 border-red-400 text-red-700 px-4 py-3 rounded mb-6">
           <div class="flex">
@@ -196,9 +193,9 @@
             </div>
           </div>
         </div>
-        <div class="mb-6">
-          <button type="button" onclick="handleLogin()" class="w-full flex justify-center items-center py-3 px-4 border border-transparent text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
-            <svg class="icon mr-2" aria-hidden="true" focusable="false"><use href="#icon-login"></use></svg>
+        <div>
+          <button type="button" onclick="handleLogin()" class="btn btn-primary w-full">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-login"></use></svg>
             <span data-i18n="auth.login_button">Sign in with OIDC</span>
           </button>
           <div id="loginLoading" class="hidden text-center py-4">
@@ -207,9 +204,6 @@
               <p class="text-sm text-gray-600 font-medium" data-i18n="auth.logging_in">Redirecting to login...</p>
             </div>
           </div>
-        </div>
-        <div class="pt-6 border-t border-gray-200">
-          <p class="text-xs text-center text-gray-500" data-i18n="auth.oidc_hint">Secure authentication via OpenID Connect</p>
         </div>
       </div>
     </div>
@@ -223,31 +217,24 @@
     <!--                        Dashboard Section START                      -->
     <!-- ******************************************************************* -->
     <div id="dashboardSection">
-      <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-800" data-i18n="dashboard.title">Dashboard</h1>
-          <p id="currentServerSubtitle" class="text-sm text-gray-500 mt-1"></p>
+      <div class="dashboard-head">
+        <h1 class="text-2xl font-bold text-gray-800" data-i18n="dashboard.title">Dashboard</h1>
+        <div id="serverSelectorContainer" class="dashboard-server"></div>
+        {{if not .disableExternalIP}}
+        <div class="dashboard-ip text-sm text-gray-500">
+          <span data-i18n="dashboard.external_ip">Your ext. IP:</span>
+          <button type="button" id="external-ip" class="btn-link" data-i18n="loading">Loading…</button>
         </div>
-        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div id="serverSelectorContainer" class="min-w-[220px]"></div>
-          {{if not .disableExternalIP}}
-          <div class="text-sm text-gray-500 sm:ml-2">
-            <span data-i18n="dashboard.external_ip">Your ext. IP:</span>
-            <span id="external-ip" class="font-medium text-blue-600 cursor-pointer" data-i18n="loading">Loading…</span>
-          </div>
-          {{end}}
-          <div class="flex flex-col sm:flex-row gap-3">
-            <button class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors flex items-center gap-2"
-              data-min-access="admin" onclick="openServerManager()">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-server"></use></svg>
-              <span data-i18n="dashboard.manage_servers">Manage servers</span>
-            </button>
-            <button class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors flex items-center gap-2"
-              data-min-access="admin" onclick="openManageJailsModal()">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-cog"></use></svg>
-              <span data-i18n="dashboard.manage_jails">Manage jails</span>
-            </button>
-          </div>
+        {{end}}
+        <div class="dashboard-actions">
+          <button type="button" class="btn btn-secondary" data-min-access="admin" onclick="openServerManager()">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-server"></use></svg>
+            <span data-i18n="dashboard.manage_servers">Manage servers</span>
+          </button>
+          <button type="button" class="btn btn-primary" data-min-access="admin" onclick="openManageJailsModal()">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-cog"></use></svg>
+            <span data-i18n="dashboard.manage_jails">Manage jails</span>
+          </button>
         </div>
       </div>
       <div id="dashboard"></div>
@@ -265,35 +252,29 @@
 
       <div id="filterNoServer" class="hidden bg-white rounded-lg shadow p-6 mb-6"></div>
 
-      <div id="filterDebugCard" class="bg-white rounded-lg shadow p-6 mb-6">
-        <div class="mb-4 flex justify-between items-end">
-          <div class="flex-1 mr-4">
-            <label for="filterSelect" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="filter_debug.select_filter">Select a filter</label>
-            <div class="flex gap-2">
-              <select id="filterSelect" class="flex-1 border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
-              <button type="button" onclick="deleteFilter()" id="deleteFilterBtn" class="px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled data-i18n-title="filter_debug.delete_filter" title="Delete selected filter" data-i18n-aria-label="filter_debug.delete_filter" aria-label="Delete selected filter">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-trash"></use></svg>
-              </button>
-            </div>
+      <div id="filterDebugCard" class="bg-white rounded-lg shadow p-6 mb-6 space-y-4">
+        <div>
+          <label for="filterSelect" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="filter_debug.filter">Filter</label>
+          <div class="flex items-center gap-4">
+            <select id="filterSelect" class="flex-1 min-w-0 border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+            <button type="button" onclick="deleteFilter()" id="deleteFilterBtn" class="btn btn-danger-quiet" disabled data-i18n="filter_debug.delete">Delete filter</button>
           </div>
         </div>
-        <div class="mb-4">
-          <div class="flex items-center justify-between mb-2">
+        <div>
+          <div class="flex items-end justify-between gap-4 mb-1">
             <label for="filterContentTextarea" class="block text-sm font-medium text-gray-700" data-i18n="filter_debug.filter_content">Filter content</label>
-            <button type="button" id="editFilterContentBtn" onclick="toggleFilterContentEdit()" class="text-sm px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 hidden" data-i18n="filter_debug.edit_filter">Edit</button>
+            <button type="button" id="editFilterContentBtn" onclick="toggleFilterContentEdit()" class="hidden btn-link" data-i18n="filter_debug.edit_filter">Edit</button>
           </div>
-          <p class="text-xs text-gray-500 mb-2" data-i18n="filter_debug.filter_content_hint_readonly">Filter content is shown read-only. Click 'Edit' to modify for testing. Changes are temporary and not saved.</p>
-          <p class="text-xs text-gray-500 mb-2 hidden" id="filterContentHintEditable" data-i18n="filter_debug.filter_content_hint">Edit the filter regex below for testing. Changes are temporary and not saved.</p>
-          <textarea id="filterContentTextarea" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 h-40 font-mono text-sm bg-gray-50" style="min-height: 300px;"
+          <textarea id="filterContentTextarea" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 h-72 font-mono text-sm bg-gray-50"
                     data-i18n-placeholder="filter_debug.filter_content_placeholder" placeholder="Filter content will appear here when a filter is selected..." readonly></textarea>
+          <p id="filterContentHint" class="text-xs text-gray-500 mt-1" data-i18n="filter_debug.edit_hint">Edits are used for this test only and are not saved.</p>
         </div>
-        <div class="mb-4">
-          <label for="logLinesTextarea" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="filter_debug.log_lines">Log lines</label>
-          <textarea id="logLinesTextarea" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 h-40"
-                    data-i18n-placeholder="filter_debug.log_lines_placeholder" placeholder="Enter log lines here..."></textarea>
+        <div>
+          <label for="logLinesTextarea" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="filter_debug.log_lines">Log lines</label>
+          <textarea id="logLinesTextarea" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 h-40 font-mono text-sm"
+                    data-i18n-placeholder="filter_debug.lines_placeholder" placeholder="One log line per row"></textarea>
         </div>
-
-        <button class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 transition-colors" onclick="testSelectedFilter()" data-i18n="filter_debug.test_filter">Test filter</button>
+        <button type="button" class="btn btn-primary" onclick="testSelectedFilter()" data-i18n="filter_debug.test_filter">Test filter</button>
       </div>
 
       <div id="testResults" class="hidden bg-gray-900 rounded-lg shadow p-6 text-white font-mono text-sm"></div>
@@ -305,19 +286,18 @@
     <!--                         Settings Page START                         -->
     <!-- ******************************************************************* -->
     <div id="settingsSection" class="hidden">
-      <h2 class="text-2xl font-bold text-gray-800 mb-2" data-i18n="settings.title">Settings</h2>
-
-      <div id="settingsNav" class="settings-nav sticky top-0 z-30 flex flex-wrap items-center gap-2 py-3 mb-4 border-b border-gray-200">
-        <a href="#settingsGeneral" class="settings-nav-link hidden md:block px-3 py-2 rounded-md text-sm text-gray-700" data-i18n="settings.nav.general">General</a>
-        <a href="#settingsFail2ban" class="settings-nav-link hidden md:block px-3 py-2 rounded-md text-sm text-gray-700" data-i18n="settings.nav.fail2ban">Fail2ban defaults</a>
-        <a href="#settingsAlerts" class="settings-nav-link hidden md:block px-3 py-2 rounded-md text-sm text-gray-700" data-i18n="settings.nav.alerts">Alerts</a>
-        <a href="#settingsData" class="settings-nav-link hidden md:block px-3 py-2 rounded-md text-sm text-gray-700" data-i18n="settings.nav.data">Data and enrichment</a>
-        <a href="#settingsAdvanced" class="settings-nav-link hidden md:block px-3 py-2 rounded-md text-sm text-gray-700" data-i18n="settings.nav.advanced">Advanced actions</a>
-        <span class="flex-1"></span>
+      <h2 class="text-2xl font-bold text-gray-800" data-i18n="settings.title">Settings</h2>
+      <div id="settingsNav" class="settings-nav">
+        <nav class="settings-nav-links" data-i18n-aria-label="settings.title" aria-label="Settings">
+          <a href="#settingsGeneral" class="settings-nav-link" data-i18n="settings.nav.general">General</a>
+          <a href="#settingsFail2ban" class="settings-nav-link" data-i18n="settings.nav.fail2ban">Fail2ban defaults</a>
+          <a href="#settingsAlerts" class="settings-nav-link" data-i18n="settings.nav.alerts">Alerts</a>
+          <a href="#settingsData" class="settings-nav-link" data-i18n="settings.nav.data">Data and enrichment</a>
+          <a href="#settingsAdvanced" class="settings-nav-link" data-i18n="settings.nav.blocking">Permanent blocks</a>
+        </nav>
         <span id="settingsUnsavedHint" class="hidden text-sm text-yellow-600" data-i18n="settings.unsaved_changes">Unsaved changes</span>
-        <button type="submit" form="settingsForm" class="bg-blue-600 text-white text-sm font-medium px-5 py-2 rounded-md hover:bg-blue-700 transition-colors" data-i18n="settings.save">Save</button>
+        <button type="submit" form="settingsForm" class="btn btn-primary" data-i18n="settings.save">Save</button>
       </div>
-
       <form id="settingsForm" onsubmit="saveSettings(event)" class="space-y-6">
         <!-- ========================= General Settings ========================= -->
         <div id="settingsGeneral" class="settings-card bg-white rounded-lg shadow p-6">
@@ -372,12 +352,11 @@
           <div class="settings-row">
             <div class="settings-row-label">
               <label for="callbackSecret" class="block text-sm font-medium text-gray-700" data-i18n="settings.callback_secret">Callback secret</label>
-              <p class="text-xs text-gray-500 mt-1" data-i18n="settings.callback_secret.description">Authenticates the ban reports. Created automatically.</p>
+              <p class="text-xs text-gray-500 mt-1" data-i18n="settings.callback_secret.description">Authenticates the ban reports. Created automatically, stored on the server and never shown here.</p>
             </div>
             <div class="settings-row-control">
               <input type="password" class="settings-w-wide w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-100 cursor-not-allowed" id="callbackSecret" readonly
                      data-i18n-placeholder="settings.callback_secret_placeholder" placeholder="Auto-generated 42-character secret" />
-              <a href="#" id="toggleCallbackSecretLink" class="inline-block mt-1 text-sm text-blue-600 hover:text-blue-800" onclick="toggleCallbackSecretVisibility(); return false;" data-i18n="settings.callback_secret.show">Show secret</a>
             </div>
           </div>
           <div class="settings-row">
@@ -399,12 +378,7 @@
           <div id="consoleOutputContainer" class="hidden mt-4 border border-gray-700 rounded-lg bg-gray-900 shadow-lg overflow-hidden">
             <div class="flex items-center justify-between bg-gray-800 px-4 py-2 border-b border-gray-700">
               <div class="flex items-center gap-2">
-                <div class="flex gap-1.5">
-                  <div class="w-3 h-3 rounded-full bg-red-500"></div>
-                  <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
-                  <div class="w-3 h-3 rounded-full bg-green-500"></div>
-                </div>
-                <h4 class="text-sm font-medium text-gray-100 ml-2" data-i18n="settings.console.title">Console output</h4>
+                <h4 class="text-sm font-medium text-gray-100" data-i18n="settings.console.title">Console output</h4>
               </div>
               <button type="button" onclick="clearConsole()" class="text-xs text-gray-100 hover:text-white px-2 py-1 rounded hover:bg-gray-700 transition-colors" data-i18n="settings.console.clear">Clear</button>
             </div>
@@ -978,7 +952,7 @@
               <div class="settings-row">
                 <div class="settings-row-label"></div>
                 <div class="settings-row-control">
-                  <button type="button" class="px-3 py-2 text-sm rounded border border-blue-600 text-blue-600 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed" onclick="sendTestEmail()" id="sendTestEmailBtn" data-i18n="settings.send_test_email">Send test email</button>
+                  <button type="button" class="btn btn-secondary disabled:opacity-50" onclick="sendTestEmail()" id="sendTestEmailBtn" data-i18n="settings.send_test_email">Send test email</button>
                   <p class="mt-2 text-xs text-gray-500" data-i18n="settings.test_saved_hint">Tests the saved settings. Save your changes first.</p>
                 </div>
               </div>
@@ -1040,7 +1014,7 @@
               <div class="settings-row">
                 <div class="settings-row-label"></div>
                 <div class="settings-row-control">
-                  <button type="button" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 transition-colors" onclick="sendTestWebhook()" id="sendTestWebhookBtn" data-i18n="settings.webhook.test">Send test webhook</button>
+                  <button type="button" class="btn btn-secondary" onclick="sendTestWebhook()" id="sendTestWebhookBtn" data-i18n="settings.webhook.test">Send test webhook</button>
                   <p class="mt-2 text-xs text-gray-500" data-i18n="settings.test_saved_hint">Tests the saved settings. Save your changes first.</p>
                 </div>
               </div>
@@ -1107,7 +1081,7 @@
               <div class="settings-row">
                 <div class="settings-row-label"></div>
                 <div class="settings-row-control">
-                  <button type="button" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 transition-colors" onclick="sendTestElasticsearch()" id="sendTestElasticsearchBtn" data-i18n="settings.elasticsearch.test">Test connection</button>
+                  <button type="button" class="btn btn-secondary" onclick="sendTestElasticsearch()" id="sendTestElasticsearchBtn" data-i18n="settings.elasticsearch.test">Test connection</button>
                   <p class="mt-2 text-xs text-gray-500" data-i18n="settings.test_saved_hint">Tests the saved settings. Save your changes first.</p>
                 </div>
               </div>
@@ -1190,16 +1164,8 @@
 
         <!-- ========================= Advanced Actions ========================= -->
         <div id="settingsAdvanced" class="settings-card bg-white rounded-lg shadow p-6">
-          <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-            <div>
-              <h3 class="settings-card-title text-lg font-medium text-gray-900" data-i18n="settings.nav.advanced">Advanced actions</h3>
-              <p class="settings-card-intro text-sm text-gray-600" data-i18n="settings.advanced.description">Blocks recurring offenders permanently on an external firewall.</p>
-            </div>
-            <div class="flex gap-2">
-              <button type="button" class="px-3 py-2 text-sm rounded border border-gray-300 text-gray-700 hover:bg-gray-50" onclick="loadPermanentBlockLog()" data-i18n="settings.advanced.refresh_log">Refresh log</button>
-              <button type="button" class="px-3 py-2 text-sm rounded border border-blue-600 text-blue-600 hover:bg-blue-50" onclick="openAdvancedTestModal()" data-i18n="settings.advanced.test_button">Manually block / test</button>
-            </div>
-          </div>
+          <h3 class="settings-card-title text-lg font-medium text-gray-900" data-i18n="settings.nav.blocking">Permanent blocks</h3>
+          <p class="settings-card-intro text-sm text-gray-600" data-i18n="settings.blocking.intro">Blocks an IP on your firewall until you remove it. Bans in a jail end by themselves.</p>
           <div class="settings-row">
             <div class="settings-row-label">
               <label for="advancedActionsEnabled" class="block text-sm font-medium text-gray-700" data-i18n="settings.advanced.enable">Automatic permanent blocking</label>
@@ -1428,15 +1394,13 @@
               </div>
             </div>
           </fieldset>
-          <div class="mt-6">
-            <div class="flex items-center justify-between mb-2">
-              <h4 class="text-md font-semibold text-gray-800" data-i18n="settings.advanced.log_title">Permanent block log</h4>
-              <button type="button" class="px-3 py-1.5 text-xs rounded border border-red-300 text-red-600 hover:bg-red-50" onclick="clearPermanentBlockLog()" data-i18n="settings.advanced.clear_log">Clear</button>
-            </div>
-            <div id="permanentBlockLog" class="overflow-x-auto border border-gray-200 rounded-md">
-              <p class="text-sm text-gray-500 p-4" data-i18n="settings.advanced.log_empty">No permanent blocks yet</p>
-            </div>
+          <div class="settings-group-title">
+            <h4 class="text-sm font-semibold text-gray-800" data-i18n="settings.blocking.list_title">Blocked IPs</h4>
+            <span class="flex-1"></span>
+            <button type="button" class="btn-link" onclick="loadPermanentBlockLog()" data-i18n="logs.overview.reload">Refresh</button>
+            <button type="button" class="btn btn-secondary" onclick="openAdvancedTestModal()" data-i18n="settings.blocking.add">Block an IP permanently</button>
           </div>
+          <div id="permanentBlockLog"></div>
         </div>
       </form>
     </div>
@@ -1464,678 +1428,532 @@
   <!-- ******************************************************************* -->
 
   <!-- ========================= Jail Config Modal ========================= -->
-  <div id="jailConfigModal" class="hidden fixed inset-0 z-50 overflow-y-auto" style="z-index: 60;">
-    <div class="relative flex min-h-full w-full items-center justify-center p-2 sm:p-4">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
-
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all my-4 sm:my-8" style="max-width: 90vw; max-height: calc(100vh - 2rem); display: flex; flex-direction: column;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4" style="flex: 1; overflow-y: auto; min-height: 0;">
-          <div class="sm:flex sm:items-start">
-            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg leading-6 font-medium text-gray-900">
-                  <span data-i18n="modal.filter_config">Filter / jail configuration:</span> <span id="modalJailName"></span>
-                </h3>
-                <button type="button" onclick="closeModal('jailConfigModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-                </button>
-              </div>
-              <div class="mt-4 space-y-4">
-                <div>
-                  <div class="flex items-center justify-between mb-2">
-                    <label class="block text-sm font-medium text-gray-700" data-i18n="modal.filter_config_label">Filter configuration</label>
-                    <span id="filterFilePath" class="text-xs text-gray-500 font-mono" style="display: none;"></span>
-                  </div>
-                  <div class="relative" style="position: relative;">
-                    <textarea id="filterConfigTextarea"
-                      class="w-full border border-gray-700 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 h-96 font-mono text-sm bg-gray-900 text-white resize-none overflow-auto"
-                      spellcheck="false"
-                      autocomplete="off"
-                      autocorrect="off"
-                      autocapitalize="off"
-                      data-lpignore="true"
-                      data-1p-ignore="true"
-                      data-bwignore="true"
-                      data-form-type="other"
-                      data-extension-ignore="true"
-                      data-icloud-keychain-ignore="true"
-                      data-safari-autofill="false"
-                      role="textbox"
-                      data-i18n-aria-label="modal.filter_config_label"
-                      aria-label="Filter configuration"
-                      name="filter-config-editor"
-                      inputmode="text"
-                      style="caret-color: #ffffff; line-height: 1.5; tab-size: 2; width: 100%; min-width: 100%; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; position: relative; z-index: 2;"
-                      wrap="off"
-                      onfocus="preventExtensionInterference(this);"></textarea>
-                  </div>
-                </div>
-                <div class="border-t border-gray-300"></div>
-                <div>
-                  <div class="flex items-center justify-between mb-2">
-                    <label class="block text-sm font-medium text-gray-700" data-i18n="modal.jail_config_label">Jail configuration</label>
-                    <span id="jailFilePath" class="text-xs text-gray-500 font-mono" style="display: none;"></span>
-                  </div>
-                  <div class="relative" style="position: relative;">
-                    <textarea id="jailConfigTextarea"
-                      class="w-full border border-gray-700 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm bg-gray-900 text-white resize-none overflow-auto"
-                      spellcheck="false"
-                      autocomplete="off"
-                      autocorrect="off"
-                      autocapitalize="off"
-                      data-lpignore="true"
-                      data-1p-ignore="true"
-                      data-bwignore="true"
-                      data-form-type="other"
-                      data-extension-ignore="true"
-                      data-icloud-keychain-ignore="true"
-                      data-safari-autofill="false"
-                      role="textbox"
-                      data-i18n-aria-label="modal.jail_config_label"
-                      aria-label="Jail configuration"
-                      name="jail-config-editor"
-                      inputmode="text"
-                      style="height: 300px; caret-color: #ffffff; line-height: 1.5; tab-size: 2; width: 100%; min-width: 100%; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; position: relative; z-index: 2;"
-                      wrap="off"
-                      onfocus="preventExtensionInterference(this);"></textarea>
-                  </div>
-                </div>
-                <div id="testLogpathSection" class="hidden">
-                  <div id="localServerLogpathHint" class="mb-2 p-2 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-800 hidden">
-                    <strong data-i18n="modal.local_server_logpath_note">Note:</strong> <span data-i18n="modal.local_server_logpath_text_prefix">For a local Fail2ban server (e.g. installed on container host system or in a container on same host), log files must also be mounted to the fail2ban-ui container (e.g.,</span> <code class="font-mono">-v /var/log:/var/log:ro</code> <span data-i18n="modal.local_server_logpath_text_suffix">) this is required so that the Fail2ban-UI can verify logpath variables or paths when updating jails.</span>
-                  </div>
-                  <button type="button" 
-                    class="inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-green-600 text-sm font-medium text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-                    onclick="testLogpath()"
-                    data-i18n="modal.test_logpath">Test logpath</button>
-                  <div id="logpathResults" class="mt-2 p-3 bg-gray-100 rounded-md text-sm max-h-64 overflow-y-auto hidden"></div>
-                </div>
-              </div>
+  <div id="jailConfigModal" class="hidden modal" style="z-index: 60;">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-l" role="dialog" aria-modal="true" aria-labelledby="jailConfigModalTitle">
+      <div class="modal-head">
+        <h3 id="jailConfigModalTitle" class="modal-title"><span data-i18n="modal.edit_title">Edit jail</span> <span id="modalJailName"></span></h3>
+      </div>
+      <div data-draft class="modal-body">
+        <div class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-sm font-medium text-gray-700" data-i18n="modal.filter_config_label">Filter configuration</label>
+              <span id="filterFilePath" class="text-xs text-gray-500 font-mono" style="display: none;"></span>
+            </div>
+            <div class="relative" style="position: relative;">
+              <textarea id="filterConfigTextarea"
+                class="w-full border border-gray-700 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 h-96 font-mono text-sm bg-gray-900 text-white resize-none overflow-auto"
+                spellcheck="false"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                data-form-type="other"
+                data-extension-ignore="true"
+                data-icloud-keychain-ignore="true"
+                data-safari-autofill="false"
+                role="textbox"
+                data-i18n-aria-label="modal.filter_config_label"
+                aria-label="Filter configuration"
+                name="filter-config-editor"
+                inputmode="text"
+                style="caret-color: #ffffff; line-height: 1.5; tab-size: 2; width: 100%; min-width: 100%; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; position: relative; z-index: 2;"
+                wrap="off"
+                onfocus="preventExtensionInterference(this);"></textarea>
             </div>
           </div>
+          <div class="border-t border-gray-300"></div>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-sm font-medium text-gray-700" data-i18n="modal.jail_config_label">Jail configuration</label>
+              <span id="jailFilePath" class="text-xs text-gray-500 font-mono" style="display: none;"></span>
+            </div>
+            <div class="relative" style="position: relative;">
+              <textarea id="jailConfigTextarea"
+                class="w-full border border-gray-700 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm bg-gray-900 text-white resize-none overflow-auto"
+                spellcheck="false"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                data-form-type="other"
+                data-extension-ignore="true"
+                data-icloud-keychain-ignore="true"
+                data-safari-autofill="false"
+                role="textbox"
+                data-i18n-aria-label="modal.jail_config_label"
+                aria-label="Jail configuration"
+                name="jail-config-editor"
+                inputmode="text"
+                style="height: 300px; caret-color: #ffffff; line-height: 1.5; tab-size: 2; width: 100%; min-width: 100%; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; position: relative; z-index: 2;"
+                wrap="off"
+                onfocus="preventExtensionInterference(this);"></textarea>
+            </div>
+          </div>
+          <div id="testLogpathSection" class="hidden">
+            <div id="localServerLogpathHint" class="mb-2 p-2 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-800 hidden">
+              <strong data-i18n="modal.local_server_logpath_note">Note:</strong> <span data-i18n="modal.local_server_logpath_text_prefix">For a local Fail2ban server (e.g. installed on container host system or in a container on same host), log files must also be mounted to the fail2ban-ui container (e.g.,</span> <code class="font-mono">-v /var/log:/var/log:ro</code> <span data-i18n="modal.local_server_logpath_text_suffix">) this is required so that the Fail2ban-UI can verify logpath variables or paths when updating jails.</span>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="testLogpath()" data-i18n="modal.test_logpath">Test logpath</button>
+            <div id="logpathResults" class="mt-2 p-3 bg-gray-100 rounded-md text-sm max-h-64 overflow-y-auto hidden"></div>
+          </div>
         </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse" style="flex-shrink: 0;">
-          <button type="button" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm" onclick="saveJailConfig()" data-i18n="modal.save">Save</button>
-          <button type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('jailConfigModal')" data-i18n="modal.cancel">Cancel</button>
-        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('jailConfigModal')" data-i18n="modal.cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="saveJailConfig()" data-i18n="modal.save">Save</button>
       </div>
     </div>
   </div>
 
   <!-- ========================= Manage Jails Modal ======================== -->
-  <div id="manageJailsModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
-      
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 1000px;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <div class="sm:flex sm:items-start">
-            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg leading-6 font-medium text-gray-900" data-i18n="modal.manage_jails_title">Manage jails</h3>
-                <button type="button" onclick="closeModal('manageJailsModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-                </button>
-              </div>
-              <div class="mt-4">
-                <div id="manageJailsActions" class="mb-4 flex justify-end gap-2">
-                  <button type="button" onclick="openCreateFilterModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors">
-                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
-                    <span data-i18n="modal.create_filter">Create new filter</span>
-                  </button>
-                  <button type="button" onclick="openCreateJailModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors">
-                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
-                    <span data-i18n="modal.create_jail">Create new jail</span>
-                  </button>
-                </div>
-                <div id="jailsList" class="divide-y divide-gray-200"></div>
-              </div>
-            </div>
+  <div id="manageJailsModal" class="hidden modal">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-m" role="dialog" aria-modal="true" aria-labelledby="manageJailsModalTitle">
+      <div class="modal-head">
+        <h3 id="manageJailsModalTitle" class="modal-title" data-i18n="modal.manage_jails_title">Manage jails</h3>
+        <button type="button" onclick="closeModal('manageJailsModal')" class="modal-close" data-i18n-aria-label="modal.close" aria-label="Close"><svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div id="manageJailsActions" class="mb-3 flex justify-end gap-3">
+            <button type="button" onclick="openCreateFilterModal()" class="btn btn-secondary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg><span data-i18n="modal.new_filter">New filter</span></button>
+            <button type="button" onclick="openCreateJailModal()" class="btn btn-secondary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg><span data-i18n="modal.new_jail">New jail</span></button>
           </div>
-        </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('manageJailsModal')" data-i18n="modal.close">Close</button>
+          <div id="jailsList" class="row-list"></div>
         </div>
       </div>
     </div>
   </div>
 
   <!-- ========================= Create Jail Modal ========================= -->
-  <div id="createJailModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
-      
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 600px;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <div class="sm:flex sm:items-start">
-            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg leading-6 font-medium text-gray-900" data-i18n="modal.create_jail_title">Create new jail</h3>
-                <button type="button" onclick="closeModal('createJailModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-                </button>
-              </div>
-              <div class="mt-4">
-                <div class="mb-4">
-                  <label for="newJailName" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="modal.jail_name">Jail name</label>
-                  <input type="text" id="newJailName" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="modal.jail_name_placeholder" placeholder="e.g., sshd" />
-                  <p class="text-xs text-gray-500 mt-1" data-i18n="modal.jail_name_hint">Only alphanumeric characters, dashes, and underscores are allowed.</p>
-                </div>
-                <div class="mb-4">
-                  <label for="newJailFilter" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="modal.jail_filter">Filter (optional)</label>
-                  <select id="newJailFilter" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" onchange="updateJailConfigFromFilter()">
-                    <option value="" data-i18n="modal.jail_filter_placeholder">-- Select a filter --</option>
-                  </select>
-                  <p class="text-xs text-gray-500 mt-1" data-i18n="modal.jail_filter_hint">Selecting a filter will auto-populate the jail configuration.</p>
-                </div>
-                <div class="mb-4">
-                  <label for="newJailContent" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="modal.jail_config">Jail configuration</label>
-                  <textarea id="newJailContent" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 h-40 font-mono text-sm" placeholder="[jailname]&#10;enabled = false&#10;port = ssh&#10;filter = sshd&#10;logpath = /var/log/auth.log"></textarea>
-                  <p class="text-xs text-gray-500 mt-1" data-i18n="modal.jail_config_hint">Selecting a filter fills in a template. Replace the logpath placeholder with the log file of the service.</p>
-                </div>
-              </div>
-            </div>
+  <div id="createJailModal" class="hidden modal">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-s" role="dialog" aria-modal="true" aria-labelledby="createJailModalTitle">
+      <div class="modal-head">
+        <h3 id="createJailModalTitle" class="modal-title" data-i18n="modal.create_jail_title">Create new jail</h3>
+      </div>
+      <div data-draft class="modal-body">
+        <div>
+          <div class="mb-4">
+            <label for="newJailName" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="modal.jail_name">Jail name</label>
+            <input type="text" id="newJailName" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="modal.jail_name_placeholder" placeholder="e.g., sshd" />
+            <p class="text-xs text-gray-500 mt-1" data-i18n="modal.name_rule">Letters, numbers, dashes and underscores.</p>
+          </div>
+          <div class="mb-4">
+            <label for="newJailFilter" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="modal.jail_filter">Filter (optional)</label>
+            <select id="newJailFilter" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" onchange="updateJailConfigFromFilter()">
+              <option value="" data-i18n="modal.no_filter">No filter</option>
+            </select>
+                      </div>
+          <div class="mb-4">
+            <label for="newJailContent" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="modal.jail_config">Jail configuration</label>
+            <textarea id="newJailContent" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 h-40 font-mono text-sm" placeholder="[jailname]&#10;enabled = false&#10;port = ssh&#10;filter = sshd&#10;logpath = /var/log/auth.log"></textarea>
+            <p class="text-xs text-gray-500 mt-1" data-i18n="modal.jail_template_hint">The filter fills in a template. Set logpath to the log file of your service.</p>
           </div>
         </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" onclick="createJail()" class="mt-3 w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-green-600 text-base font-medium text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" data-i18n="modal.create">Create</button>
-          <button type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('createJailModal')" data-i18n="modal.cancel">Cancel</button>
-        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('createJailModal')" data-i18n="modal.cancel">Cancel</button>
+        <button type="button" onclick="createJail()" class="btn btn-primary" data-i18n="modal.create">Create</button>
       </div>
     </div>
   </div>
 
   <!-- ========================= Create Filter Modal ======================= -->
-  <div id="createFilterModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
-      
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 600px;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <div class="sm:flex sm:items-start">
-            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg leading-6 font-medium text-gray-900" data-i18n="modal.create_filter_title">Create new filter</h3>
-                <button type="button" onclick="closeModal('createFilterModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-                </button>
-              </div>
-              <div class="mt-4">
-                <div class="mb-4">
-                  <label for="newFilterName" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="modal.filter_name">Filter name</label>
-                  <input type="text" id="newFilterName" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="modal.filter_name_placeholder" placeholder="e.g., myfilter" />
-                  <p class="text-xs text-gray-500 mt-1" data-i18n="modal.filter_name_hint">Only alphanumeric characters, dashes, and underscores are allowed.</p>
-                </div>
-                <div class="mb-4">
-                  <label for="newFilterContent" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="modal.filter_config">Filter / jail configuration:</label>
-                  <textarea id="newFilterContent" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 h-40 font-mono text-sm" placeholder="# Filter: myfilter&#10;[Definition]&#10;failregex = ^.*Failed login.*$"></textarea>
-                  <p class="text-xs text-gray-500 mt-1" data-i18n="modal.filter_config_hint">If left empty, an empty filter file will be created.</p>
-                </div>
-              </div>
-            </div>
+  <div id="createFilterModal" class="hidden modal">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-s" role="dialog" aria-modal="true" aria-labelledby="createFilterModalTitle">
+      <div class="modal-head">
+        <h3 id="createFilterModalTitle" class="modal-title" data-i18n="modal.create_filter_title">Create new filter</h3>
+      </div>
+      <div data-draft class="modal-body">
+        <div>
+          <div class="mb-4">
+            <label for="newFilterName" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="modal.filter_name">Filter name</label>
+            <input type="text" id="newFilterName" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="modal.filter_name_placeholder" placeholder="e.g., myfilter" />
+            <p class="text-xs text-gray-500 mt-1" data-i18n="modal.name_rule">Letters, numbers, dashes and underscores.</p>
+          </div>
+          <div class="mb-4">
+            <label for="newFilterContent" class="block text-sm font-medium text-gray-700 mb-2" data-i18n="modal.filter_config_label">Filter configuration</label>
+            <textarea id="newFilterContent" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 h-40 font-mono text-sm" placeholder="# Filter: myfilter&#10;[Definition]&#10;failregex = ^.*Failed login.*$"></textarea>
+            <p class="text-xs text-gray-500 mt-1" data-i18n="modal.filter_empty_hint">You can leave this empty and fill in the file later.</p>
           </div>
         </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" onclick="createFilter()" class="mt-3 w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-green-600 text-base font-medium text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" data-i18n="modal.create">Create</button>
-          <button type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('createFilterModal')" data-i18n="modal.cancel">Cancel</button>
-        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('createFilterModal')" data-i18n="modal.cancel">Cancel</button>
+        <button type="button" onclick="createFilter()" class="btn btn-primary" data-i18n="modal.create">Create</button>
       </div>
     </div>
   </div>
 
   <!-- ========================= Server Manager Modal ====================== -->
-  <div id="serverManagerModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
-
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 1000px;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-6">
-          <div class="flex flex-col gap-6">
-            <div>
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg leading-6 font-medium text-gray-900" data-i18n="servers.modal.title">Manage Fail2ban servers</h3>
-                <button type="button" onclick="closeModal('serverManagerModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-                </button>
-              </div>
-              <p class="mt-1 text-sm text-gray-500" data-i18n="servers.modal.description">
-                Register remote Fail2ban instances and choose how the UI connects to them.
-              </p>
-            </div>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div class="min-w-0">
-                <h4 class="text-md font-semibold text-gray-800 mb-3" data-i18n="servers.modal.list_title">Registered servers</h4>
-                <div id="serverManagerList" class="min-w-0 space-y-3 max-h-96 overflow-y-auto pr-1"></div>
-                <div id="serverManagerListEmpty" class="text-sm text-gray-500 hidden" data-i18n="servers.modal.list_empty">
-                  No servers configured yet. Add your first Fail2ban server using the form on the right.
-                </div>
-              </div>
-              <div id="serverManagerEditorHome" class="min-w-0">
-              <div id="serverManagerEditor" class="server-manager-modal-form-col min-w-0">
-                <div class="flex items-center justify-between mb-3">
-                  <h4 class="text-md font-semibold text-gray-800" data-i18n="servers.modal.form_title">Add or update server</h4>
-                  <button type="button" onclick="resetServerForm()" class="text-sm text-blue-600 hover:text-blue-800 font-medium" data-i18n="servers.form.new_server">New server</button>
-                </div>
-                <div id="serverManagerInfoView" class="server-manager-info-view text-sm text-gray-600">
-                  <p data-i18n="servers.modal.info_body">
-                    Edit an existing server from the list, or create a new connector by clicking the button above.
-                  </p>
-                </div>
-                <div id="serverFormView" class="hidden">
-                <p id="serverIdInfo" class="hidden mb-3 text-xs text-gray-500"><span data-i18n="servers.card.server_id">Server-ID</span>: <code id="serverIdValue" class="px-1 py-0.5 bg-gray-100 rounded select-all break-all"></code></p>
-                <form id="serverForm" class="space-y-4" onsubmit="submitServerForm(event)">
-                  <div>
-                    <label for="serverName" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.name">Display name</label>
-                    <input type="text" id="serverName" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required data-i18n-placeholder="servers.form.name_placeholder" placeholder="My Fail2ban server">
+  <div id="serverManagerModal" class="hidden modal">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-l" role="dialog" aria-modal="true" aria-labelledby="serverManagerModalTitle">
+      <div class="modal-head">
+        <h3 id="serverManagerModalTitle" class="modal-title" data-i18n="servers.modal.title">Manage Fail2ban servers</h3>
+        <button type="button" onclick="closeModal('serverManagerModal')" class="modal-close" data-i18n-aria-label="modal.close" aria-label="Close"><svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button>
+      </div>
+      <div id="serverManagerBody" class="modal-body">
+        <div id="serverManager" class="server-manager" data-view="list">
+          <div class="server-manager-list">
+            <button type="button" class="btn btn-secondary" onclick="leaveServerForm(newServer)"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg><span data-i18n="servers.form.new_server">New server</span></button>
+            <div id="serverManagerList" class="min-w-0"></div>
+          </div>
+          <div id="serverManagerPage" class="server-manager-page min-w-0" tabindex="-1">
+            <button type="button" class="btn-link server-manager-back" onclick="leaveServerForm(showServerList)"><span aria-hidden="true">&lsaquo;</span> <span data-i18n="servers.back">All servers</span></button>
+            <div id="serverDetails"></div>
+            <div id="serverFormView" class="hidden">
+              <h4 id="serverFormTitle" class="text-base font-semibold text-gray-900 mb-3" data-i18n="servers.form.new_server">New server</h4>
+              <form id="serverForm" data-draft onsubmit="submitServerForm(event)">
+                <div class="settings-row">
+                  <div class="settings-row-label"><label for="serverName" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.name">Display name</label></div>
+                  <div class="settings-row-control">
+                    <input type="text" id="serverName" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
                   </div>
-                  <div>
-                    <label for="serverType" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.type">Connection type</label>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-row-label"><label for="serverType" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.type">Connection type</label></div>
+                  <div class="settings-row-control">
                     <select id="serverType" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required onchange="onServerTypeChange(this.value)">
                       <option value="local" data-i18n="servers.type.local">Local (same host)</option>
                       <option value="ssh" data-i18n="servers.type.ssh">SSH</option>
                       <option value="agent" data-i18n="servers.type.agent">API agent</option>
                     </select>
                   </div>
-                  <div data-server-fields="ssh">
-                    <label for="serverHost" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.host">Hostname / IP</label>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-row-label"><label for="serverTags" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.tags">Tags</label></div>
+                  <div class="settings-row-control">
+                    <input type="text" id="serverTags" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.tags_placeholder" placeholder="web, production">
+                  </div>
+                </div>
+                <h5 class="server-form-group text-sm font-semibold text-gray-800" data-i18n="servers.form.group_connection">Connection</h5>
+                <div class="settings-row" data-server-fields="ssh">
+                  <div class="settings-row-label"><label for="serverHost" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.host">Hostname / IP</label></div>
+                  <div class="settings-row-control">
                     <input type="text" id="serverHost" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.host_placeholder" placeholder="fail2ban.example.com">
                   </div>
-                  <div data-server-fields="ssh">
-                    <label for="serverPort" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.port">Port</label>
-                    <input type="number" id="serverPort" min="1" max="65535" value="22" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.port_placeholder" placeholder="22">
+                </div>
+                <div class="settings-row" data-server-fields="ssh">
+                  <div class="settings-row-label"><label for="serverPort" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.port">Port</label></div>
+                  <div class="settings-row-control">
+                    <input type="number" id="serverPort" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 settings-w-short" data-i18n-placeholder="servers.form.port_placeholder" placeholder="22" min="1" max="65535" value="22">
                   </div>
-                  <div data-server-fields="local ssh">
-                    <label for="serverSocket" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.socket_path">Fail2ban socket path</label>
+                </div>
+                <div class="settings-row" data-server-fields="ssh">
+                  <div class="settings-row-label"><label for="serverSSHUser" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.ssh_user">SSH user</label></div>
+                  <div class="settings-row-control">
+                    <input type="text" id="serverSSHUser" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.ssh_user_placeholder" placeholder="sa_fail2ban">
+                  </div>
+                </div>
+                <div class="settings-row" data-server-fields="ssh">
+                  <div class="settings-row-label"><label for="serverSSHKeySelect" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.select_key">Private key</label></div>
+                  <div class="settings-row-control">
+                    <select id="serverSSHKeySelect" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                      <option value="" data-i18n="servers.form.select_key_placeholder">Other file…</option>
+                    </select>
+                    <div id="serverSSHKeyPathGroup" class="mt-2">
+                      <input type="text" id="serverSSHKey" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="/config/.ssh/id_ed25519" data-i18n-aria-label="servers.form.ssh_key" aria-label="SSH private key path">
+                    </div>
+                    <p class="mt-1 text-xs text-gray-500" data-i18n="servers.form.ssh_key_help">Lists the files in /config/.ssh/. A key file needs the permissions 600.</p>
+                  </div>
+                </div>
+                <div class="settings-row" data-server-fields="agent">
+                  <div class="settings-row-label"><label for="serverAgentUrl" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.agent_url">Agent URL</label></div>
+                  <div class="settings-row-control">
+                    <input type="text" id="serverAgentUrl" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.agent_url_placeholder" placeholder="https://host:9700">
+                  </div>
+                </div>
+                <div class="settings-row" data-server-fields="agent">
+                  <div class="settings-row-label"><label for="serverAgentSecret" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.agent_secret">Agent secret</label></div>
+                  <div class="settings-row-control">
+                    <input type="password" id="serverAgentSecret" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  </div>
+                </div>
+                <div class="settings-row" data-server-fields="local ssh">
+                  <div class="settings-row-label"><label for="serverSocket" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.socket_path">Fail2ban socket path</label></div>
+                  <div class="settings-row-control">
                     <input type="text" id="serverSocket" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.socket_path_placeholder" placeholder="/var/run/fail2ban/fail2ban.sock">
                   </div>
-                  <div id="serverConfigPathGroup" data-server-fields="local" class="hidden">
-                    <label for="serverConfigPath" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.config_path">Fail2ban configuration mount path</label>
+                </div>
+                <div class="settings-row hidden" id="serverConfigPathGroup" data-server-fields="local">
+                  <div class="settings-row-label"><label for="serverConfigPath" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.config_path">Fail2ban configuration mount path</label></div>
+                  <div class="settings-row-control">
                     <input type="text" id="serverConfigPath" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.config_path_placeholder" placeholder="/etc/fail2ban-secondary">
                     <p class="mt-1 text-xs text-gray-500" data-i18n="servers.form.config_path_help">Required for additional local connectors. Must be unique and match your container mount target.</p>
                   </div>
-                  <div data-server-fields="local">
-                    <label for="serverHostname" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.hostname">Server hostname</label>
+                </div>
+                <div class="settings-row" data-server-fields="local">
+                  <div class="settings-row-label"><label for="serverHostname" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.hostname">Server hostname</label></div>
+                  <div class="settings-row-control">
                     <input type="text" id="serverHostname" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.hostname_placeholder" placeholder="Optional">
                   </div>
-                  <div data-server-fields="ssh">
-                    <label for="serverSSHUser" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.ssh_user">SSH user</label>
-                    <input type="text" id="serverSSHUser" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.ssh_user_placeholder" placeholder="sa_fail2ban">
-                  </div>
-                  <div data-server-fields="ssh">
-                    <label for="serverSSHKeySelect" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.select_key">Select private key</label>
-                    <select id="serverSSHKeySelect" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                      <option value="" data-i18n="servers.form.select_key_placeholder">Manual entry</option>
-                    </select>
-                  </div>
-                  <div data-server-fields="ssh">
-                    <label for="serverSSHKey" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.ssh_key">SSH private key path</label>
-                    <input type="text" id="serverSSHKey" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.ssh_key_placeholder" placeholder="/config/.ssh/id_rsa">
-                    <p class="mt-1 text-sm text-gray-500" data-i18n="servers.form.ssh_key_help">
-                      Place your SSH private key in the <code class="px-1 py-0.5 bg-gray-100 rounded text-xs">/config/.ssh/</code> directory (mounted config volume). 
-                      The key file must have permissions <code class="px-1 py-0.5 bg-gray-100 rounded text-xs">600</code> (chmod 600).
-                      Example: <code class="px-1 py-0.5 bg-gray-100 rounded text-xs">/config/.ssh/id_rsa</code>
-                    </p>
-                  </div>
-                  <div data-server-fields="agent">
-                    <label for="serverAgentUrl" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.agent_url">Agent URL</label>
-                    <input type="text" id="serverAgentUrl" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.agent_url_placeholder" placeholder="https://host:9700">
-                  </div>
-                  <div data-server-fields="agent">
-                    <label for="serverAgentSecret" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.agent_secret">Agent secret</label>
-                    <input type="password" id="serverAgentSecret" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.agent_secret_placeholder" placeholder="Shared secret token">
-                  </div>
-                  <div>
-                    <label for="serverTags" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.tags">Tags</label>
-                    <input type="text" id="serverTags" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.tags_placeholder" placeholder="comma,separated,tags">
-                  </div>
-                  <div class="flex items-center">
-                    <input type="checkbox" id="serverDefault" class="h-4 w-4 shrink-0 rounded border-gray-300 text-blue-600 accent-blue-600">
-                    <label for="serverDefault" class="ml-2 text-sm text-gray-700" data-i18n="servers.form.set_default">Set as default server</label>
-                  </div>
-                  <div class="flex items-center">
-                    <input type="checkbox" id="serverEnabled" class="h-4 w-4 shrink-0 rounded border-gray-300 text-blue-600 accent-blue-600">
-                    <label for="serverEnabled" class="ml-2 text-sm text-gray-700" data-i18n="servers.form.enabled">Enable connector</label>
-                  </div>
-                  <div data-server-fields="ssh">
-                    <div class="flex items-center">
-                      <input type="checkbox" id="serverReverseTunnel" class="h-4 w-4 shrink-0 rounded border-gray-300 text-blue-600 accent-blue-600" onchange="onReverseTunnelToggle()">
-                      <label for="serverReverseTunnel" class="ml-2 text-sm text-gray-700" data-i18n="servers.form.reverse_tunnel">Enable reverse tunnel for events</label>
-                    </div>
-                    <p class="mt-0.5 ml-6 text-xs text-gray-500" data-i18n="servers.form.reverse_tunnel_help">
-                      Automatically creates a reverse SSH tunnel (-R &lt;tunnel port&gt;:localhost:&lt;server port&gt;) so Fail2ban callback events on the remote server can reach this UI server. The remote action file automatically posts to http://localhost:&lt;tunnel port&gt;, so the global callback URL can stay a public address for directly reachable servers.
-                    </p>
-                    <div id="serverTunnelPortGroup" class="mt-2 ml-6 hidden">
-                      <label for="serverTunnelPort" class="block text-sm font-medium text-gray-700 mb-1" data-i18n="servers.form.tunnel_port">Tunnel port</label>
-                      <input type="number" id="serverTunnelPort" min="1024" max="65535" step="1" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" data-i18n-placeholder="servers.form.tunnel_port_placeholder" placeholder="Empty = server port">
-                      <p class="mt-0.5 text-xs text-gray-500" data-i18n="servers.form.tunnel_port_help">
-                        Port the remote host listens on for callbacks (bound by the tunnel). Leave empty to use the UI server port. Incoming callbacks are forwarded through the tunnel to the UI server port. Must be 1024-65535: unprivileged remote users cannot bind ports below 1024.
-                      </p>
-                    </div>
-                  </div>
-                  <input type="hidden" id="serverId">
-                  <div class="flex flex-wrap gap-3">
-                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors" data-i18n="servers.form.submit">Save server</button>
-                    <button type="button" class="px-4 py-2 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors" onclick="resetServerForm()" data-i18n="servers.form.reset">Reset</button>
-                  </div>
-                  <button id="serverDeleteButton" type="button" class="hidden text-sm text-red-600 hover:text-red-800" onclick="deleteServer(document.getElementById('serverId').value)" data-i18n="servers.actions.delete">Delete</button>
-                </form>
                 </div>
-              </div>
-              </div>
+                <h5 class="server-form-group text-sm font-semibold text-gray-800" data-i18n="servers.form.group_options">Options</h5>
+                <div class="settings-row">
+                  <div class="settings-row-label"><label for="serverEnabled" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.enabled">Server enabled</label></div>
+                  <div class="settings-row-control">
+                    <input type="checkbox" id="serverEnabled" class="settings-switch">
+                  </div>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-row-label"><label for="serverDefault" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.set_default">Default server</label></div>
+                  <div class="settings-row-control">
+                    <input type="checkbox" id="serverDefault" class="settings-switch">
+                    <p class="mt-1 text-xs text-gray-500" data-i18n="servers.form.set_default_help">Selected on the dashboard until you choose another server.</p>
+                  </div>
+                </div>
+                <div class="settings-row" data-server-fields="ssh">
+                  <div class="settings-row-label"><label for="serverReverseTunnel" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.reverse_tunnel">Reverse tunnel</label></div>
+                  <div class="settings-row-control">
+                    <input type="checkbox" id="serverReverseTunnel" class="settings-switch" onchange="onReverseTunnelToggle()">
+                    <p class="mt-1 text-xs text-gray-500" data-i18n="servers.form.reverse_tunnel_help">For a server that cannot reach this UI. Its ban reports then come back through the SSH connection.</p>
+                  </div>
+                </div>
+                <div class="settings-row hidden" id="serverTunnelPortGroup">
+                  <div class="settings-row-label"><label for="serverTunnelPort" class="block text-sm font-medium text-gray-700" data-i18n="servers.form.tunnel_port">Tunnel port</label></div>
+                  <div class="settings-row-control">
+                    <input type="number" id="serverTunnelPort" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 settings-w-short" min="1024" max="65535" step="1">
+                    <p class="mt-1 text-xs text-gray-500" data-i18n="servers.form.tunnel_port_help">Port on the remote server, 1024 to 65535. Leave it empty to use the port of this UI.</p>
+                  </div>
+                </div>
+                <input type="hidden" id="serverId">
+                <div class="server-form-actions">
+                  <button type="submit" class="btn btn-primary" data-i18n="servers.form.submit">Save server</button>
+                  <button type="button" class="btn btn-secondary" onclick="cancelServerForm()" data-i18n="modal.cancel">Cancel</button>
+                </div>
+              </form>
             </div>
           </div>
-        </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('serverManagerModal')" data-i18n="modal.close">Close</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- ========================= Whois Modal =============================== -->
-  <div id="whoisModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
-
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 800px;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <div class="sm:flex sm:items-start">
-            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg leading-6 font-medium text-gray-900">
-                  <span data-i18n="logs.modal.whois_title">Whois information</span> - <span id="whoisModalIP"></span>
-                </h3>
-                <button type="button" onclick="closeModal('whoisModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-                </button>
-              </div>
-              <div class="mt-4">
-                <pre id="whoisModalContent" class="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-900 text-white font-mono text-xs overflow-x-auto" style="max-height: 70vh; white-space: pre-wrap; word-wrap: break-word;"></pre>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('whoisModal')" data-i18n="modal.close">Close</button>
+  <div id="whoisModal" class="hidden modal">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-m" role="dialog" aria-modal="true" aria-labelledby="whoisModalTitle">
+      <div class="modal-head">
+        <h3 id="whoisModalTitle" class="modal-title"><span data-i18n="logs.modal.whois_title">Whois information</span> - <span id="whoisModalIP"></span></h3>
+        <button type="button" onclick="closeModal('whoisModal')" class="modal-close" data-i18n-aria-label="modal.close" aria-label="Close"><svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <pre id="whoisModalContent" class="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-900 text-white font-mono text-xs overflow-x-auto" style="max-height: 70vh; white-space: pre-wrap; word-wrap: break-word;"></pre>
         </div>
       </div>
     </div>
   </div>
 
   <!-- ========================= Advanced Actions Test Modal =============== -->
-  <div id="advancedTestModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
-
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 800px;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <div class="sm:flex sm:items-start">
-            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg leading-6 font-medium text-gray-900" data-i18n="settings.advanced.test_title">Manually block / test</h3>
-                <button type="button" onclick="closeModal('advancedTestModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-                </button>
-              </div>
-              <div class="mt-4 space-y-4">
-                <div>
-                  <label for="advancedTestIP" class="block text-sm font-medium text-gray-700" data-i18n="settings.advanced.test_ip">IP address</label>
-                  <input type="text" id="advancedTestIP" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="203.0.113.10">
-                </div>
-              </div>
-            </div>
+  <div id="advancedTestModal" class="hidden modal">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-s" role="dialog" aria-modal="true" aria-labelledby="advancedTestModalTitle">
+      <div class="modal-head">
+        <h3 id="advancedTestModalTitle" class="modal-title" data-i18n="settings.blocking.add">Block an IP permanently</h3>
+      </div>
+      <div class="modal-body">
+        <div class="space-y-4">
+          <div>
+            <label for="advancedTestIP" class="block text-sm font-medium text-gray-700" data-i18n="settings.advanced.test_ip">IP address</label>
+            <input type="text" id="advancedTestIP" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="203.0.113.10">
           </div>
         </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-3">
-          <button type="button" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm" onclick="submitAdvancedTest()" data-i18n="settings.advanced.test_block">Block IP</button>
-          <button type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('advancedTestModal')" data-i18n="modal.close">Close</button>
-        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('advancedTestModal')" data-i18n="modal.cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="submitAdvancedTest()" data-i18n="settings.blocking.submit">Block permanently</button>
       </div>
     </div>
   </div>
 
   <!-- ========================= Logs Modal ================================ -->
-  <div id="logsModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
-
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 1200px;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <div class="sm:flex sm:items-start">
-            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-              <div class="flex items-center justify-between mb-2">
-                <h3 class="text-lg leading-6 font-medium text-gray-900">
-                  <span data-i18n="logs.modal.logs_title">Logs</span> - <span id="logsModalIP"></span>
-                </h3>
-                <button type="button" onclick="closeModal('logsModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-                </button>
-              </div>
-              <p class="text-sm text-gray-600 mb-4">
-                <span data-i18n="logs.modal.jail">Jail</span> <span id="logsModalJail" class="font-semibold"></span>
-              </p>
-              <div class="mt-4">
-                <pre id="logsModalContent" class="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-900 text-white font-mono text-xs overflow-x-auto" style="max-height: 70vh; white-space: pre-wrap; word-wrap: break-word;"></pre>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('logsModal')" data-i18n="modal.close">Close</button>
+  <div id="logsModal" class="hidden modal">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-l" role="dialog" aria-modal="true" aria-labelledby="logsModalTitle">
+      <div class="modal-head">
+        <h3 id="logsModalTitle" class="modal-title"><span data-i18n="logs.modal.logs_title">Logs</span> - <span id="logsModalIP"></span></h3>
+        <button type="button" onclick="closeModal('logsModal')" class="modal-close" data-i18n-aria-label="modal.close" aria-label="Close"><svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-sm text-gray-600 mb-4">
+          <span data-i18n="logs.modal.jail">Jail</span> <span id="logsModalJail" class="font-semibold"></span>
+        </p>
+        <div class="mt-4">
+          <pre id="logsModalContent" class="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-900 text-white font-mono text-xs overflow-x-auto" style="max-height: 70vh; white-space: pre-wrap; word-wrap: break-word;"></pre>
         </div>
       </div>
     </div>
   </div>
 
   <!-- ========================= Threat Intelligence Modal ================= -->
-  <div id="threatIntelModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
+  <div id="threatIntelModal" class="hidden modal">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-m" role="dialog" aria-modal="true" aria-labelledby="threatIntelModalTitle">
+      <div class="modal-head">
+        <h3 id="threatIntelModalTitle" class="modal-title"><span data-i18n="threat.modal.title">Threat intelligence</span> - <span id="threatIntelModalIP"></span></h3>
+        <button type="button" onclick="closeModal('threatIntelModal')" class="modal-close" data-i18n-aria-label="modal.close" aria-label="Close"><svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
 
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 1100px;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <div class="sm:flex sm:items-start">
-            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-              <div class="flex items-center justify-between mb-2">
-                <h3 class="text-lg leading-6 font-medium text-gray-900">
-                  <span data-i18n="threat.modal.title">Threat intelligence</span> - <span id="threatIntelModalIP"></span>
-                </h3>
-                <button type="button" onclick="closeModal('threatIntelModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-                </button>
-              </div>
+        <div id="threatIntelLoadingState" class="threat-intel-state hidden">
+          <div class="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800" data-i18n="threat.modal.loading">Loading threat intelligence data...</div>
+        </div>
 
-              <p class="text-sm text-gray-600 mb-4" data-i18n="threat.modal.subtitle">Threat intelligence data for this IP.</p>
-
-              <div id="threatIntelLoadingState" class="threat-intel-state hidden">
-                <div class="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800" data-i18n="threat.modal.loading">Loading threat intelligence data...</div>
-              </div>
-
-              <div id="threatIntelErrorState" class="threat-intel-state hidden">
-                <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                  <p id="threatIntelErrorText"></p>
-                </div>
-              </div>
-
-              <div id="threatIntelContent" class="space-y-5 max-h-[70vh] overflow-y-auto pr-1"></div>
-            </div>
+        <div id="threatIntelErrorState" class="threat-intel-state hidden">
+          <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <p id="threatIntelErrorText"></p>
           </div>
         </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('threatIntelModal')" data-i18n="modal.close">Close</button>
-        </div>
+
+        <div id="threatIntelContent"></div>
       </div>
     </div>
   </div>
 
   <!-- ========================= Ban Insights Modal ======================== -->
-  <div id="banInsightsModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
+  <div id="banInsightsModal" class="hidden modal">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-l" role="dialog" aria-modal="true" aria-labelledby="banInsightsModalTitle">
+      <div class="modal-head">
+        <h3 id="banInsightsModalTitle" class="modal-title" data-i18n="logs.modal.insights_title">Ban insights</h3>
+        <button type="button" onclick="closeModal('banInsightsModal')" class="modal-close" data-i18n-aria-label="modal.close" aria-label="Close"><svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
 
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 1200px;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <div class="sm:flex sm:items-start">
-            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-              <div class="flex items-center justify-between mb-2">
-                <h3 class="text-lg leading-6 font-medium text-gray-900" data-i18n="logs.modal.insights_title">Ban insights</h3>
-                <button type="button" onclick="closeModal('banInsightsModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-                </button>
+        <!-- Timeline card -->
+        <section class="insights-section">
+          <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+            <div>
+              <h4 class="text-base font-semibold text-gray-900" data-i18n="logs.timeline.title">Ban &amp; unban activity</h4>
+              <p class="text-xs text-gray-500 mt-1" data-i18n="logs.timeline.hint">Drag on the chart to zoom into a time range.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="timelinePresets" class="flex items-center gap-1">
+                <button type="button" class="timeline-preset px-3 py-1 text-xs rounded border" data-hours="8" onclick="setTimelinePreset(8)" data-i18n="logs.timeline.preset_8h">8h</button>
+                <button type="button" class="timeline-preset px-3 py-1 text-xs rounded border" data-hours="24" onclick="setTimelinePreset(24)" data-i18n="logs.timeline.preset_24h">24h</button>
+                <button type="button" class="timeline-preset px-3 py-1 text-xs rounded border" data-hours="48" onclick="setTimelinePreset(48)" data-i18n="logs.timeline.preset_48h">48h</button>
+                <button type="button" class="timeline-preset px-3 py-1 text-xs rounded border" data-hours="168" onclick="setTimelinePreset(168)" data-i18n="logs.timeline.preset_7d">7d</button>
+                <button type="button" class="timeline-preset px-3 py-1 text-xs rounded border" data-hours="336" onclick="setTimelinePreset(336)" data-i18n="logs.timeline.preset_14d">14d</button>
+                <button type="button" class="timeline-preset px-3 py-1 text-xs rounded border" data-hours="720" onclick="setTimelinePreset(720)" data-i18n="logs.timeline.preset_30d">30d</button>
               </div>
-              <p class="text-sm text-gray-600 mb-4" data-i18n="logs.modal.insights_description">Ban and unban activity over time, with event details, origins and recurring IP addresses.</p>
-
-              <!-- Timeline card -->
-              <div class="border border-gray-200 rounded-lg p-4 bg-gray-50 mb-6">
-                <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
-                  <div>
-                    <h4 class="text-base font-semibold text-gray-900" data-i18n="logs.timeline.title">Ban &amp; unban activity</h4>
-                    <p class="text-xs text-gray-500 mt-1" data-i18n="logs.timeline.hint">Drag on the chart to zoom into a time range.</p>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <div id="timelinePresets" class="flex items-center gap-1">
-                      <button type="button" class="timeline-preset px-3 py-1 text-xs rounded border" data-hours="8" onclick="setTimelinePreset(8)" data-i18n="logs.timeline.preset_8h">8h</button>
-                      <button type="button" class="timeline-preset px-3 py-1 text-xs rounded border" data-hours="24" onclick="setTimelinePreset(24)" data-i18n="logs.timeline.preset_24h">24h</button>
-                      <button type="button" class="timeline-preset px-3 py-1 text-xs rounded border" data-hours="48" onclick="setTimelinePreset(48)" data-i18n="logs.timeline.preset_48h">48h</button>
-                      <button type="button" class="timeline-preset px-3 py-1 text-xs rounded border" data-hours="168" onclick="setTimelinePreset(168)" data-i18n="logs.timeline.preset_7d">7d</button>
-                      <button type="button" class="timeline-preset px-3 py-1 text-xs rounded border" data-hours="336" onclick="setTimelinePreset(336)" data-i18n="logs.timeline.preset_14d">14d</button>
-                      <button type="button" class="timeline-preset px-3 py-1 text-xs rounded border" data-hours="720" onclick="setTimelinePreset(720)" data-i18n="logs.timeline.preset_30d">30d</button>
-                    </div>
-                    <div class="flex items-center gap-1">
-                      <input type="number" id="timelineCustomAmount" min="1" value="8" class="w-16 border border-gray-300 rounded-md px-2 py-1 text-xs">
-                      <select id="timelineCustomUnit" class="border border-gray-300 rounded-md px-2 py-1 text-xs">
-                        <option value="hours" data-i18n="logs.timeline.custom_unit_hours">Hours</option>
-                        <option value="days" data-i18n="logs.timeline.custom_unit_days">Days</option>
-                        <option value="weeks" data-i18n="logs.timeline.custom_unit_weeks">Weeks</option>
-                        <option value="months" data-i18n="logs.timeline.custom_unit_months">Months</option>
-                      </select>
-                      <button type="button" onclick="applyCustomTimelineRange()" class="px-3 py-1 text-xs rounded border border-blue-200 text-blue-600 hover:bg-blue-50" data-i18n="logs.timeline.custom_apply">Apply</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-2 mb-2">
-                  <button type="button" id="timelineBackBtn" class="hidden inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-gray-300 text-gray-600 hover:bg-gray-100" onclick="timelineBack()"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-arrow-left"></use></svg> <span data-i18n="logs.timeline.back">Back to previous range</span></button>
-                  <span id="timelineRangeLabel" class="text-xs text-gray-500"></span>
-                  <button type="button" id="timelineLiveChip" class="hidden px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-700 hover:bg-blue-200" onclick="timelineJumpToLive()"></button>
-                </div>
-                <div id="insightsTimelineChart" class="w-full" style="height:300px;"></div>
-                <div id="timelineSelectionBar" class="flex flex-wrap items-center gap-2 mt-3">
-                  <button type="button" class="px-3 py-1 text-xs rounded border border-blue-200 text-blue-600 hover:bg-blue-50" onclick="pinIncident('A')" data-i18n="logs.timeline.selection_pin_a">Pin as Incident A</button>
-                  <button type="button" class="px-3 py-1 text-xs rounded border border-blue-200 text-blue-600 hover:bg-blue-50" onclick="pinIncident('B')" data-i18n="logs.timeline.selection_pin_b">Pin as Incident B</button>
-                  <span class="flex-1"></span>
-                  <button type="button" class="px-3 py-1 text-xs rounded border border-gray-300 text-gray-600 hover:bg-gray-100" onclick="exportTimelineIPs('csv')" data-i18n="logs.timeline.export_csv">Export CSV</button>
-                  <button type="button" class="px-3 py-1 text-xs rounded border border-gray-300 text-gray-600 hover:bg-gray-100" onclick="exportTimelineIPs('json')" data-i18n="logs.timeline.export_json">Export JSON</button>
-                  <button type="button" data-min-access="admin" class="px-3 py-1 text-xs rounded border border-red-200 text-red-600 hover:bg-red-50" onclick="openBulkBlockConfirm('range')" data-i18n="logs.timeline.block_all">Block all via firewall</button>
-                </div>
-              </div>
-
-              <!-- Incident compare -->
-              <div id="timelineCompare" class="hidden border border-gray-200 rounded-lg p-4 bg-gray-50 mb-6">
-                <h4 class="text-base font-semibold text-gray-900 mb-1" data-i18n="logs.timeline.compare_title">Incident compare</h4>
-                <p class="text-xs text-gray-500 mb-3" data-i18n="logs.timeline.compare_pin_hint">Pin two incidents to compare their IPs.</p>
-                <div id="timelineIncidentChips" class="flex flex-wrap gap-2 mb-3"></div>
-                <div id="timelineOverlapPanel"></div>
-                <div id="timelineSuggestions" class="mt-3"></div>
-              </div>
-
-              <!-- Events in selected range -->
-              <div class="border border-gray-200 rounded-lg p-4 bg-gray-50 mb-6">
-                <div class="flex items-center justify-between mb-3">
-                  <h4 class="text-base font-semibold text-gray-900" data-i18n="logs.timeline.events_title">Events in selected range</h4>
-                  <span id="timelineEventCount" class="text-xs text-gray-500"></span>
-                </div>
-                <div id="timelineEventList" class="space-y-1 max-h-96 overflow-y-auto"></div>
-                <div id="timelineEventListMore" class="mt-2 text-center"></div>
-              </div>
-
-              <div id="insightsSummary" class="grid gap-4 sm:grid-cols-3 mb-6"></div>
-              <div class="grid gap-6 lg:grid-cols-2">
-                <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                  <div class="flex items-center justify-between mb-4">
-                    <div>
-                      <h4 class="text-base font-semibold text-gray-900" data-i18n="logs.modal.insights_countries">Bans by country</h4>
-                      <p class="text-xs text-gray-500 mt-1" data-i18n="logs.modal.insights_countries_hint">Top origins for the selected time range.</p>
-                    </div>
-                  </div>
-                  <div id="countryStatsContainer" class="space-y-4 max-h-96 overflow-y-auto"></div>
-                </div>
-                <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                  <div class="flex items-center justify-between mb-4">
-                    <div>
-                      <h4 class="text-base font-semibold text-gray-900" data-i18n="logs.modal.insights_recurring">Recurring IPs</h4>
-                      <p class="text-xs text-gray-500 mt-1" data-i18n="logs.modal.insights_recurring_hint">IP addresses repeatedly triggering Fail2ban.</p>
-                    </div>
-                  </div>
-                  <div id="recurringIPsContainer" class="space-y-4 max-h-96 overflow-y-auto"></div>
-                </div>
-              </div>
-              <div class="mt-6 border border-gray-200 rounded-lg p-4 bg-gray-50">
-                <div class="flex items-center justify-between mb-4">
-                  <div>
-                    <h4 class="text-base font-semibold text-gray-900" data-i18n="logs.modal.threat_map_title">Global threat map</h4>
-                    <p class="text-xs text-gray-500 mt-1" data-i18n="logs.modal.threat_map_hint">Drag to rotate, scroll to zoom.</p>
-                  </div>
-                </div>
-                <div id="insightsGlobe" class="w-full flex justify-center overflow-hidden rounded-lg" style="height:420px; background:#0a1628;"></div>
+              <div class="flex items-center gap-1">
+                <input type="number" id="timelineCustomAmount" min="1" value="8" class="w-16 border border-gray-300 rounded-md px-2 py-1 text-xs">
+                <select id="timelineCustomUnit" class="border border-gray-300 rounded-md px-2 py-1 text-xs">
+                  <option value="hours" data-i18n="logs.timeline.custom_unit_hours">Hours</option>
+                  <option value="days" data-i18n="logs.timeline.custom_unit_days">Days</option>
+                  <option value="weeks" data-i18n="logs.timeline.custom_unit_weeks">Weeks</option>
+                  <option value="months" data-i18n="logs.timeline.custom_unit_months">Months</option>
+                </select>
+                <button type="button" onclick="applyCustomTimelineRange()" class="btn btn-secondary btn-sm" data-i18n="logs.timeline.custom_apply">Apply</button>
               </div>
             </div>
           </div>
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <button type="button" id="timelineBackBtn" class="btn btn-secondary btn-sm hidden" onclick="timelineBack()"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-arrow-left"></use></svg> <span data-i18n="logs.timeline.back">Back to previous range</span></button>
+            <span id="timelineRangeLabel" class="text-xs text-gray-500"></span>
+            <button type="button" id="timelineLiveChip" class="hidden px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-700 hover:bg-blue-200" onclick="timelineJumpToLive()"></button>
+          </div>
+          <div id="insightsTimelineChart" class="w-full" style="height:300px;"></div>
+          <div id="timelineSelectionBar" class="flex flex-wrap items-center gap-2 mt-3">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="pinIncident('A')" data-i18n="logs.timeline.selection_pin_a">Pin as Incident A</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="pinIncident('B')" data-i18n="logs.timeline.selection_pin_b">Pin as Incident B</button>
+            <span class="flex-1"></span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportTimelineIPs('csv')" data-i18n="logs.timeline.export_csv">Export CSV</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportTimelineIPs('json')" data-i18n="logs.timeline.export_json">Export JSON</button>
+            <button type="button" data-min-access="admin" class="btn btn-danger-quiet btn-sm" onclick="openBulkBlockConfirm('range')" data-i18n="logs.timeline.block_all">Block all via firewall</button>
+          </div>
+        </section>
+
+        <!-- Incident compare -->
+        <div id="timelineCompare" class="hidden insights-section">
+          <h4 class="text-base font-semibold text-gray-900 mb-1" data-i18n="logs.timeline.compare_title">Incident compare</h4>
+          <p class="text-xs text-gray-500 mb-3" data-i18n="logs.timeline.compare_pin_hint">Pin two incidents to compare their IPs.</p>
+          <div id="timelineIncidentChips" class="flex flex-wrap gap-2 mb-3"></div>
+          <div id="timelineOverlapPanel"></div>
+          <div id="timelineSuggestions" class="mt-3"></div>
         </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('banInsightsModal')" data-i18n="modal.close">Close</button>
+
+        <!-- Events in selected range -->
+        <section class="insights-section">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-base font-semibold text-gray-900" data-i18n="logs.timeline.events_title">Events in selected range</h4>
+            <span id="timelineEventCount" class="text-xs text-gray-500"></span>
+          </div>
+          <div id="timelineEventList" class="row-list max-h-96 overflow-y-auto"></div>
+          <div id="timelineEventListMore" class="mt-2 text-center"></div>
+        </section>
+
+        <div class="insights-columns">
+          <section class="insights-section">
+            <h4 class="text-base font-semibold text-gray-900" data-i18n="logs.modal.insights_countries">Bans by country</h4>
+            <div id="countryStatsContainer" class="insights-list"></div>
+          </section>
+            <section class="insights-section">
+              <h4 class="text-base font-semibold text-gray-900" data-i18n="logs.modal.per_server">Bans by server</h4>
+              <div id="serverStatsContainer" class="insights-list"></div>
+            </section>
+          <section class="insights-section">
+            <h4 class="text-base font-semibold text-gray-900" data-i18n="logs.modal.insights_recurring">Recurring IPs</h4>
+            <div id="recurringIPsContainer" class="insights-list"></div>
+          </section>
         </div>
+        <section class="insights-section">
+          <h4 class="text-base font-semibold text-gray-900" data-i18n="logs.modal.threat_map_title">Global threat map</h4>
+              <p class="text-xs text-gray-500 mb-3" data-i18n="logs.modal.threat_map_hint">Drag to rotate, scroll to zoom.</p>
+          <div id="insightsGlobe" class="w-full flex justify-center overflow-hidden rounded-lg" style="height:420px; background:#0a1628;"></div>
+        </section>
       </div>
     </div>
   </div>
 
   <!-- ========================= Bulk Block Confirm Modal ======================== -->
-  <div id="bulkBlockConfirmModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 640px;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <div class="flex items-center justify-between mb-2">
-            <h3 class="text-lg leading-6 font-medium text-gray-900" data-i18n="logs.timeline.block_confirm_title">Confirm permanent block</h3>
-            <button type="button" onclick="closeModal('bulkBlockConfirmModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-              <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-            </button>
-          </div>
-          <p id="bulkBlockConfirmText" class="text-sm text-gray-600 mb-3"></p>
-          <div id="bulkBlockIPList" class="max-h-64 overflow-y-auto font-mono text-xs border border-gray-200 rounded-md p-3 bg-gray-50"></div>
-        </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" id="bulkBlockConfirmBtn" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm" onclick="confirmBulkBlock()"></button>
-          <button type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('bulkBlockConfirmModal')" data-i18n="modal.cancel">Cancel</button>
-        </div>
+  <div id="bulkBlockConfirmModal" class="hidden modal">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-s" role="dialog" aria-modal="true" aria-labelledby="bulkBlockConfirmModalTitle">
+      <div class="modal-head">
+        <h3 id="bulkBlockConfirmModalTitle" class="modal-title" data-i18n="logs.timeline.block_confirm_title">Confirm permanent block</h3>
+      </div>
+      <div class="modal-body">
+        <p id="bulkBlockConfirmText" class="text-sm text-gray-600 mb-3"></p>
+        <div id="bulkBlockIPList" class="max-h-64 overflow-y-auto font-mono text-xs border border-gray-200 rounded-md p-3 bg-gray-50"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('bulkBlockConfirmModal')" data-i18n="modal.cancel">Cancel</button>
+        <button type="button" id="bulkBlockConfirmBtn" class="btn btn-danger" onclick="confirmBulkBlock()"></button>
       </div>
     </div>
   </div>
 
   <!-- ========================= Elasticsearch Help Modal ========================= -->
-  <div id="elasticsearchHelpModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 980px;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <div class="sm:flex sm:items-start">
-            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg leading-6 font-medium text-gray-900" data-i18n="settings.elasticsearch.help_title">Elasticsearch setup guide</h3>
-                <button type="button" onclick="closeModal('elasticsearchHelpModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-                </button>
-              </div>
-              <div class="mt-4 space-y-4 text-sm">
-                <div>
-                  <h4 class="font-medium text-gray-900" data-i18n="settings.elasticsearch.help_template_title">1. Create an index template (recommended)</h4>
-                  <p class="text-gray-600 mt-1" data-i18n="settings.elasticsearch.help_template_desc">The default data stream works without it. The template keeps the built-in logs settings and lifecycle and adds exact types for the Fail2ban, log and WHOIS fields. Run it in Kibana Dev Tools before the first event:</p>
-                  <div class="flex justify-end mt-2 mb-1">
-                    <button type="button" onclick="copyElasticsearchTemplate(this)" class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-gray-200 border border-gray-300 text-gray-600 hover:bg-gray-300 hover:text-gray-800 shadow-sm transition-colors" data-i18n-title="common.copy_to_clipboard" title="Copy to clipboard">
-                      <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-duplicate"></use></svg>
-                      <span data-i18n="common.copy">Copy</span>
-                    </button>
-                  </div>
-                  <pre id="esIndexTemplate" class="bg-gray-100 rounded p-3 text-xs overflow-x-auto font-mono text-gray-800">PUT _index_template/logs-fail2ban_ui.events
+  <div id="elasticsearchHelpModal" class="hidden modal">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-m" role="dialog" aria-modal="true" aria-labelledby="elasticsearchHelpModalTitle">
+      <div class="modal-head">
+        <h3 id="elasticsearchHelpModalTitle" class="modal-title" data-i18n="settings.elasticsearch.help_title">Elasticsearch setup guide</h3>
+        <button type="button" onclick="closeModal('elasticsearchHelpModal')" class="modal-close" data-i18n-aria-label="modal.close" aria-label="Close"><svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+                      <div class="mt-4 space-y-4 text-sm">
+                        <div>
+                          <h4 class="font-medium text-gray-900" data-i18n="settings.elasticsearch.help_template_title">1. Create an index template (recommended)</h4>
+                          <p class="text-gray-600 mt-1" data-i18n="settings.elasticsearch.help_template_desc">The default data stream works without it. The template keeps the built-in logs settings and lifecycle and adds exact types for the Fail2ban, log and WHOIS fields. Run it in Kibana Dev Tools before the first event:</p>
+                          <div class="flex justify-end mt-2 mb-1">
+                            <button type="button" onclick="copyElasticsearchTemplate(this)" class="btn btn-secondary btn-sm" data-i18n-title="common.copy_to_clipboard" title="Copy to clipboard">
+                              <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-duplicate"></use></svg>
+                              <span data-i18n="common.copy">Copy</span>
+                            </button>
+                          </div>
+                          <pre id="esIndexTemplate" class="bg-gray-100 rounded p-3 text-xs overflow-x-auto font-mono text-gray-800">PUT _index_template/logs-fail2ban_ui.events
 {
   "index_patterns": ["logs-fail2ban_ui.events-*"],
   "data_stream": {},
@@ -2209,11 +2027,11 @@
     }
   }
 }</pre>
-                </div>
-                <div>
-                  <h4 class="font-medium text-gray-900" data-i18n="settings.elasticsearch.help_doc_title">2. Document structure</h4>
-                  <p class="text-gray-600 mt-1" data-i18n="settings.elasticsearch.help_doc_desc">Fail2ban-UI sends ECS-compatible documents with automatic log and WHOIS enrichment. Log lines are parsed via grok patterns (Apache, Nginx, sshd, Postfix, etc.) and WHOIS text is extracted into structured fields. Each event is written to the data stream logs-fail2ban_ui.events-default:</p>
-                  <pre class="mt-2 bg-gray-100 rounded p-3 text-xs overflow-x-auto font-mono text-gray-800">{
+                        </div>
+                        <div>
+                          <h4 class="font-medium text-gray-900" data-i18n="settings.elasticsearch.help_doc_title">2. Document structure</h4>
+                          <p class="text-gray-600 mt-1" data-i18n="settings.elasticsearch.help_doc_desc">Fail2ban-UI sends ECS-compatible documents with automatic log and WHOIS enrichment. Log lines are parsed via grok patterns (Apache, Nginx, sshd, Postfix, etc.) and WHOIS text is extracted into structured fields. Each event is written to the data stream logs-fail2ban_ui.events-default:</p>
+                          <pre class="mt-2 bg-gray-100 rounded p-3 text-xs overflow-x-auto font-mono text-gray-800">{
   "@timestamp": "2026-03-05T12:00:00Z",
   "event.kind": "alert",
   "event.type": "ban",
@@ -2246,87 +2064,69 @@
   "whois.asn": "200373",
   "whois.cidr": "1.1.1.0/24"
 }</pre>
-                </div>
-                <div>
-                  <h4 class="font-medium text-gray-900" data-i18n="settings.elasticsearch.help_auth_title">3. Authentication</h4>
-                  <p class="text-gray-600 mt-1" data-i18n="settings.elasticsearch.help_auth_desc">Use an API key (preferred) or basic auth with a user that has the create_doc and auto_configure privileges on logs-fail2ban_ui.events-*. Create an API key in Kibana under Stack Management -&gt; API Keys.</p>
-                </div>
-                <div>
-                  <h4 class="font-medium text-gray-900" data-i18n="settings.elasticsearch.help_savetest_title">4. Save and test</h4>
-                  <p class="text-gray-600 mt-1" data-i18n="settings.elasticsearch.help_savetest_desc">Save the Fail2ban-UI settings and click Test connection. The test event creates the data stream if it does not exist yet.</p>
-                </div>
-                <div>
-                  <h4 class="font-medium text-gray-900" data-i18n="settings.elasticsearch.help_dataview_title">5. Kibana data view</h4>
-                  <p class="text-gray-600 mt-1" data-i18n="settings.elasticsearch.help_dataview_desc">In Kibana, go to Stack Management -&gt; Data Views -&gt; Create data view. Use logs-fail2ban_ui.events-* as name and index pattern and select @timestamp as the time field.</p>
-                </div>
-                <div>
-                  <h4 class="font-medium text-gray-900" data-i18n="settings.elasticsearch.help_review_title">6. Review the data</h4>
-                  <p class="text-gray-600 mt-1" data-i18n="settings.elasticsearch.help_review_desc">In Kibana, go to Discover and select the logs-fail2ban_ui.events-* data view. The first event appears there.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('elasticsearchHelpModal')" data-i18n="modal.close">Close</button>
-        </div>
+                        </div>
+                        <div>
+                          <h4 class="font-medium text-gray-900" data-i18n="settings.elasticsearch.help_auth_title">3. Authentication</h4>
+                          <p class="text-gray-600 mt-1" data-i18n="settings.elasticsearch.help_auth_desc">Use an API key (preferred) or basic auth with a user that has the create_doc and auto_configure privileges on logs-fail2ban_ui.events-*. Create an API key in Kibana under Stack Management -&gt; API Keys.</p>
+                        </div>
+                        <div>
+                          <h4 class="font-medium text-gray-900" data-i18n="settings.elasticsearch.help_savetest_title">4. Save and test</h4>
+                          <p class="text-gray-600 mt-1" data-i18n="settings.elasticsearch.help_savetest_desc">Save the Fail2ban-UI settings and click Test connection. The test event creates the data stream if it does not exist yet.</p>
+                        </div>
+                        <div>
+                          <h4 class="font-medium text-gray-900" data-i18n="settings.elasticsearch.help_dataview_title">5. Kibana data view</h4>
+                          <p class="text-gray-600 mt-1" data-i18n="settings.elasticsearch.help_dataview_desc">In Kibana, go to Stack Management -&gt; Data Views -&gt; Create data view. Use logs-fail2ban_ui.events-* as name and index pattern and select @timestamp as the time field.</p>
+                        </div>
+                        <div>
+                          <h4 class="font-medium text-gray-900" data-i18n="settings.elasticsearch.help_review_title">6. Review the data</h4>
+                          <p class="text-gray-600 mt-1" data-i18n="settings.elasticsearch.help_review_desc">In Kibana, go to Discover and select the logs-fail2ban_ui.events-* data view. The first event appears there.</p>
+                        </div>
+                      </div>
       </div>
     </div>
   </div>
 
   <!-- ========================= Chain Help Modal ========================== -->
-  <div id="chainHelpModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
-
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 560px;">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <div class="sm:flex sm:items-start">
-            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg leading-6 font-medium text-gray-900" data-i18n="settings.chain_help_title">Firewall chain</h3>
-                <button type="button" onclick="closeModal('chainHelpModal')" class="text-gray-400 hover:text-gray-600 focus:outline-none focus:text-gray-600" data-i18n-aria-label="modal.close" aria-label="Close">
-                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-                </button>
-              </div>
-              <dl class="mt-4 space-y-4 text-sm">
-                <div>
-                  <dt class="font-medium text-gray-900" data-i18n="settings.chain_docker_user">DOCKER-USER</dt>
-                  <dd class="text-gray-600 mt-1" data-i18n="settings.chain_help_docker_user">Use for apps running in Docker. Bans apply to all containers on the host.</dd>
-                </div>
-                <div>
-                  <dt class="font-medium text-gray-900" data-i18n="settings.chain_input">INPUT</dt>
-                  <dd class="text-gray-600 mt-1" data-i18n="settings.chain_help_input">Use for apps on the host. Bans apply to the host network only, not Docker networks.</dd>
-                </div>
-                <div>
-                  <dt class="font-medium text-gray-900" data-i18n="settings.chain_forward">FORWARD</dt>
-                  <dd class="text-gray-600 mt-1" data-i18n="settings.chain_help_forward">Only for older Docker setups where DOCKER-USER is not available.</dd>
-                </div>
-              </dl>
-            </div>
+  <div id="chainHelpModal" class="hidden modal">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-s" role="dialog" aria-modal="true" aria-labelledby="chainHelpModalTitle">
+      <div class="modal-head">
+        <h3 id="chainHelpModalTitle" class="modal-title" data-i18n="settings.chain_help_title">Firewall chain</h3>
+        <button type="button" onclick="closeModal('chainHelpModal')" class="modal-close" data-i18n-aria-label="modal.close" aria-label="Close"><svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <dl class="mt-4 space-y-4 text-sm">
+          <div>
+            <dt class="font-medium text-gray-900" data-i18n="settings.chain_docker_user">DOCKER-USER</dt>
+            <dd class="text-gray-600 mt-1" data-i18n="settings.chain_help_docker_user">Use for apps running in Docker. Bans apply to all containers on the host.</dd>
           </div>
-        </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal('chainHelpModal')" data-i18n="modal.close">Close</button>
-        </div>
+          <div>
+            <dt class="font-medium text-gray-900" data-i18n="settings.chain_input">INPUT</dt>
+            <dd class="text-gray-600 mt-1" data-i18n="settings.chain_help_input">Use for apps on the host. Bans apply to the host network only, not Docker networks.</dd>
+          </div>
+          <div>
+            <dt class="font-medium text-gray-900" data-i18n="settings.chain_forward">FORWARD</dt>
+            <dd class="text-gray-600 mt-1" data-i18n="settings.chain_help_forward">Only for older Docker setups where DOCKER-USER is not available.</dd>
+          </div>
+        </dl>
       </div>
     </div>
   </div>
 
   <!-- ========================= Confirm Action Modal ====================== -->
   <!-- Stacks above every other modal, because several confirmations start inside one. -->
-  <div id="confirmActionModal" class="hidden fixed inset-0 overflow-y-auto" style="z-index: 70;">
-    <div class="relative flex min-h-full w-full items-center justify-center p-4 sm:p-6">
-      <div class="fixed inset-0 bg-gray-500 opacity-75" aria-hidden="true"></div>
-      <div class="modal-content relative z-10 w-full rounded-lg bg-white text-left transition-all" style="max-width: 560px;" role="alertdialog" aria-modal="true" aria-labelledby="confirmActionTitle" aria-describedby="confirmActionMessage">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <h3 id="confirmActionTitle" class="text-lg leading-6 font-medium text-gray-900"></h3>
-          <p id="confirmActionMessage" class="confirm-action-message mt-3 text-sm text-gray-600 break-words"></p>
-        </div>
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" id="confirmActionConfirm" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm"></button>
-          <button type="button" id="confirmActionCancel" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" data-i18n="modal.cancel">Cancel</button>
-        </div>
+  <div id="confirmActionModal" class="hidden modal" style="z-index: 70;">
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-content modal-s" role="alertdialog" aria-modal="true" aria-labelledby="confirmActionTitle" aria-describedby="confirmActionMessage">
+      <div class="modal-head">
+        <h3 id="confirmActionTitle" class="modal-title"></h3>
+      </div>
+      <div class="modal-body">
+        <p id="confirmActionMessage" class="confirm-action-message text-sm text-gray-600 break-words"></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="confirmActionCancel" class="btn btn-secondary" data-i18n="modal.cancel">Cancel</button>
+        <button type="button" id="confirmActionConfirm" class="btn btn-primary"></button>
       </div>
     </div>
   </div>

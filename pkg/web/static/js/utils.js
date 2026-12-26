@@ -271,6 +271,12 @@ function sortServersForDisplay(servers) {
   });
 }
 
+// True only when the connection itself fails. A server that answers while Fail2ban is stopped is reachable.
+function isServerUnreachable(health, error) {
+  if (health && typeof health.transportOk === 'boolean') return !health.transportOk;
+  return /ssh: (connect to host|Could not resolve hostname)/i.test(error || (health && health.error) || '');
+}
+
 // The ID is shown only for a server that no longer exists.
 function serverDisplayName(serverId, servers) {
   var server = (servers || []).find(function(s) { return s && s.id === serverId; });
@@ -317,8 +323,8 @@ function renderEmptyState(state) {
   }
   if (action) {
     var buttonClass = compact
-      ? 'mt-2 text-sm font-medium text-blue-600 hover:text-blue-800'
-      : 'mt-4 bg-blue-600 text-white text-sm px-4 py-2 rounded hover:bg-blue-700 transition-colors';
+      ? 'btn-link mt-2'
+      : 'btn btn-primary mt-4';
     html += '<button type="button" class="' + buttonClass + '" onclick="' + action.onclick + '"'
       + (action.labelKey ? ' data-i18n="' + action.labelKey + '"' : '') + '>'
       + escapeHtml(action.labelKey ? t(action.labelKey, action.label) : action.label) + '</button>';

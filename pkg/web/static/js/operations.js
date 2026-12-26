@@ -10,6 +10,7 @@ var operationsRefreshPromise = null;
 var operationsStarted = false;
 var operationsGeneration = 0;
 var operationNotices = Object.create(null);
+var syncNoticeElement = null;
 var operationsStatusError = '';
 var recentBanEventToasts = [];
 
@@ -214,6 +215,7 @@ function dismissOperationToast(id) {
   notice.dismissed = true;
   if (notice.element) notice.element.remove();
   notice.element = null;
+  if (operationsById[id].kind === 'server.sync') renderOperations();
 }
 
 function showOperationNotice(operation) {
@@ -237,6 +239,80 @@ function updateOperationElapsed() {
   });
 }
 
+// An unreachable server gets one plain sentence, any other failure keeps its own error text.
+function syncFailureText(operation) {
+  var server = serversCache.find(function(s) { return s.id === operation.serverId; });
+  var name = serverDisplayName(operation.serverId, serversCache);
+  if (!isServerUnreachable(server && server.health, operation.error)) return name + ': ' + (operation.error || operationStateLabel(operation.state));
+  return t('operations.sync.unreachable', '{server} did not answer. Fail2ban-UI tries again by itself.').replace('{server}', name);
+}
+
+// Problems that need an own decision or warning keep their own message.
+function isPlainSync(operation) {
+  return operation.kind === 'server.sync' && !operationWarning(operation) && !isSSHHostKeyError(operation.error) &&
+    !(operation.result || {}).configurationRestored;
+}
+
+// The tasks of one save: the newest task of each server, without the ones from an earlier save.
+function syncNoticeTasks() {
+  var latest = {};
+  Object.keys(operationNotices).forEach(function(id) {
+    var operation = operationsById[id];
+    if (!operation || operation.kind !== 'server.sync') return;
+    var known = latest[operation.serverId];
+    if (!known || Date.parse(known.createdAt) <= Date.parse(operation.createdAt)) latest[operation.serverId] = operation;
+  });
+  var tasks = Object.values(latest).filter(isPlainSync);
+  var open = tasks.filter(function(operation) { return !operationNotices[operation.id].dismissed; });
+  var start = Math.min.apply(null, open.map(function(operation) { return Date.parse(operation.createdAt); })) - 10000;
+  return tasks.filter(function(operation) {
+    return open.indexOf(operation) !== -1 || (open.length > 0 && operation.state === 'succeeded' && Date.parse(operation.createdAt) >= start);
+  });
+}
+
+// Saving the settings starts one task per server. They share one message.
+function renderSyncNotice(list) {
+  var element = syncNoticeElement;
+  var tasks = syncNoticeTasks();
+  if (!tasks.length) {
+    if (element) element.remove();
+    syncNoticeElement = null;
+    return;
+  }
+  var active = tasks.filter(operationIsActive);
+  var failed = tasks.filter(function(operation) { return operation.state === 'failed'; });
+  var title;
+  if (active.length) title = t('operations.sync.running', 'Sending the settings…');
+  else if (!failed.length) title = t('operations.sync.done', 'Settings sent');
+  else if (tasks.length === 1) title = t('operations.sync.failed', 'Settings not sent');
+  else title = t('operations.sync.partial', 'Settings sent to {done} of {count} servers').replace('{done}', tasks.length - failed.length).replace('{count}', tasks.length);
+  var html = '<div class="flex items-start gap-3">'
+    + (active.length ? renderIcon('refresh', 'animate-spin mt-1') : renderIcon(failed.length ? 'exclamation-circle' : 'check', 'mt-1'))
+    + '<div class="flex-1 min-w-0"><div class="text-sm font-semibold">' + escapeHtml(title) + '</div>'
+    + failed.concat(active).map(function(operation) {
+      return '<p class="text-xs mt-1 break-words">' + escapeHtml(operation.state === 'failed'
+        ? syncFailureText(operation)
+        : t('operations.sync.waiting', 'Waiting for {server}').replace('{server}', serverDisplayName(operation.serverId, serversCache)))
+        + (operationCanCancel(operation) ? ' <button type="button" class="underline opacity-80 hover:opacity-100" data-cancel-operation="' + escapeHtml(operation.id) + '">' + escapeHtml(t('operations.cancel_queued', 'Cancel queued task')) + '</button>' : '') + '</p>';
+    }).join('')
+    + (active.length && operationsStatusError ? '<p class="text-xs mt-1 break-words">' + escapeHtml(operationsStatusError) + '</p>' : '')
+    + '</div>'
+    + (active.length ? '' : '<button type="button" class="flex-shrink-0 opacity-60 hover:opacity-100" data-dismiss-sync aria-label="' + escapeHtml(t('modal.close', 'Close')) + '">' + renderIcon('x') + '</button>')
+    + '</div>';
+  if (!element) {
+    element = syncNoticeElement = document.createElement('div');
+    element.id = 'sync-notice';
+    element.setAttribute('role', 'status');
+    element.addEventListener('click', function(event) {
+      if (!event.target.closest('[data-dismiss-sync]')) return;
+      syncNoticeTasks().forEach(function(operation) { dismissOperationToast(operation.id); });
+    });
+    list.appendChild(element);
+  }
+  element.className = 'toast show toast-' + (active.length ? 'info' : failed.length ? 'warning' : 'success');
+  if (element.innerHTML !== html) element.innerHTML = html;
+}
+
 function renderOperations() {
   var list = document.getElementById('operation-toasts');
   if (!list) return;
@@ -244,6 +320,7 @@ function renderOperations() {
     var notice = operationNotices[id];
     if (notice.dismissed) return;
     var operation = operationsById[id];
+    if (isPlainSync(operation)) return;
     var active = operationIsActive(operation);
     var server = (typeof serversCache !== 'undefined' ? serversCache : []).find(function(s) { return s.id === operation.serverId; });
     var warning = operationWarning(operation);
@@ -298,6 +375,7 @@ function renderOperations() {
       notice.html = html;
     }
   });
+  renderSyncNotice(list);
   updateOperationElapsed();
 }
 
@@ -470,6 +548,8 @@ function stopOperations() {
     clearTimeout(notice.timer);
     if (notice.element) notice.element.remove();
   });
+  if (syncNoticeElement) syncNoticeElement.remove();
+  syncNoticeElement = null;
   operationNotices = Object.create(null);
   operationsById = Object.create(null);
   operationWaiters = Object.create(null);

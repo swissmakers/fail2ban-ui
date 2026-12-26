@@ -139,12 +139,7 @@ function setFilterEditMode(editable) {
     } else {
       setI18nText(editBtn, 'filter_debug.edit_filter', 'Edit');
     }
-    editBtn.classList.toggle('bg-gray-600', editable);
-    editBtn.classList.toggle('hover:bg-gray-700', editable);
-    editBtn.classList.toggle('bg-blue-600', !editable);
-    editBtn.classList.toggle('hover:bg-blue-700', !editable);
   }
-  updateFilterContentHints(editable);
 }
 
 function toggleFilterContentEdit() {
@@ -152,13 +147,6 @@ function toggleFilterContentEdit() {
   if (filterContentTextarea) {
     setFilterEditMode(filterContentTextarea.readOnly);
   }
-}
-
-function updateFilterContentHints(isEditable) {
-  const readonlyHint = document.querySelector('p[data-i18n="filter_debug.filter_content_hint_readonly"]');
-  const editableHint = document.getElementById('filterContentHintEditable');
-  if (readonlyHint) readonlyHint.classList.toggle('hidden', isEditable);
-  if (editableHint) editableHint.classList.toggle('hidden', !isEditable);
 }
 
 // =========================================================================

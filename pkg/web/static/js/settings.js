@@ -63,15 +63,8 @@ function loadSettings() {
       }
 
       const callbackSecretInput = document.getElementById('callbackSecret');
-      const toggleLink = document.getElementById('toggleCallbackSecretLink');
       if (callbackSecretInput) {
         callbackSecretInput.value = data.callbackSecret || '';
-        if (callbackSecretInput.type === 'text') {
-          callbackSecretInput.type = 'password';
-        }
-        if (toggleLink) {
-          setI18nText(toggleLink, 'settings.callback_secret.show', 'Show secret');
-        }
       }
       
       // Syncs callback URL when port changes (only when using localhost)
@@ -210,6 +203,8 @@ function saveSettings(event) {
   event.preventDefault();
   
   if (!validateAllSettings()) {
+    const invalidField = document.querySelector('#settingsForm .border-red-500');
+    if (invalidField) invalidField.focus();
     showToast(t('settings.toast.fix_validation', 'Please fix validation errors before saving'), 'error');
     return;
   }
@@ -340,29 +335,42 @@ function setSettingsDirty(dirty) {
   if (hint && hint.classList) hint.classList.toggle('hidden', !dirty);
 }
 
-// The active section is the last one whose top edge has passed the sticky bar.
-function activeSettingsSection(sections, offset) {
-  let active = sections.length ? sections[0].id : '';
-  sections.forEach(function(section) {
-    if (section.top <= offset) active = section.id;
-  });
-  return active;
-}
-
 function settingsNavTarget(link) {
   return document.getElementById(link.getAttribute('href').slice(1));
 }
 
+// The active section is the last one whose top edge has passed the sticky bar.
+// At the end of the page the last sections cannot get there: the one that was clicked counts, otherwise the last one.
+function activeSettingsSection(sections, offset, atEnd, clickedId) {
+  let active = sections.length ? sections[0].id : '';
+  sections.forEach(function(section) {
+    if (section.top <= offset) active = section.id;
+  });
+  if (!atEnd || !sections.length) return active;
+  const clicked = sections.some(function(section) { return section.id === clickedId && section.top > offset; });
+  return clicked ? clickedId : sections[sections.length - 1].id;
+}
+
+let clickedSettingsSection = '';
+
 function updateSettingsNav() {
   const nav = document.getElementById('settingsNav');
   if (!nav || !nav.offsetParent) return;
+  const bar = nav.querySelector('.settings-nav-links');
   const links = Array.from(nav.querySelectorAll('.settings-nav-link'));
   const sections = links.map(settingsNavTarget).filter(Boolean).map(function(el) {
     return { id: el.id, top: el.getBoundingClientRect().top };
   });
-  const active = activeSettingsSection(sections, nav.getBoundingClientRect().bottom + 24);
+  const page = document.documentElement;
+  const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= page.scrollHeight - 2;
+  const active = activeSettingsSection(sections, nav.getBoundingClientRect().bottom + 24, atEnd, clickedSettingsSection);
   links.forEach(function(link) {
-    link.classList.toggle('settings-nav-link-active', link.getAttribute('href') === '#' + active);
+    if (link.getAttribute('href') !== '#' + active) {
+      link.removeAttribute('aria-current');
+    } else if (!link.hasAttribute('aria-current')) {
+      link.setAttribute('aria-current', 'true');
+      bar.scrollLeft = link.offsetLeft - bar.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2;
+    }
   });
 }
 
@@ -375,7 +383,9 @@ function initSettingsNav() {
     if (!link) return;
     event.preventDefault();
     const target = settingsNavTarget(link);
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!target) return;
+    clickedSettingsSection = target.id;
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   window.addEventListener('scroll', updateSettingsNav, { passive: true });
   form.addEventListener('input', function() { setSettingsDirty(true); });
@@ -715,22 +725,23 @@ function loadPermanentBlockLog() {
     });
 }
 
+var INTEGRATION_NAMES = { mikrotik: 'MikroTik', pfsense: 'pfSense', opnsense: 'OPNsense', unifi: 'UniFi Network' };
+
 function renderPermanentBlockLogRow(block) {
-  const statusClass = block.status === 'blocked'
-    ? 'text-green-600'
-    : (block.status === 'unblocked' ? 'text-gray-500' : 'text-red-600');
-  const message = block.message ? escapeHtml(block.message) : '';
+  const failed = block.status !== 'blocked' && block.status !== 'unblocked';
+  const label = failed
+    ? '<span class="event-state-label bg-yellow-100 text-yellow-800">' + escapeHtml(t('settings.blocking.failed', 'Failed')) + '</span>'
+    : (block.status === 'blocked'
+      ? '<span class="event-state-label bg-red-100 text-red-800">' + escapeHtml(t('settings.blocking.blocked', 'Blocked')) + '</span>'
+      : '<span class="event-state-label bg-green-100 text-green-800">' + escapeHtml(t('settings.blocking.removed', 'Removed')) + '</span>');
   return ''
-    + '<tr class="border-t">'
-    + '  <td class="px-3 py-2 font-mono text-sm">' + escapeHtml(block.ip) + '</td>'
-    + '  <td class="px-3 py-2 text-sm">' + escapeHtml(block.integration) + '</td>'
-    + '  <td class="px-3 py-2 text-sm ' + statusClass + '">' + escapeHtml(block.status) + '</td>'
-    + '  <td class="px-3 py-2 text-sm">' + (message || '&nbsp;') + '</td>'
-    + '  <td class="px-3 py-2 text-xs text-gray-500" title="' + escapeHtml(block.serverId || '') + '">' + escapeHtml(serverDisplayName(block.serverId, serversCache)) + '</td>'
-    + '  <td class="px-3 py-2 text-xs text-gray-500">' + escapeHtml(formatDateTime(block.updatedAt)) + '</td>'
-    + '  <td class="px-3 py-2 text-right">'
-    + '    <button type="button" class="text-sm text-blue-600 hover:text-blue-800" onclick="advancedUnblockIP(\'' + escapeHtml(block.ip) + '\', event)" data-i18n="settings.advanced.unblock_btn">Remove</button>'
-    + '  </td>'
+    + '<tr>'
+    + '  <td class="block-state">' + label + '</td>'
+    + '  <td class="block-ip">' + escapeHtml(block.ip) + (failed && block.message ? '<p class="text-xs text-gray-500 mt-1">' + escapeHtml(block.message) + '</p>' : '') + '</td>'
+    + '  <td class="block-firewall">' + escapeHtml(INTEGRATION_NAMES[block.integration] || block.integration) + '</td>'
+    + '  <td class="block-server">' + escapeHtml(serverDisplayName(block.serverId, serversCache)) + '</td>'
+    + '  <td class="block-time">' + escapeHtml(formatDateTime(block.updatedAt)) + '</td>'
+    + '  <td class="block-actions">' + (block.status === 'unblocked' ? '' : '<button type="button" class="btn btn-sm btn-unban" onclick="advancedUnblockIP(\'' + escapeHtml(block.ip) + '\', event)" data-i18n="settings.blocking.unblock">Unblock</button>') + '</td>'
     + '</tr>';
 }
 
@@ -738,7 +749,7 @@ function renderPermanentBlockLog(blocks) {
   const container = document.getElementById('permanentBlockLog');
   if (!container) return;
   if (!blocks.length) {
-    container.innerHTML = '<div class="p-4">' + renderEmptyState({ compact: true, title: 'No permanent blocks yet', titleKey: 'settings.advanced.log_empty', body: 'IP addresses that Fail2ban-UI blocks on the firewall integration are listed here.', bodyKey: 'settings.advanced.log_empty_body' }) + '</div>';
+    container.innerHTML = '<div class="py-3">' + renderEmptyState({ compact: true, title: 'No permanent blocks yet', titleKey: 'settings.advanced.log_empty', body: 'IP addresses that Fail2ban-UI blocks on the firewall integration are listed here.', bodyKey: 'settings.advanced.log_empty_body' }) + '</div>';
     updateTranslations();
     return;
   }
@@ -750,16 +761,15 @@ function renderPermanentBlockLog(blocks) {
   let hiddenRows = hidden.map(renderPermanentBlockLogRow).join('');
 
   let html = ''
-    + '<table class="min-w-full text-sm">'
-    + '  <thead class="bg-gray-50 text-left">'
+    + '<table class="data-table blocks-table">'
+    + '  <thead>'
     + '    <tr>'
-    + '      <th class="px-3 py-2" data-i18n="settings.advanced.log_ip">IP</th>'
-    + '      <th class="px-3 py-2" data-i18n="settings.advanced.log_integration">Integration</th>'
-    + '      <th class="px-3 py-2" data-i18n="settings.advanced.log_status">Status</th>'
-    + '      <th class="px-3 py-2" data-i18n="settings.advanced.log_message">Message</th>'
-    + '      <th class="px-3 py-2" data-i18n="settings.advanced.log_server">Server</th>'
-    + '      <th class="px-3 py-2" data-i18n="settings.advanced.log_updated">Updated</th>'
-    + '      <th class="px-3 py-2 text-right" data-i18n="settings.advanced.log_actions">Actions</th>'
+    + '      <th data-i18n="settings.advanced.log_status">Status</th>'
+    + '      <th data-i18n="settings.advanced.log_ip">IP</th>'
+    + '      <th data-i18n="settings.blocking.firewall">Firewall</th>'
+    + '      <th data-i18n="settings.advanced.log_server">Server</th>'
+    + '      <th data-i18n="logs.table.time">Time</th>'
+    + '      <th><span class="sr-only" data-i18n="settings.advanced.log_actions">Actions</span></th>'
     + '    </tr>'
     + '  </thead>'
     + '  <tbody>' + visibleRows + '</tbody>';
@@ -772,7 +782,7 @@ function renderPermanentBlockLog(blocks) {
     html += ''
       + '  <tbody id="' + hiddenId + '" class="hidden" data-initially-hidden="true">' + hiddenRows + '</tbody>'
       + '</table>'
-      + '<button type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-3 py-3 permanent-block-log-toggle"'
+      + '<button type="button" class="btn-link mt-3 permanent-block-log-toggle"'
       + ' id="' + toggleId + '"'
       + ' data-target="' + hiddenId + '"'
       + ' data-more-label="' + escapeHtml(moreLabel) + '"'
@@ -785,24 +795,25 @@ function renderPermanentBlockLog(blocks) {
     html += '</table>';
   }
 
+  html += '<div class="mt-3 text-right"><button type="button" class="btn-link btn-link-danger" onclick="clearPermanentBlockLog()" data-i18n="settings.blocking.delete_list">Delete this list</button></div>';
   container.innerHTML = html;
   updateTranslations();
 }
 
 function clearPermanentBlockLog() {
   var msg = t('settings.advanced.clear_log_confirm',
-    'This will permanently delete the entire block log. Fail2ban-UI will assume that no IPs are currently blocked on the external firewall.\n\nThis action cannot be undone. Continue?');
+    'The IPs stay blocked on your firewall, but Fail2ban-UI no longer knows them and cannot unblock them from this list.\n\nYou cannot undo this.');
   return confirmAction({
-    title: t('settings.advanced.clear_log_title', 'Clear permanent block log'),
+    title: t('settings.advanced.clear_log_title', 'Delete this list?'),
     message: msg,
-    confirmLabel: t('settings.advanced.clear_log_button', 'Clear log'),
+    confirmLabel: t('settings.blocking.delete_list', 'Delete this list'),
     danger: true
   }).then(function(confirmed) {
     if (!confirmed) return;
     return fetch(appPath('/api/advanced-actions/blocks'), { method: 'DELETE' })
       .then(readJsonResponse)
       .then(function() {
-        showToast(t('settings.advanced.clear_log_success', 'Permanent block log cleared.'), 'success');
+        showToast(t('settings.advanced.clear_log_success', 'List deleted.'), 'success');
         loadPermanentBlockLog();
       })
       .catch(function(err) { showToast(err.message, 'error'); });
@@ -867,26 +878,4 @@ const settingsFormElement = document.getElementById('settingsForm');
 if (settingsFormElement) {
   settingsFormElement.addEventListener('change', updateSettingsVisibility);
   settingsFormElement.addEventListener('input', updateSettingsVisibility);
-}
-
-function toggleCallbackSecretVisibility() {
-  const input = document.getElementById('callbackSecret');
-  const link = document.getElementById('toggleCallbackSecretLink');
-
-  if (!input || !link) return;
-
-  // The backend masks stored secrets with a sentinel; revealing it would only
-  // show the placeholder string, so explain instead of "revealing".
-  if (input.value === '__f2bui_secret_unchanged__') {
-    setI18nText(link, 'settings.callback_secret.hidden', 'Secret is stored on the server and never displayed');
-    return;
-  }
-
-  const isPassword = input.type === 'password';
-  input.type = isPassword ? 'text' : 'password';
-  if (isPassword) {
-    setI18nText(link, 'settings.callback_secret.hide', 'Hide secret');
-  } else {
-    setI18nText(link, 'settings.callback_secret.show', 'Show secret');
-  }
 }

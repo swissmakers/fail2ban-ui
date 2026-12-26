@@ -104,13 +104,13 @@ function updateStatusIndicator() {
     dotClass = 'bg-green-500';
     if (health.down) {
       dotClass = 'bg-red-500';
-      label = t('header.health.servers_down', '{count} server(s) down').replace('{count}', String(health.down));
+      label = t('header.health.count_down', 'Servers down: {count}').replace('{count}', String(health.down));
     } else if (health.degraded) {
       dotClass = 'bg-yellow-500';
-      label = t('header.health.servers_degraded', '{count} server(s) degraded').replace('{count}', String(health.degraded));
+      label = t('header.health.count_degraded', 'Servers degraded: {count}').replace('{count}', String(health.degraded));
     } else if (health.busy) {
       dotClass = 'bg-yellow-500';
-      label = t('header.health.servers_busy', '{count} server(s) busy').replace('{count}', String(health.busy));
+      label = t('header.health.count_busy', 'Servers busy: {count}').replace('{count}', String(health.busy));
     }
   } else if (state === 'connecting' || state === 'reconnecting') {
     dotClass = 'bg-yellow-500';
