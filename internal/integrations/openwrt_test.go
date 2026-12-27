@@ -176,7 +176,25 @@ func TestOpenWrtBlockCommandChecksAndNewline(t *testing.T) {
 			t.Fatalf("expected %q in cmd:\n%s", want, cmd)
 		}
 	}
-	if !(strings.Index(cmd, "tail -c 1") < strings.Index(cmd, "nft list set") && strings.Index(cmd, "nft list set") < strings.Index(cmd, "nft add element")) {
+	if !(strings.Index(cmd, "nft list set") < strings.Index(cmd, "nft add element") && strings.Index(cmd, "nft add element") < strings.Index(cmd, "tail -c 1")) {
 		t.Fatalf("unexpected ordering in cmd:\n%s", cmd)
+	}
+}
+
+func TestOpenWRTBlockCommand_OrderAndIdempotency(t *testing.T) {
+	cmd := openwrtBlockCommand("203.0.113.10", "banIP_v4", "ssh")
+	listIdx := strings.Index(cmd, "nft list set ")
+	addIdx := strings.Index(cmd, "nft add element ")
+	setEOffIdx := strings.Index(cmd, "set +e;")
+	writeIdx := strings.Index(cmd, ">> ")
+	if listIdx == -1 || addIdx == -1 || writeIdx == -1 {
+		t.Fatalf("missing expected command segments in: %s", cmd)
+	}
+	if !(listIdx < addIdx && addIdx < writeIdx) {
+		t.Fatalf("expected order list < add < write, got list=%d add=%d write=%d", listIdx, addIdx, writeIdx)
+	}
+	relOn := strings.Index(cmd[addIdx:], "set -e;")
+	if setEOffIdx == -1 || relOn == -1 || !(setEOffIdx < addIdx && relOn > 0) {
+		t.Fatalf("expected nft add wrapped in set +e / set -e, got off=%d add=%d relOn=%d", setEOffIdx, addIdx, relOn)
 	}
 }
