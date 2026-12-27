@@ -364,7 +364,7 @@ function loadInitialJailBannedPages(summary) {
 function fetchBanInsightsData() {
   var requestedServerId = currentServerId;
   var sevenDaysAgo = new Date(Date.now() - (7 * 24 * 60 * 60 * 1000)).toISOString();
-  var sinceQuery = '?since=' + encodeURIComponent(sevenDaysAgo);
+  var sinceQuery = '?limit=' + RECURRING_IPS_LIMIT + '&since=' + encodeURIComponent(sevenDaysAgo);
   var globalPromise = fetch(appPath('/api/events/bans/insights' + sinceQuery))
     .then(function(res) { return res.json(); })
     .then(function(data) {
@@ -1360,10 +1360,7 @@ function totalBansWeek() {
 
 function recurringIPsLastWeekCount() {
   var source = latestServerInsights || latestBanInsights;
-  if (!source || !Array.isArray(source.recurring)) {
-    return 0;
-  }
-  return source.recurring.length;
+  return (source && source.recurringTotal) || 0;
 }
 
 // Loads the full country list from the backend so the dropdown offers every

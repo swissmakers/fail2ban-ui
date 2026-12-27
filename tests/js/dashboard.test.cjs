@@ -283,3 +283,17 @@ test('stored event statistics render while the runtime snapshot request is still
   h.requests[0].resolve(snapshot('a'));
   await new Promise(setImmediate);
 });
+
+test('the recurring card shows the full number, not the length of the list', async () => {
+  const h = harness();
+  h.context.withServerParam = url => url + '&serverId=a';
+  const loaded = h.context.fetchBanInsightsData();
+  assert.equal(h.requests.length, 2);
+  for (const request of h.requests) assert.match(request.url, /[?&]limit=1000&/);
+  h.requests[0].resolve({ recurring: [{ ip: '192.0.2.1' }], recurringTotal: 1500 });
+  h.requests[1].resolve({ recurring: null, recurringTotal: 0 });
+  await loaded;
+  assert.equal(h.context.recurringIPsLastWeekCount(), 0);
+  h.context.latestServerInsights = null;
+  assert.equal(h.context.recurringIPsLastWeekCount(), 1500);
+});

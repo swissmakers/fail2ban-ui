@@ -20,6 +20,9 @@ function normalizeInsights(data) {
   if (!Array.isArray(normalized.recurring)) {
     normalized.recurring = [];
   }
+  if (typeof normalized.recurringTotal !== 'number') {
+    normalized.recurringTotal = normalized.recurring.length;
+  }
   return normalized;
 }
 

@@ -206,7 +206,7 @@ function renderTimelineRangePicker() {
 // Countries, servers and recurring IPs follow the chosen range.
 function fetchInsightsLists(query, token) {
   return Promise.all([
-    fetch(appPath('/api/events/bans/insights' + query)).then(readJsonResponse),
+    fetch(appPath('/api/events/bans/insights' + query + '&limit=' + RECURRING_IPS_LIMIT)).then(readJsonResponse),
     fetch(appPath('/api/events/bans/stats' + query)).then(readJsonResponse)
   ])
     .then(function(data) {

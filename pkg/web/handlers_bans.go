@@ -506,7 +506,7 @@ func BanInsightsHandler(c *gin.Context) {
 	serverID := c.Query("serverId")
 
 	minCount := clampInt(c.Query("minCount"), 3, 1, math.MaxInt32)
-	limit := clampInt(c.Query("limit"), 50, 1, 1000)
+	limit := clampInt(c.Query("limit"), 50, 1, storage.MaxRecurringIPs)
 
 	ctx := c.Request.Context()
 	now := time.Now().UTC()
@@ -518,6 +518,7 @@ func BanInsightsHandler(c *gin.Context) {
 		totalOverall, totalToday int64
 		totalWeek                int64
 		countriesErr             error
+		recurringTotal           int64
 		recurringErr             error
 		totalsErr                error
 		wg                       sync.WaitGroup
@@ -529,7 +530,7 @@ func BanInsightsHandler(c *gin.Context) {
 	}()
 	go func() {
 		defer wg.Done()
-		recurring, recurringErr = storage.ListRecurringIPStats(ctx, since, until, minCount, limit, serverID)
+		recurring, recurringTotal, recurringErr = storage.ListRecurringIPStats(ctx, since, until, minCount, limit, serverID)
 	}()
 	go func() {
 		defer wg.Done()
@@ -564,8 +565,9 @@ func BanInsightsHandler(c *gin.Context) {
 	})
 
 	c.JSON(http.StatusOK, gin.H{
-		"countries": countries,
-		"recurring": recurring,
+		"countries":      countries,
+		"recurring":      recurring,
+		"recurringTotal": recurringTotal,
 		"totals": gin.H{
 			"overall": totalOverall,
 			"today":   totalToday,

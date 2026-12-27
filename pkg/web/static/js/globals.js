@@ -15,7 +15,8 @@ var banEventsHasMore = false;
 var latestBanInsights = {
   totals: { overall: 0, today: 0, week: 0 },
   countries: [],
-  recurring: []
+  recurring: [],
+  recurringTotal: 0
 };
 var latestServerInsights = null;
 var banEventsFilterText = '';
@@ -28,6 +29,7 @@ var banEventsDimTimer = null;
 var BAN_EVENTS_PAGE_SIZE = 50;
 var BAN_EVENTS_SEARCH_COUNT_CAP = 5000;
 var BAN_EVENTS_MAX_LOADED = 1000;
+var RECURRING_IPS_LIMIT = 1000;
 var isBanEventsLoadingMore = false;
 var bannedIPsFilterText = '';
 var bannedIPsFilterDebounce = null;

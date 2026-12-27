@@ -1450,25 +1450,30 @@ func PruneBanEventsBefore(ctx context.Context, cutoff time.Time) (int64, error) 
 //  Recurring IP Statistics
 // =========================================================================
 
+// Most IPs that one request can return
+const MaxRecurringIPs = 1000
+
 // Returns IPs that have been banned at least minCount times, optionally filtered by server.
-func ListRecurringIPStats(ctx context.Context, since, until time.Time, minCount, limit int, serverID string) ([]RecurringIPStat, error) {
+// The second value is the full number of these IPs, also when limit cuts the list.
+func ListRecurringIPStats(ctx context.Context, since, until time.Time, minCount, limit int, serverID string) ([]RecurringIPStat, int64, error) {
 	if db == nil {
-		return nil, errors.New("storage not initialised")
+		return nil, 0, errors.New("storage not initialised")
 	}
 
 	if minCount < 2 {
 		minCount = 2
 	}
-	if limit <= 0 || limit > 500 {
+	if limit <= 0 {
 		limit = 100
 	}
+	limit = min(limit, MaxRecurringIPs)
 
 	from := "FROM ban_events"
 	if !since.IsZero() {
 		from = "FROM ban_events INDEXED BY idx_ban_events_occurred_at_ip"
 	}
 	query := `
-SELECT ip, COALESCE(country, '') AS country, COUNT(*) AS cnt, MAX(occurred_at) AS last_seen
+SELECT ip, COALESCE(MAX(country), '') AS country, COUNT(*) AS cnt, MAX(occurred_at) AS last_seen, COUNT(*) OVER () AS total
 ` + from + `
 WHERE ip != ''` + bansOnlyClause
 	args := []any{}
@@ -1481,7 +1486,7 @@ WHERE ip != ''` + bansOnlyClause
 	addOccurredAtFilter(&query, &args, since, until)
 
 	query += `
-GROUP BY ip, COALESCE(country, '')
+GROUP BY ip
 HAVING cnt >= ?
 ORDER BY cnt DESC, last_seen DESC
 LIMIT ?`
@@ -1490,16 +1495,17 @@ LIMIT ?`
 
 	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
 
 	var results []RecurringIPStat
+	var total int64
 	for rows.Next() {
 		var stat RecurringIPStat
 		var lastSeenStr sql.NullString
-		if err := rows.Scan(&stat.IP, &stat.Country, &stat.Count, &lastSeenStr); err != nil {
-			return nil, fmt.Errorf("failed to scan row: %w", err)
+		if err := rows.Scan(&stat.IP, &stat.Country, &stat.Count, &lastSeenStr, &total); err != nil {
+			return nil, 0, fmt.Errorf("failed to scan row: %w", err)
 		}
 
 		if lastSeenStr.Valid && lastSeenStr.String != "" {
@@ -1533,7 +1539,7 @@ LIMIT ?`
 		results = append(results, stat)
 	}
 
-	return results, rows.Err()
+	return results, total, rows.Err()
 }
 
 // =========================================================================

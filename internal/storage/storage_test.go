@@ -828,12 +828,43 @@ func TestInsightCountsFollowRange(t *testing.T) {
 	if err != nil || len(byCountry) != 1 || byCountry["CH"] != 2 {
 		t.Errorf("by country = %v err=%v, want only CH:2", byCountry, err)
 	}
-	recurring, err := ListRecurringIPStats(ctx, since, until, 2, 10, "")
-	if err != nil || len(recurring) != 1 || recurring[0].IP != "192.0.2.1" || recurring[0].Count != 2 {
+	recurring, total, err := ListRecurringIPStats(ctx, since, until, 2, 10, "")
+	if err != nil || total != 1 || len(recurring) != 1 || recurring[0].IP != "192.0.2.1" || recurring[0].Count != 2 {
 		t.Errorf("recurring = %v err=%v, want only 192.0.2.1 twice", recurring, err)
 	}
 	if all, err := CountBanEventsByServer(ctx, time.Time{}, time.Time{}); err != nil || all["srv-1"] != 2 || all["srv-2"] != 2 {
 		t.Errorf("without range = %v err=%v, want 2 and 2", all, err)
+	}
+}
+
+// The dashboard shows the full number, so a cut list must not lower it. An IP counts once, also when its country was first unknown.
+func TestRecurringIPsTotalIsNotCutByLimit(t *testing.T) {
+	initTestStorage(t)
+	ctx := context.Background()
+	now := time.Date(2026, 6, 10, 12, 0, 0, 0, time.UTC)
+	for ip := range 5 {
+		for i := range 4 {
+			country := "CH"
+			if i < 2 {
+				country = ""
+			}
+			event := BanEventRecord{ServerID: "srv-1", ServerName: "s1", Jail: "sshd", IP: fmt.Sprintf("192.0.2.%d", ip+1), Country: country, EventType: "ban", OccurredAt: now.Add(-time.Duration(ip*10+i+1) * time.Minute)}
+			if _, _, err := RecordBanEventOnce(ctx, event); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for _, limit := range []int{2, 5, MaxRecurringIPs + 1} {
+		stats, total, err := ListRecurringIPStats(ctx, now.Add(-24*time.Hour), time.Time{}, 3, limit, "srv-1")
+		if err != nil || total != 5 || len(stats) != min(limit, 5) {
+			t.Fatalf("limit %d: %d IPs, total %d, err %v", limit, len(stats), total, err)
+		}
+		if stats[0].IP != "192.0.2.1" || stats[0].Count != 4 || stats[0].Country != "CH" {
+			t.Errorf("limit %d: first = %+v, want 192.0.2.1 with 4 bans from CH", limit, stats[0])
+		}
+	}
+	if stats, total, err := ListRecurringIPStats(ctx, now.Add(-24*time.Hour), time.Time{}, 5, 10, ""); err != nil || total != 0 || len(stats) != 0 {
+		t.Errorf("nothing recurring: %v total %d err %v", stats, total, err)
 	}
 }
 

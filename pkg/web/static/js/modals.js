@@ -358,6 +358,10 @@ function renderInsightsLists(insights, serverCounts) {
     .sort(function(a, b) { return b.count - a.count; });
   document.getElementById('serverStatsContainer').innerHTML = renderInsightsBars(servers) || empty;
   var recurring = (insights && insights.recurring) || [];
+  var recurringTotal = (insights && insights.recurringTotal) || 0;
+  document.getElementById('recurringIPsCount').textContent = recurringTotal > recurring.length
+    ? t('logs.modal.insights_recurring_shown', '{shown} of {total}').replace('{shown}', formatNumber(recurring.length)).replace('{total}', formatNumber(recurringTotal))
+    : (recurringTotal ? formatNumber(recurringTotal) : '');
   document.getElementById('recurringIPsContainer').innerHTML = recurring.length ? recurring.map(function(stat) {
     return '<div class="insights-recurring"><span class="insights-bar-name">' + escapeHtml(stat.ip || '') + '</span>'
       + '<span class="text-gray-500">' + escapeHtml(countryLabel(stat.country)) + '</span>'
@@ -368,6 +372,7 @@ function renderInsightsLists(insights, serverCounts) {
 
 function openBanInsightsModal() {
   ['countryStatsContainer', 'serverStatsContainer', 'recurringIPsContainer'].forEach(function(id) { document.getElementById(id).innerHTML = renderLoadingState(); });
+  document.getElementById('recurringIPsCount').textContent = '';
   updateTranslations();
   openModal('banInsightsModal');
   var modal = document.getElementById('banInsightsModal');
