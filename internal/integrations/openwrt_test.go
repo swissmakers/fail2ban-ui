@@ -1,9 +1,14 @@
 package integrations
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
+	"errors"
 	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -168,7 +173,6 @@ func TestOpenWrtBlockCommandChecksAndNewline(t *testing.T) {
 		"grep -qE",
 		"tail -c 1",
 		"wc -l",
-		"nft list set inet banIP 'blocklist.v6' >/dev/null 2>&1",
 		"nft add element inet banIP 'blocklist.v6' { 2001:db8::1 }",
 		"already exists",
 	} {
@@ -176,25 +180,106 @@ func TestOpenWrtBlockCommandChecksAndNewline(t *testing.T) {
 			t.Fatalf("expected %q in cmd:\n%s", want, cmd)
 		}
 	}
-	if !(strings.Index(cmd, "nft list set") < strings.Index(cmd, "nft add element") && strings.Index(cmd, "nft add element") < strings.Index(cmd, "tail -c 1")) {
+	if !(strings.Index(cmd, "nft add element") < strings.Index(cmd, "tail -c 1")) {
 		t.Fatalf("unexpected ordering in cmd:\n%s", cmd)
 	}
 }
 
 func TestOpenWRTBlockCommand_OrderAndIdempotency(t *testing.T) {
 	cmd := openwrtBlockCommand("203.0.113.10", "banIP_v4", "ssh")
-	listIdx := strings.Index(cmd, "nft list set ")
 	addIdx := strings.Index(cmd, "nft add element ")
 	setEOffIdx := strings.Index(cmd, "set +e;")
 	writeIdx := strings.Index(cmd, ">> ")
-	if listIdx == -1 || addIdx == -1 || writeIdx == -1 {
+	if addIdx == -1 || writeIdx == -1 || setEOffIdx == -1 {
 		t.Fatalf("missing expected command segments in: %s", cmd)
 	}
-	if !(listIdx < addIdx && addIdx < writeIdx) {
-		t.Fatalf("expected order list < add < write, got list=%d add=%d write=%d", listIdx, addIdx, writeIdx)
-	}
 	relOn := strings.Index(cmd[addIdx:], "set -e;")
-	if setEOffIdx == -1 || relOn == -1 || !(setEOffIdx < addIdx && relOn > 0) {
+	if relOn == -1 || !(setEOffIdx < addIdx && relOn > 0) {
 		t.Fatalf("expected nft add wrapped in set +e / set -e, got off=%d add=%d relOn=%d", setEOffIdx, addIdx, relOn)
 	}
+	if !(addIdx < writeIdx) {
+		t.Fatalf("expected order add < write, got add=%d write=%d", addIdx, writeIdx)
+	}
+}
+func TestOpenWrtBlockCommand_OOMFallbackAndErrorExitCode(t *testing.T) {
+	shell := "sh"
+	if _, err := exec.LookPath("ash"); err == nil {
+		shell = "ash"
+	}
+	if _, err := exec.LookPath(shell); err != nil {
+		t.Skipf("shell %s not available", shell)
+	}
+	t.Run("rc=137 persists to blocklist with warning", func(t *testing.T) {
+		tmpDir := t.TempDir()
+		blocklist := filepath.Join(tmpDir, "banip.blocklist")
+		if err := os.WriteFile(blocklist, []byte("198.51.100.1\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		fakeBin := filepath.Join(tmpDir, "bin")
+		if err := os.MkdirAll(fakeBin, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		fakeNFT := filepath.Join(fakeBin, "nft")
+		if err := os.WriteFile(fakeNFT, []byte("#!/bin/sh\necho Killed >&2\nexit 137\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		cmdStr := strings.ReplaceAll(openwrtBlockCommand("203.0.113.50", "banIP_v4", "ssh"), "/etc/banip/banip.blocklist", blocklist)
+		cmd := exec.Command(shell, "-c", cmdStr)
+		cmd.Env = append(os.Environ(), "PATH="+fakeBin+":"+os.Getenv("PATH"))
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		if err := cmd.Run(); err != nil {
+			t.Fatalf("rc=137 fallback failed: %v (%s)", err, stderr.String())
+		}
+		data, err := os.ReadFile(blocklist)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := string(data)
+		if !strings.Contains(got, "198.51.100.1") {
+			t.Fatalf("missing initial IP: %q", got)
+		}
+		if c := strings.Count(got, "203.0.113.50 # ssh"); c != 1 {
+			t.Fatalf("expected 1 entry, got %d in %q", c, got)
+		}
+		if !strings.Contains(stderr.String(), "WARN openwrt nft OOM (rc=137)") {
+			t.Fatalf("missing WARN: %q", stderr.String())
+		}
+	})
+	t.Run("rc=2 fails without fallback", func(t *testing.T) {
+		tmpDir := t.TempDir()
+		blocklist := filepath.Join(tmpDir, "banip.blocklist")
+		initial := "198.51.100.1\n"
+		if err := os.WriteFile(blocklist, []byte(initial), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		fakeBin := filepath.Join(tmpDir, "bin")
+		if err := os.MkdirAll(fakeBin, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		fakeNFT := filepath.Join(fakeBin, "nft")
+		if err := os.WriteFile(fakeNFT, []byte("#!/bin/sh\necho syntax error >&2\nexit 2\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		cmdStr := strings.ReplaceAll(openwrtBlockCommand("203.0.113.50", "banIP_v4", "ssh"), "/etc/banip/banip.blocklist", blocklist)
+		cmd := exec.Command(shell, "-c", cmdStr)
+		cmd.Env = append(os.Environ(), "PATH="+fakeBin+":"+os.Getenv("PATH"))
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		err := cmd.Run()
+		var exitErr *exec.ExitError
+		if !errors.As(err, &exitErr) || exitErr.ExitCode() != 2 {
+			t.Fatalf("expected exit 2, got %v (%s)", err, stderr.String())
+		}
+		data, err := os.ReadFile(blocklist)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(data) != initial {
+			t.Fatalf("blocklist changed: %q", string(data))
+		}
+		if !strings.Contains(stderr.String(), "openwrt nft add failed (rc=2)") {
+			t.Fatalf("missing error log: %q", stderr.String())
+		}
+	})
 }

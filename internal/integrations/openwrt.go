@@ -151,23 +151,26 @@ func openwrtBlockCommand(ip, set, comment string) string {
 	setQ := posixSingleQuote(set)
 
 	return fmt.Sprintf(
-		`set -e; `+
+		`oom_persisted=0; set -e; `+
 			`if [ ! -f %[1]s ]; then echo "openwrt blocklist missing: %[1]s" >&2; exit 1; fi; `+
-			`if ! nft list set %[4]s %[5]s >/dev/null 2>&1; then `+
-			`  echo "openwrt nft set does not exist: %[4]s %[5]s" >&2; exit 1; `+
-			`fi; `+
 			`set +e; `+
 			`out=$(nft add element %[4]s %[5]s { %[6]s } 2>&1); rc=$?; `+
 			`set -e; `+
 			`if [ "$rc" -ne 0 ]; then `+
 			`  case "$out" in *"File exists"*|*"already exists"*) ;; `+
-			`  *) echo "openwrt nft add failed (rc=$rc): $out" >&2; exit "$rc"; esac; `+
+			`  *) if [ "$rc" -eq 137 ]; then `+
+			`       if ! grep -qE %[2]s %[1]s; then `+
+			`         if [ -s %[1]s ] && [ "$(tail -c 1 %[1]s | wc -l)" -eq 0 ]; then printf '\n' >> %[1]s; fi; `+
+			`         printf '%%s\n' %[3]s >> %[1]s; `+
+			`       fi; `+
+			`       oom_persisted=1; echo "WARN openwrt nft OOM (rc=137), persisted to blocklist: $out" >&2; `+
+			`     else `+
+			`       echo "openwrt nft add failed (rc=$rc): $out" >&2; exit "$rc"; `+
+			`     fi; esac; `+
 			`fi; `+
-			`if ! grep -qE %[2]s %[1]s; then `+
-			`  if [ -s %[1]s ] && [ "$(tail -c 1 %[1]s | wc -l)" -eq 0 ]; then printf "
-" >> %[1]s; fi; `+
-			`  printf "%%s
-" %[3]s >> %[1]s; `+
+			`if [ "$oom_persisted" -eq 0 ] && ! grep -qE %[2]s %[1]s; then `+
+			`  if [ -s %[1]s ] && [ "$(tail -c 1 %[1]s | wc -l)" -eq 0 ]; then printf '\n' >> %[1]s; fi; `+
+			`  printf '%%s\n' %[3]s >> %[1]s; `+
 			`fi`,
 		blocklist,
 		posixSingleQuote(pattern),
