@@ -81,6 +81,15 @@ func TestEmailTemplatesEscapeUntrustedContent(t *testing.T) {
 	}
 }
 
+func TestEmailMarksOnlySuspiciousLogLines(t *testing.T) {
+	t.Parallel()
+	got := formatLogsForEmail("192.0.2.1", "192.0.2.1 \"GET / HTTP/1.1\" 200 17\n192.0.2.1 \"GET /.env HTTP/1.1\" 404 153", "en", true)
+	lines := strings.Split(got, "</div>")
+	if strings.Contains(lines[0], "email-log-line-alert") || !strings.Contains(lines[1], "email-log-line-alert") {
+		t.Fatalf("only the 404 line must be marked: %s", got)
+	}
+}
+
 func TestLOTREmailAvoidsUnsupportedCSS(t *testing.T) {
 	t.Parallel()
 	body := buildLOTREmailBody("title", "headline", "intro", []emailDetail{{Label: "label", Value: "value"}}, "", "", "whois", "logs", "footer")

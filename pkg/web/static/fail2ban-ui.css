@@ -14,8 +14,6 @@
     --f2b-select-border: #d1d5db;
     --f2b-select-bg: #ffffff;
     --f2b-modal-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-    --f2b-log-highlight-bg: #d97706;
-    --f2b-log-highlight-text: #fef3c7;
     --f2b-mark-bg: #fef08a;
     --f2b-mark-text: #111827;
     --f2b-toast-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
@@ -121,8 +119,6 @@ html:root[data-theme="dark"] body {
     --f2b-select-border: #334155;
     --f2b-select-bg: #111827;
     --f2b-modal-shadow: 0 20px 38px -10px rgba(2, 6, 23, 0.72), 0 10px 18px -8px rgba(2, 6, 23, 0.58);
-    --f2b-log-highlight-bg: #92400e;
-    --f2b-log-highlight-text: #fde68a;
     --f2b-mark-bg: #92400e;
     --f2b-mark-text: #fde68a;
     --f2b-toast-shadow: 0 12px 24px -8px rgba(2, 6, 23, 0.6);
@@ -1025,15 +1021,6 @@ body:has(#loginPage:not(.hidden)) {
     text-transform: uppercase;
     white-space: nowrap;
     vertical-align: middle;
-}
-
-.logs-highlighted-line {
-    display: block;
-    background-color: var(--f2b-log-highlight-bg);
-    color: var(--f2b-log-highlight-text);
-    padding: 0.25rem 0.5rem;
-    margin: 0.125rem 0;
-    border-radius: 0.25rem;
 }
 
 body.modal-open {

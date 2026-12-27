@@ -24,8 +24,6 @@ html:root[data-theme="dark"] body.lotr-mode {
   --f2b-select-border: var(--lotr-gold-line);
   --f2b-select-bg: var(--lotr-stone);
   --f2b-modal-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(201, 162, 77, 0.2);
-  --f2b-log-highlight-bg: #5e2410;
-  --f2b-log-highlight-text: #ffd8a6;
   --f2b-mark-bg: #6e5216;
   --f2b-mark-text: #fff1cc;
   --f2b-toast-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.85);

@@ -275,7 +275,7 @@ function highlightMatchedIps(output) {
   return output.split('\n').map((line, index) => {
     const match = found.get(index);
     if (!match) return escapeHtml(line);
-    return escapeHtml(line.slice(0, 7)) + '<span class="font-semibold text-yellow-300">' + escapeHtml(match.text) + '</span>';
+    return escapeHtml(line.slice(0, 7)) + highlightLogText(match.text);
   }).join('\n');
 }
 
