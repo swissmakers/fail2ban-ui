@@ -130,4 +130,9 @@ Fail2ban-UI supports three alert providers: Email (SMTP), Webhook, and Elasticse
 * Back up `/config` (database and settings) regularly.
 * Treat the database as sensitive operational data.
 * Keep the host and the container runtime patched.
-* Review the Fail2ban actions deployed to managed hosts as part of your change control.
+* Review the Fail2Ban actions deployed to managed hosts as part of your change control.
+
+### OpenWrt SSH host-key pinning & input validation
+
+- The `openwrt` integration enforces `pinnedHostKeyCallback(..., allowInsecure=false)`, requiring an explicit SHA256 fingerprint or full authorized public key and comparing keys in constant time.
+- Remote shell arguments and set names (accounting for OpenWrt version differences like `blocklistv4` on 23.05 vs `blocklist.v4` on 24.10) are validated/escaped (`safeOpenWrtArg`, `posixSingleQuote`, `ValidateIdentifier`) before running `banIP`/nft commands; `OpenWrt.Password` is masked on read and preserved across unchanged updates.

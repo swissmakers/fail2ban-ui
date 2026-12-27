@@ -250,14 +250,14 @@ func validateAdvancedActionsSettings(cfg *config.AdvancedActionsConfig) error {
 	if cfg.Mikrotik.SSHKeyPath != "" {
 		cfg.Mikrotik.SSHKeyPath = filepath.Clean(cfg.Mikrotik.SSHKeyPath)
 	}
-	cfg.BanIP.Host = strings.TrimSpace(cfg.BanIP.Host)
-	cfg.BanIP.Username = strings.TrimSpace(cfg.BanIP.Username)
-	cfg.BanIP.HostKeyFingerprint = strings.TrimSpace(cfg.BanIP.HostKeyFingerprint)
-	cfg.BanIP.NFTSetV4 = strings.TrimSpace(cfg.BanIP.NFTSetV4)
-	cfg.BanIP.NFTSetV6 = strings.TrimSpace(cfg.BanIP.NFTSetV6)
-	cfg.BanIP.SSHKeyPath = strings.TrimSpace(cfg.BanIP.SSHKeyPath)
-	if cfg.BanIP.SSHKeyPath != "" {
-		cfg.BanIP.SSHKeyPath = filepath.Clean(cfg.BanIP.SSHKeyPath)
+	cfg.OpenWrt.Host = strings.TrimSpace(cfg.OpenWrt.Host)
+	cfg.OpenWrt.Username = strings.TrimSpace(cfg.OpenWrt.Username)
+	cfg.OpenWrt.HostKeyFingerprint = strings.TrimSpace(cfg.OpenWrt.HostKeyFingerprint)
+	cfg.OpenWrt.NFTSetV4 = strings.TrimSpace(cfg.OpenWrt.NFTSetV4)
+	cfg.OpenWrt.NFTSetV6 = strings.TrimSpace(cfg.OpenWrt.NFTSetV6)
+	cfg.OpenWrt.SSHKeyPath = strings.TrimSpace(cfg.OpenWrt.SSHKeyPath)
+	if cfg.OpenWrt.SSHKeyPath != "" {
+		cfg.OpenWrt.SSHKeyPath = filepath.Clean(cfg.OpenWrt.SSHKeyPath)
 	}
 
 	if cfg.PfSense.BaseURL != "" {
@@ -311,26 +311,26 @@ func validateAdvancedActionsSettings(cfg *config.AdvancedActionsConfig) error {
 	if err := shared.ValidatePort(cfg.Mikrotik.Port); err != nil {
 		return fmt.Errorf("mikrotik port: %w", err)
 	}
-	if cfg.BanIP.Host != "" {
-		if err := shared.ValidateHost(cfg.BanIP.Host); err != nil {
-			return fmt.Errorf("banip host: %w", err)
+	if cfg.OpenWrt.Host != "" {
+		if err := shared.ValidateHost(cfg.OpenWrt.Host); err != nil {
+			return fmt.Errorf("openwrt host: %w", err)
 		}
 	}
-	if cfg.BanIP.NFTSetV4 != "" {
-		if err := integrations.ValidateIdentifier(cfg.BanIP.NFTSetV4, "banip nftSetV4"); err != nil {
+	if cfg.OpenWrt.NFTSetV4 != "" {
+		if err := integrations.ValidateIdentifier(cfg.OpenWrt.NFTSetV4, "openwrt nftSetV4"); err != nil {
 			return err
 		}
 	}
-	if cfg.BanIP.NFTSetV6 != "" {
-		if err := integrations.ValidateIdentifier(cfg.BanIP.NFTSetV6, "banip nftSetV6"); err != nil {
+	if cfg.OpenWrt.NFTSetV6 != "" {
+		if err := integrations.ValidateIdentifier(cfg.OpenWrt.NFTSetV6, "openwrt nftSetV6"); err != nil {
 			return err
 		}
 	}
-	if err := shared.ValidateAbsolutePath(cfg.BanIP.SSHKeyPath, "banip sshKeyPath"); err != nil {
+	if err := shared.ValidateAbsolutePath(cfg.OpenWrt.SSHKeyPath, "openwrt sshKeyPath"); err != nil {
 		return err
 	}
-	if err := shared.ValidatePort(cfg.BanIP.Port); err != nil {
-		return fmt.Errorf("banip port: %w", err)
+	if err := shared.ValidatePort(cfg.OpenWrt.Port); err != nil {
+		return fmt.Errorf("openwrt port: %w", err)
 	}
 	return nil
 }

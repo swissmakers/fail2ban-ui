@@ -12,9 +12,9 @@ import (
 	"github.com/swissmakers/fail2ban-ui/internal/config"
 )
 
-func validBanIPConfig() config.AdvancedActionsConfig {
+func validOpenWrtConfig() config.AdvancedActionsConfig {
 	return config.AdvancedActionsConfig{
-		BanIP: config.BanIPIntegrationSettings{
+		OpenWrt: config.OpenWrtIntegrationSettings{
 			Host:               "192.168.1.1",
 			Port:               22,
 			Username:           "root",
@@ -24,31 +24,31 @@ func validBanIPConfig() config.AdvancedActionsConfig {
 	}
 }
 
-func TestBanIPSetFor(t *testing.T) {
+func TestOpenWrtSetFor(t *testing.T) {
 	tests := []struct {
 		name string
 		ip   string
-		cfg  config.BanIPIntegrationSettings
+		cfg  config.OpenWrtIntegrationSettings
 		want string
 	}{
-		{name: "ipv4 default", ip: "203.0.113.10", cfg: config.BanIPIntegrationSettings{}, want: banipDefaultSetV4},
-		{name: "ipv4 custom set", ip: "203.0.113.10", cfg: config.BanIPIntegrationSettings{NFTSetV4: "custom_v4"}, want: "custom_v4"},
-		{name: "ipv6 default", ip: "2001:db8::1", cfg: config.BanIPIntegrationSettings{}, want: banipDefaultSetV6},
-		{name: "ipv6 cidr custom set", ip: "2001:db8:abcd::/48", cfg: config.BanIPIntegrationSettings{NFTSetV6: "custom_v6"}, want: "custom_v6"},
+		{name: "ipv4 default", ip: "203.0.113.10", cfg: config.OpenWrtIntegrationSettings{}, want: openwrtDefaultSetV4},
+		{name: "ipv4 custom set", ip: "203.0.113.10", cfg: config.OpenWrtIntegrationSettings{NFTSetV4: "custom_v4"}, want: "custom_v4"},
+		{name: "ipv6 default", ip: "2001:db8::1", cfg: config.OpenWrtIntegrationSettings{}, want: openwrtDefaultSetV6},
+		{name: "ipv6 cidr custom set", ip: "2001:db8:abcd::/48", cfg: config.OpenWrtIntegrationSettings{NFTSetV6: "custom_v6"}, want: "custom_v6"},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := banipSetFor(tc.ip, tc.cfg)
+			got := openwrtSetFor(tc.ip, tc.cfg)
 			if got != tc.want {
-				t.Fatalf("banipSetFor(%q) = %q, want %q", tc.ip, got, tc.want)
+				t.Fatalf("openwrtSetFor(%q) = %q, want %q", tc.ip, got, tc.want)
 			}
 		})
 	}
 }
 
-func TestBanIPBlockCommand(t *testing.T) {
-	cmd := banipBlockCommand("203.0.113.10", "blocklist.v4", "test block")
+func TestOpenWrtBlockCommand(t *testing.T) {
+	cmd := openwrtBlockCommand("203.0.113.10", "blocklist.v4", "test block")
 	if !strings.Contains(cmd, "nft add element") {
 		t.Fatalf("expected nft add element in command: %s", cmd)
 	}
@@ -60,9 +60,9 @@ func TestBanIPBlockCommand(t *testing.T) {
 	}
 }
 
-func TestBanIPValidate(t *testing.T) {
-	b := &banipIntegration{}
-	if err := b.Validate(validBanIPConfig()); err != nil {
+func TestOpenWrtValidate(t *testing.T) {
+	b := &openwrtIntegration{}
+	if err := b.Validate(validOpenWrtConfig()); err != nil {
 		t.Fatalf("expected valid config, got error: %v", err)
 	}
 
@@ -70,17 +70,17 @@ func TestBanIPValidate(t *testing.T) {
 		name string
 		mut  func(*config.AdvancedActionsConfig)
 	}{
-		{name: "empty host key fingerprint", mut: func(c *config.AdvancedActionsConfig) { c.BanIP.HostKeyFingerprint = "" }},
-		{name: "whitespace host key fingerprint", mut: func(c *config.AdvancedActionsConfig) { c.BanIP.HostKeyFingerprint = "   " }},
-		{name: "missing host", mut: func(c *config.AdvancedActionsConfig) { c.BanIP.Host = "" }},
-		{name: "missing username", mut: func(c *config.AdvancedActionsConfig) { c.BanIP.Username = "" }},
-		{name: "missing auth", mut: func(c *config.AdvancedActionsConfig) { c.BanIP.Password = ""; c.BanIP.SSHKeyPath = "" }},
-		{name: "invalid nft set v4", mut: func(c *config.AdvancedActionsConfig) { c.BanIP.NFTSetV4 = "bad set; rm -rf /" }},
+		{name: "empty host key fingerprint", mut: func(c *config.AdvancedActionsConfig) { c.OpenWrt.HostKeyFingerprint = "" }},
+		{name: "whitespace host key fingerprint", mut: func(c *config.AdvancedActionsConfig) { c.OpenWrt.HostKeyFingerprint = "   " }},
+		{name: "missing host", mut: func(c *config.AdvancedActionsConfig) { c.OpenWrt.Host = "" }},
+		{name: "missing username", mut: func(c *config.AdvancedActionsConfig) { c.OpenWrt.Username = "" }},
+		{name: "missing auth", mut: func(c *config.AdvancedActionsConfig) { c.OpenWrt.Password = ""; c.OpenWrt.SSHKeyPath = "" }},
+		{name: "invalid nft set v4", mut: func(c *config.AdvancedActionsConfig) { c.OpenWrt.NFTSetV4 = "bad set; rm -rf /" }},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			cfg := validBanIPConfig()
+			cfg := validOpenWrtConfig()
 			tc.mut(&cfg)
 			if err := b.Validate(cfg); err == nil {
 				t.Fatalf("expected error for %s, got nil", tc.name)
@@ -89,7 +89,7 @@ func TestBanIPValidate(t *testing.T) {
 	}
 }
 
-func TestBanIPHostKeyCallback(t *testing.T) {
+func TestOpenWrtHostKeyCallback(t *testing.T) {
 	_, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatalf("generate ed25519 key: %v", err)
@@ -114,13 +114,13 @@ func TestBanIPHostKeyCallback(t *testing.T) {
 	addr := &net.TCPAddr{IP: net.ParseIP("192.168.1.1"), Port: 22}
 
 	t.Run("empty fingerprint rejected", func(t *testing.T) {
-		if _, err := banipHostKeyCallback("   "); err == nil {
+		if _, err := pinnedHostKeyCallback("openwrt", "   ", false); err == nil {
 			t.Fatal("expected error for empty fingerprint")
 		}
 	})
 
 	t.Run("sha256 with prefix matches", func(t *testing.T) {
-		cb, err := banipHostKeyCallback(fp)
+		cb, err := pinnedHostKeyCallback("openwrt", fp, false)
 		if err != nil {
 			t.Fatalf("callback error: %v", err)
 		}
@@ -130,7 +130,7 @@ func TestBanIPHostKeyCallback(t *testing.T) {
 	})
 
 	t.Run("sha256 without prefix matches", func(t *testing.T) {
-		cb, err := banipHostKeyCallback(strings.TrimPrefix(fp, "SHA256:"))
+		cb, err := pinnedHostKeyCallback("openwrt", strings.TrimPrefix(fp, "SHA256:"), false)
 		if err != nil {
 			t.Fatalf("callback error: %v", err)
 		}
@@ -140,7 +140,7 @@ func TestBanIPHostKeyCallback(t *testing.T) {
 	})
 
 	t.Run("authorized key line matches", func(t *testing.T) {
-		cb, err := banipHostKeyCallback(authLine)
+		cb, err := pinnedHostKeyCallback("openwrt", authLine, false)
 		if err != nil {
 			t.Fatalf("callback error: %v", err)
 		}
@@ -150,7 +150,7 @@ func TestBanIPHostKeyCallback(t *testing.T) {
 	})
 
 	t.Run("mismatch rejected", func(t *testing.T) {
-		cb, err := banipHostKeyCallback(fp)
+		cb, err := pinnedHostKeyCallback("openwrt", fp, false)
 		if err != nil {
 			t.Fatalf("callback error: %v", err)
 		}
@@ -158,4 +158,25 @@ func TestBanIPHostKeyCallback(t *testing.T) {
 			t.Fatal("expected mismatch error for different key")
 		}
 	})
+}
+
+func TestOpenWrtBlockCommandChecksAndNewline(t *testing.T) {
+	cmd := openwrtBlockCommand("2001:db8::1", "blocklist.v6", "test block")
+	for _, want := range []string{
+		"set -e;",
+		"'/etc/banip/banip.blocklist'",
+		"grep -qE",
+		"tail -c 1",
+		"wc -l",
+		"nft list set inet banIP 'blocklist.v6' >/dev/null 2>&1",
+		"nft add element inet banIP 'blocklist.v6' { 2001:db8::1 }",
+		"already exists",
+	} {
+		if !strings.Contains(cmd, want) {
+			t.Fatalf("expected %q in cmd:\n%s", want, cmd)
+		}
+	}
+	if !(strings.Index(cmd, "tail -c 1") < strings.Index(cmd, "nft list set") && strings.Index(cmd, "nft list set") < strings.Index(cmd, "nft add element")) {
+		t.Fatalf("unexpected ordering in cmd:\n%s", cmd)
+	}
 }

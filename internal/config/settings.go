@@ -102,7 +102,7 @@ type AdvancedActionsConfig struct {
 	Threshold   int                         `json:"threshold"`
 	Integration string                      `json:"integration"`
 	Mikrotik    MikrotikIntegrationSettings `json:"mikrotik"`
-	BanIP       BanIPIntegrationSettings    `json:"banip"`
+	OpenWrt     OpenWrtIntegrationSettings  `json:"openwrt"`
 	PfSense     PfSenseIntegrationSettings  `json:"pfSense"`
 	OPNsense    OPNsenseIntegrationSettings `json:"opnsense"`
 	UniFi       UniFiIntegrationSettings    `json:"unifi"`
@@ -118,7 +118,7 @@ type MikrotikIntegrationSettings struct {
 	HostKeyFingerprint string `json:"hostKeyFingerprint"`
 }
 
-type BanIPIntegrationSettings struct {
+type OpenWrtIntegrationSettings struct {
 	Host               string `json:"host"`
 	Port               int    `json:"port"`
 	Username           string `json:"username"`
@@ -222,7 +222,7 @@ func defaultAdvancedActionsConfig() AdvancedActionsConfig {
 			Port:        22,
 			AddressList: "fail2ban-permanent",
 		},
-		BanIP: BanIPIntegrationSettings{
+		OpenWrt: OpenWrtIntegrationSettings{
 			Port:     22,
 			NFTSetV4: "blocklist.v4",
 			NFTSetV6: "blocklist.v6",
@@ -240,14 +240,14 @@ func normalizeAdvancedActionsConfig(cfg AdvancedActionsConfig) AdvancedActionsCo
 	if cfg.Mikrotik.AddressList == "" {
 		cfg.Mikrotik.AddressList = "fail2ban-permanent"
 	}
-	if cfg.BanIP.Port <= 0 {
-		cfg.BanIP.Port = 22
+	if cfg.OpenWrt.Port <= 0 {
+		cfg.OpenWrt.Port = 22
 	}
-	if cfg.BanIP.NFTSetV4 == "" {
-		cfg.BanIP.NFTSetV4 = "blocklist.v4"
+	if cfg.OpenWrt.NFTSetV4 == "" {
+		cfg.OpenWrt.NFTSetV4 = "blocklist.v4"
 	}
-	if cfg.BanIP.NFTSetV6 == "" {
-		cfg.BanIP.NFTSetV6 = "blocklist.v6"
+	if cfg.OpenWrt.NFTSetV6 == "" {
+		cfg.OpenWrt.NFTSetV6 = "blocklist.v6"
 	}
 	return cfg
 }

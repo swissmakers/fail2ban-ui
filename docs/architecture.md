@@ -189,3 +189,9 @@ The browser communicates with the backend over HTTPS (REST) and a WebSocket conn
 - [API reference](api.md)
 - Deployment guides: [container](../deployment/container/README.md), [systemd](../deployment/systemd/README.md)
 - Remote agent: [fail2ban-ui-agent](https://github.com/swissmakers/fail2ban-ui-agent)
+
+### OpenWrt integration (`internal/integrations/openwrt.go`)
+
+- Registered under integration ID `openwrt` and configured via `OpenWrtIntegrationSettings` (`advancedActions.openwrt`).
+- Requires `banIP` on the target router and executes POSIX-compliant SSH commands: validates `/etc/banip/banip.blocklist`, ensures a trailing newline before appending, checks that the target `nft` set exists (e.g. `blocklistv4` on OpenWrt 23.05 vs `blocklist.v4` on 24.10), and returns errors on write/nft failures.
+- Shares SSH host-key pinning with other integrations via `pinnedHostKeyCallback` (`internal/integrations/ssh_hostkey.go`), with no insecure-skip fallback.
