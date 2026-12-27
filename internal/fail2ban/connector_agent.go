@@ -892,13 +892,13 @@ func (ac *AgentConnector) GetFilters(ctx context.Context) ([]string, error) {
 	return resp.Filters, nil
 }
 
-func (ac *AgentConnector) TestFilter(ctx context.Context, filterName string, logLines []string, filterContent string) (string, string, error) {
+func (ac *AgentConnector) TestFilter(ctx context.Context, filterName string, logLines []string, filterContent string, verbose bool) (FilterTestResult, error) {
 	if err := ValidateFilterName(filterName); err != nil {
-		return "", "", err
+		return FilterTestResult{}, err
 	}
 	cleaned := normalizeLogLines(logLines)
 	if len(cleaned) == 0 {
-		return "No log lines provided.\n", "", nil
+		return FilterTestResult{Output: "No log lines provided.\n", Verbose: verbose}, nil
 	}
 	payload := map[string]any{
 		"filterName": filterName,
@@ -907,9 +907,13 @@ func (ac *AgentConnector) TestFilter(ctx context.Context, filterName string, log
 	if filterContent != "" {
 		payload["filterContent"] = filterContent
 	}
+	if verbose {
+		payload["verbose"] = true
+	}
 	var resp struct {
 		Output     string `json:"output"`
 		FilterPath string `json:"filterPath"`
+		Verbose    bool   `json:"verbose"`
 	}
 	if err := ac.post(ctx, "/v1/filters/test", payload, &resp); err != nil {
 		if httpErr, ok := errors.AsType[*AgentHTTPError](err); ok {
@@ -925,13 +929,13 @@ func (ac *AgentConnector) TestFilter(ctx context.Context, filterName string, log
 					if strings.TrimSpace(errMsg) == "" {
 						errMsg = httpErr.Error()
 					}
-					return fail.Output, filterPath, fmt.Errorf("%s", errMsg)
+					return FilterTestResult{Output: fail.Output, FilterPath: filterPath}, fmt.Errorf("%s", errMsg)
 				}
 			}
 		}
-		return "", "", err
+		return FilterTestResult{}, err
 	}
-	return resp.Output, firstNonEmpty(resp.FilterPath, agentDefaultPath("filter.d", filterName)), nil
+	return FilterTestResult{Output: resp.Output, FilterPath: firstNonEmpty(resp.FilterPath, agentDefaultPath("filter.d", filterName)), Verbose: resp.Verbose}, nil
 }
 
 func (ac *AgentConnector) GetJailConfig(ctx context.Context, jail string) (string, string, error) {

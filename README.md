@@ -148,7 +148,7 @@ Clicking **Edit** next to a jail opens the configuration editor. Edit the jail a
 
 [![Filter test results](screenshots/3.1_Filter_Debug_Testresult.png)](screenshots/3.1_Filter_Debug_Testresult.png)
 
-Test Fail2ban filter regex patterns against log lines before you deploy them. The result shows which log lines match the filter pattern.
+Test Fail2ban filter regex patterns against log lines before you deploy them. The result shows which log lines match the filter pattern. Turn on **Show IP and time of every match** to see what Fail2ban reads from each line.
 
 ## Contributing
 

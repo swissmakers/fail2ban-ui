@@ -1566,6 +1566,15 @@ html:root[data-theme="dark"] body .btn-sm.btn-danger:hover { background-color: v
     color: var(--f2b-ui-link-hover);
 }
 
+/* The test results are dark in both themes. */
+#testResults .btn-link {
+    color: #93c5fd;
+}
+
+#testResults .btn-link:hover {
+    color: #bfdbfe;
+}
+
 .btn-link-danger {
     color: var(--f2b-ui-text-red-600);
 }

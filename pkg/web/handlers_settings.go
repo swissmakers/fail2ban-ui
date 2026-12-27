@@ -243,6 +243,7 @@ func TestFilterHandler(c *gin.Context) {
 		FilterName    string   `json:"filterName"`
 		LogLines      []string `json:"logLines"`
 		FilterContent string   `json:"filterContent"`
+		Verbose       bool     `json:"verbose"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid JSON"})
@@ -253,14 +254,15 @@ func TestFilterHandler(c *gin.Context) {
 		return
 	}
 
-	output, filterPath, err := conn.TestFilter(c.Request.Context(), req.FilterName, req.LogLines, req.FilterContent)
+	result, err := conn.TestFilter(c.Request.Context(), req.FilterName, req.LogLines, req.FilterContent, req.Verbose)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to test filter: " + err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"output":     output,
-		"filterPath": filterPath,
+		"output":     result.Output,
+		"filterPath": result.FilterPath,
+		"verbose":    result.Verbose,
 	})
 }
 

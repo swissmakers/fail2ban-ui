@@ -43,7 +43,7 @@ while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do shift; done
 shift; shift
 exec sh -c "$*"
 `)
-	_, _, err := sc.TestFilter(context.Background(), "sshd", []string{"F2B_FILTER_TEST_LOG", "printf injected > '" + marker + "'", "exit 0"}, "[Definition]\nfailregex = ^<HOST>$\n")
+	_, err := sc.TestFilter(context.Background(), "sshd", []string{"F2B_FILTER_TEST_LOG", "printf injected > '" + marker + "'", "exit 0"}, "[Definition]\nfailregex = ^<HOST>$\n", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,6 +59,65 @@ exec sh -c "$*"
 		t.Fatalf("last log line must end with a newline or fail2ban-regex skips it: %q", got)
 	}
 }
+
+// The option must reach fail2ban-regex on the host, and only when it was asked for.
+func TestFilterVerboseReachesFail2banRegex(t *testing.T) {
+	withFakeBinary(t, "fail2ban-regex", "echo \"args: $*\"\n")
+	withFakeSSH(t, `case "$*" in *"-O check"*) exit 0 ;; esac
+while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do shift; done
+shift; shift
+exec sh -c "$*"
+`)
+	sc := regressionConnector(t)
+	lc := &LocalConnector{server: shared.Fail2banServer{Type: "local", ConfigPath: t.TempDir()}}
+	const content = "[Definition]\nfailregex = ^<HOST>$\n"
+	for name, conn := range map[string]Connector{"local": lc, "ssh": sc} {
+		for _, verbose := range []bool{true, false} {
+			result, err := conn.TestFilter(context.Background(), "sshd", []string{"192.0.2.1"}, content, verbose)
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			if got := strings.Contains(result.Output, "args: -v "); got != verbose || result.Verbose != verbose {
+				t.Errorf("%s verbose=%t: result %+v", name, verbose, result)
+			}
+		}
+	}
+}
+
+// BusyBox mktemp, used by Alpine, refuses names that do not end with XXXXXX.
+func TestSSHFilterTestWorksWithBusyBoxMktemp(t *testing.T) {
+	realMktemp, err := exec.LookPath("mktemp")
+	if err != nil {
+		t.Skip("mktemp not available")
+	}
+	created := filepath.Join(t.TempDir(), "created")
+	withFakeBinary(t, "mktemp", `for name; do :; done
+case "$name" in *XXXXXX) ;; *) echo "mktemp: : Invalid argument" >&2; exit 1 ;; esac
+`+realMktemp+` "$@" | tee -a `+shellQuote(created)+`
+`)
+	withFakeBinary(t, "fail2ban-regex", "cat \"$1\" \"$2\"\n")
+	withFakeSSH(t, `case "$*" in *"-O check"*) exit 0 ;; esac
+while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do shift; done
+shift; shift
+exec sh -c "$*"
+`)
+	sc := regressionConnector(t)
+	result, err := sc.TestFilter(context.Background(), "sshd", []string{"from 192.0.2.1"}, "[Definition]\nfailregex = ^from <HOST>$\n", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(result.Output, "from 192.0.2.1\n[Definition]\nfailregex = ^from <HOST>$") || !strings.HasSuffix(result.FilterPath, ".conf") {
+		t.Fatalf("log or filter did not arrive: %+v", result)
+	}
+	dir, err := os.ReadFile(created)
+	if err != nil || strings.TrimSpace(string(dir)) == "" {
+		t.Fatalf("no temporary directory created: %q %v", dir, err)
+	}
+	if _, err := os.Stat(strings.TrimSpace(string(dir))); !os.IsNotExist(err) {
+		t.Errorf("temporary directory %s was not removed: %v", dir, err)
+	}
+}
+
 func TestRegressionUnreadableJailLocalMustNotBeOverwritten(t *testing.T) {
 	sc := regressionConnector(t)
 	record := filepath.Join(t.TempDir(), "writes")

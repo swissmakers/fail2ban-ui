@@ -210,9 +210,11 @@ function testSelectedFilter() {
   testResultsEl.classList.add('hidden');
   testResultsEl.innerHTML = '';
   showLoading(true);
+  const showMatches = document.getElementById('filterShowMatches').checked;
   const requestBody = {
     filterName: filterName,
-    logLines: lines
+    logLines: lines,
+    verbose: showMatches
   };
   if (filterContentTextarea && !filterContentTextarea.readOnly) {
     const filterContent = filterContentTextarea.value.trim();
@@ -228,7 +230,7 @@ function testSelectedFilter() {
     .then(readJsonResponse)
     .then(data => {
       data = data || {};
-      renderTestResults(data.output || '', data.filterPath || '');
+      renderTestResults(data.output || '', data.filterPath || '', { verbose: !!data.verbose, agentTooOld: showMatches && !data.verbose });
     })
     .catch(err => {
       showToast(t('filters.toast.test_error', 'Error testing filter') + ': ' + err.message, 'error');
@@ -236,7 +238,74 @@ function testSelectedFilter() {
     .finally(() => showLoading(false));
 }
 
-function renderTestResults(output, filterPath) {
+// The detailed output lists every pattern of the filter, for example "|  12) [0] ^User ..." when nothing matched it.
+// Everything after the "Lines:" summary is copied from the log and stays as it is.
+function hideUnmatchedPatterns(output) {
+  const lines = output.split('\n');
+  const summary = lines.findIndex(line => /^Lines: \d+ lines/.test(line));
+  const shown = lines.filter((line, index) => (summary >= 0 && index > summary) || !/^\|\s+(?:\d+\) )?\[0\] /.test(line));
+  return { text: shown.join('\n'), hidden: lines.length - shown.length };
+}
+
+const MATCHED_IPS_SHOWN = 10;
+
+// Finds the lines like "|      192.0.2.1  Sun Dec 27 08:14:02 2026", by line number.
+// Patterns that start with F-NOFAIL or F-MLFGAINED (a login, a closed connection) never count as a failure and are left out.
+function findMatchedIps(output) {
+  const found = new Map();
+  let inFailregex = false, pattern = 0, counts = false;
+  output.split('\n').forEach((line, index) => {
+    if (/^Failregex: /.test(line)) inFailregex = true;
+    else if (line.startsWith('`-')) inFailregex = false;
+    if (!inFailregex) return;
+    const regex = line.match(/^\|\s+(\d+)\) \[\d+\] (.*)$/);
+    if (regex) {
+      pattern = Number(regex[1]);
+      counts = !/^\^?(?:<F-[A-Z_]+>)*<F-(?:NOFAIL|MLFGAINED)>/.test(regex[2]);
+      return;
+    }
+    const match = line.match(/^\|\s{6}(.+?)  \w{3} \w{3} \d\d \d\d:\d\d:\d\d \d{4}( \(multiple regex matched\))?$/);
+    if (match && counts) found.set(index, { ip: match[1], text: line.slice(7), pattern: pattern, repeated: !!match[2] });
+  });
+  return found;
+}
+
+function highlightMatchedIps(output) {
+  const found = findMatchedIps(output);
+  return output.split('\n').map((line, index) => {
+    const match = found.get(index);
+    if (!match) return escapeHtml(line);
+    return escapeHtml(line.slice(0, 7)) + '<span class="font-semibold text-yellow-300">' + escapeHtml(match.text) + '</span>';
+  }).join('\n');
+}
+
+// A log line that several patterns match is printed once per pattern, but counts only once.
+function countMatchedIps(output) {
+  const counts = new Map(), firstPattern = new Map();
+  findMatchedIps(output).forEach(match => {
+    if (match.repeated) {
+      if (!firstPattern.has(match.text)) firstPattern.set(match.text, match.pattern);
+      if (firstPattern.get(match.text) !== match.pattern) return;
+    }
+    counts.set(match.ip, (counts.get(match.ip) || 0) + 1);
+  });
+  return [...counts].sort((a, b) => b[1] - a[1]);
+}
+
+function renderMatchedIps(output) {
+  const ips = countMatchedIps(output);
+  if (!ips.length) return '';
+  const more = ips.length - MATCHED_IPS_SHOWN;
+  return '<div class="mb-3 p-2 bg-gray-800 rounded text-sm break-words">'
+    + '<span class="text-gray-400">' + escapeHtml(t('filter_debug.matched_ips', 'Matched IPs:')) + '</span> '
+    + ips.slice(0, MATCHED_IPS_SHOWN).map(([ip, count]) => '<span class="text-yellow-300">' + escapeHtml(ip) + '</span>&nbsp;(' + formatNumber(count) + ')').join(', ')
+    + (more > 0 ? ' <span class="text-gray-400">' + escapeHtml(t('filter_debug.matched_ips_more', 'and {count} more').replace('{count}', formatNumber(more))) + '</span>' : '')
+    + '</div>';
+}
+
+function renderTestResults(output, filterPath, options) {
+  options = options || {};
+  const result = options.verbose ? hideUnmatchedPatterns(output) : { text: output, hidden: 0 };
   const testResultsEl = document.getElementById('testResults');
   let html = '<h5 class="text-lg font-medium text-white mb-4" data-i18n="filter_debug.test_results_title">Test Results</h5>';
 
@@ -249,9 +318,23 @@ function renderTestResults(output, filterPath) {
   if (!output || output.trim() === '') {
     html += '<p class="text-gray-400" data-i18n="filter_debug.no_matches">No output received.</p>';
   } else {
-    html += '<pre class="text-white whitespace-pre-wrap overflow-x-auto">' + escapeHtml(output) + '</pre>';
+    if (options.agentTooOld) {
+      html += '<p class="mb-3 text-yellow-300">' + escapeHtml(t('filter_debug.agent_too_old', 'The agent on this server does not support this yet. Update the agent to see IP and time of every match.')) + '</p>';
+    }
+    html += renderMatchedIps(output);
+    if (result.hidden) {
+      html += '<p id="hiddenPatternsNote" class="mb-3 text-gray-400">' + escapeHtml(t('filter_debug.patterns_hidden', '{count} patterns without a hit are hidden.').replace('{count}', result.hidden))
+        + ' <button type="button" id="showAllPatternsBtn" class="btn-link" data-i18n="filter_debug.show_all_patterns">Show all</button></p>';
+    }
+    html += '<pre id="testResultsOutput" class="text-white whitespace-pre-wrap overflow-x-auto">' + highlightMatchedIps(result.text) + '</pre>';
   }
   testResultsEl.innerHTML = html;
+  if (result.hidden) {
+    document.getElementById('showAllPatternsBtn').addEventListener('click', function() {
+      document.getElementById('testResultsOutput').innerHTML = highlightMatchedIps(output);
+      document.getElementById('hiddenPatternsNote').remove();
+    });
+  }
   testResultsEl.classList.remove('hidden');
   updateTranslations();
   testResultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
