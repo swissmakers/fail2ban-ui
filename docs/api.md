@@ -49,7 +49,7 @@ The UI probes every enabled server every 45 seconds. Read-only users receive onl
 | Method and path | Description |
 |-----------------|-------------|
 | `GET /api/summary` | Dashboard summary: jails and counters; banned IP lists are loaded separately |
-| `GET /api/jails/:jail/banned` | Paginated banned-IP list for one jail (`limit`, `offset`, optional `q` search) |
+| `GET /api/jails/:jail/banned` | Paginated banned-IP list for one jail (`limit`, `offset`, optional `q` search; `limit` is 5 by default and 1000 at most) |
 | `GET /api/jails/manage` | List jails with their enabled/disabled state |
 | `POST /api/jails/manage` | Update the enabled/disabled state of a jail |
 | `POST /api/jails` | Create a jail; the operation fails with `messageKey: jails.errors.already_exists` if the name is taken |

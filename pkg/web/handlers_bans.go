@@ -181,7 +181,7 @@ func ListJailBannedIPsHandler(c *gin.Context) {
 
 	const (
 		defaultLimit = 5
-		maxLimit     = 100
+		maxLimit     = 1000
 		maxOffset    = 100000
 	)
 

@@ -135,6 +135,68 @@ test('every banned IP is one line with its own Unban', () => {
   assert.match(h.context.renderBannedIPs('sshd'), /Timeout/);
 });
 
+test('"Show more" loads exactly as many IPs as its label says', async () => {
+  for (const [total, count] of [[6, 1], [13, 8], [55, 50], [180, 50]]) {
+    const h = harness();
+    h.context.withServerParam = url => url;
+    h.context.isThreatIntelEnabled = () => false;
+    h.context.renderJailBannedCell = () => {};
+    const ips = Array.from({ length: total }, (_, i) => '198.51.100.' + i);
+    h.context.jailBannedState = { sshd: { ips: ips.slice(0, 5), total, hasMore: true, loading: false, loadedQuery: '', error: null, lastErrorAt: 0 } };
+    assert.match(h.context.renderBannedIPs('sshd'), new RegExp('Show ' + count + ' more'));
+    h.context.loadMoreJailBannedIPs('sshd');
+    const { url, resolve } = h.requests.at(-1);
+    assert.match(url, new RegExp('limit=' + count + '&offset=5$'));
+    resolve({ bannedIPs: ips.slice(5, 5 + count), total, hasMore: total > 5 + count });
+    await new Promise(done => setImmediate(done));
+    const html = h.context.renderBannedIPs('sshd');
+    assert.equal(html.split('data-ip="').length - 1, 5 + count);
+    if (total > 55) assert.match(html, /Show 50 more/);
+    else assert.doesNotMatch(html, /Show \d+ more/);
+  }
+});
+
+test('the server accepts pages as long as the longest list the dashboard asks for', () => {
+  const handler = fs.readFileSync(path.join(__dirname, '../../pkg/web/handlers_bans.go'), 'utf8');
+  const limit = handler.slice(handler.indexOf('func ListJailBannedIPsHandler')).match(/maxLimit\s*=\s*(\d+)/)[1];
+  assert.equal(harness().context.JAIL_BANNED_MAX_LIMIT, Number(limit));
+});
+
+test('an opened list stays open and as long as it is after an unban', async () => {
+  const h = harness();
+  h.context.withServerParam = url => url;
+  h.context.isThreatIntelEnabled = () => false;
+  h.context.renderJailBannedCell = h.context.applyJailRowVisibility = () => {};
+  const ips = Array.from({ length: 13 }, (_, i) => '198.51.100.' + i), left = ips.filter(ip => ip !== '198.51.100.8');
+  const list = n => ({ ips: ips.slice(0, n), total: 13, hasMore: n < 13, loading: false, loadedQuery: '', error: null, lastErrorAt: 0 });
+  const next = snapshot('a', { observedAt: '2026-10-06T10:10:00Z', jails: ['sshd', 'httpd'].map(jailName => ({ jailName, totalBanned: 12, bannedIPs: left.slice(0, 5) })) });
+  h.context.latestSummary = snapshot('a');
+  h.context.jailBannedState = { sshd: list(13), httpd: list(5) };
+  const pending = h.context.fetchSummaryData();
+  h.requests[0].resolve(next);
+  await pending;
+  h.context.normalizeJailBannedState(next);
+  assert.equal(h.context.jailBannedState.sshd.ips.length, 13, 'the old list stays until the new one is there');
+  assert.equal(h.context.jailBannedState.httpd.total, 12, 'a closed list takes the first page of the summary');
+  h.context.loadInitialJailBannedPages(next);
+  assert.equal(h.requests.length, 2, 'only the opened list is loaded again');
+  assert.match(h.requests[1].url, /sshd\/banned\?limit=13&offset=0$/);
+
+  h.requests[1].resolve({ bannedIPs: ips, total: 13, hasMore: false, observedAt: '2026-10-06T10:00:00Z' });
+  await new Promise(done => setImmediate(done));
+  h.context.loadInitialJailBannedPages(next);
+  assert.equal(h.requests.length, 3, 'an answer from before the unban is loaded again');
+  h.requests[2].resolve({ bannedIPs: left, total: 12, hasMore: false, observedAt: next.observedAt });
+  await new Promise(done => setImmediate(done));
+  assert.deepEqual([...h.context.jailBannedState.sshd.ips], left);
+  h.context.loadInitialJailBannedPages(next);
+  assert.equal(h.requests.length, 3);
+
+  h.context.bannedIPsFilterText = '198';
+  h.context.fetchJailBannedIPs('sshd');
+  assert.match(h.requests[3].url, /limit=5&offset=0&q=198$/, 'a new search starts with the first page');
+});
+
 test('new server data keeps the hits of a search on the screen until the new ones arrive', async () => {
   const h = harness();
   h.context.withServerParam = url => url;

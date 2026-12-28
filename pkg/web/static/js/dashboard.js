@@ -98,12 +98,14 @@ function applySelectedSummary(serverId) {
     next.observedAt !== latestSummary.observedAt || next.available !== latestSummary.available ||
     next.staleReason !== latestSummary.staleReason);
   if (next && (!latestSummary || next.observedAt !== latestSummary.observedAt)) {
-    // The hits of a search stay on the screen until the new ones are there.
-    if ((bannedIPsFilterText || '').trim() && latestSummary && latestSummary.serverId === serverId) {
-      Object.keys(jailBannedState).forEach(function(jail) { jailBannedState[jail].outdated = true; });
-    } else {
-      jailBannedState = {};
-    }
+    // The hits of a search and opened lists stay on the screen until the new ones are there.
+    var sameServer = latestSummary && latestSummary.serverId === serverId;
+    var searching = !!(bannedIPsFilterText || '').trim();
+    Object.keys(jailBannedState).forEach(function(jail) {
+      var state = jailBannedState[jail];
+      if (sameServer && (searching || state.ips.length > JAIL_BANNED_PAGE_SIZE)) state.outdated = true;
+      else delete jailBannedState[jail];
+    });
   }
   latestSummary = summariesByServer[serverId] || null;
   latestSummaryServerId = serverId;
@@ -239,6 +241,16 @@ function buildJailBannedQuery(jailName, offset, limit) {
   return withServerParam(path);
 }
 
+// How many IPs the next "Show more" click loads. The button shows the same number.
+function nextJailBannedCount(state) {
+  return Math.min(Math.max((state.total || 0) - state.ips.length, 1), JAIL_BANNED_MORE_SIZE);
+}
+
+// A reload keeps an opened list as long as it is. A new search starts with the first page.
+function reloadJailBannedCount(state, query) {
+  return state.loadedQuery === query ? Math.max(state.ips.length, JAIL_BANNED_PAGE_SIZE) : JAIL_BANNED_PAGE_SIZE;
+}
+
 function isActiveBannedSearchToken(token) {
   return !token || token === bannedSearchRequestToken;
 }
@@ -281,7 +293,7 @@ function fetchJailBannedIPs(jailName, options) {
   state.loading = true;
   state.error = null;
   var offset = append ? state.ips.length : 0;
-  var url = buildJailBannedQuery(jailName, offset, JAIL_BANNED_PAGE_SIZE);
+  var url = buildJailBannedQuery(jailName, offset, append ? nextJailBannedCount(state) : reloadJailBannedCount(state, activeQuery));
   return fetch(url)
     .then(readJsonResponse)
     .then(function(data) {
@@ -298,7 +310,8 @@ function fetchJailBannedIPs(jailName, options) {
       state.total = typeof data.total === 'number' ? data.total : state.ips.length;
       state.hasMore = data && data.hasMore === true;
       state.loadedQuery = activeQuery;
-      state.outdated = false;
+      // An answer from before the newest summary counts as outdated, so the next render loads it again.
+      state.outdated = !!(latestSummary && new Date(data.observedAt) < new Date(latestSummary.observedAt));
       state.stale = !!data.stale;
       state.observedAt = data.observedAt;
       state.error = data && data.error ? formatApiError(data, '', '') : null;
@@ -734,7 +747,7 @@ function renderBannedIPs(jailName) {
     content += bannedIpRow(ip);
   });
   if (state.hasMore) {
-    var loadMoreLabel = t('dashboard.banned.show_more_count', 'Show {count} more').replace('{count}', String(Math.max(1, (state.total || 0) - state.ips.length)));
+    var loadMoreLabel = t('dashboard.banned.show_more_count', 'Show {count} more').replace('{count}', String(nextJailBannedCount(state)));
     content += ''
       + '<button type="button" class="btn-link banned-ip-toggle"'
       + ' onclick="loadMoreJailBannedIPs(\'' + escapeHtml(jailName) + '\')">'
