@@ -1,0 +1,20 @@
+[Unit]
+Description=Fail2ban-UI
+Documentation=https://github.com/swissmakers/fail2ban-ui
+After=network.target fail2ban.service
+
+[Service]
+Type=simple
+# The local connector needs root for the Fail2ban socket and /etc/fail2ban
+User=root
+EnvironmentFile=-/etc/fail2ban-ui/fail2ban-ui.env
+# Holds the settings, the SQLite database and the SSH keys
+StateDirectory=fail2ban-ui
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/fail2ban-ui
+ExecStart=/usr/bin/fail2ban-ui
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

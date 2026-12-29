@@ -1,6 +1,6 @@
 # systemd deployment
 
-This guide describes two ways to run Fail2ban-UI as a systemd service:
+The [RPM and DEB packages](../../docs/installation.md#packages) already contain a systemd service. This guide describes two other ways to run Fail2ban-UI as a systemd service:
 
 1. A service that starts a locally compiled binary.
 2. A service that starts the Fail2ban-UI container.
