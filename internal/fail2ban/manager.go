@@ -52,7 +52,7 @@ type Connector interface {
 
 	// Filter operations
 	GetFilters(ctx context.Context) ([]string, error)
-	TestFilter(ctx context.Context, filterName string, logLines []string, filterContent string) (output string, filterPath string, err error)
+	TestFilter(ctx context.Context, filterName string, logLines []string, filterContent string, verbose bool) (FilterTestResult, error)
 
 	// Jail configuration operations
 	GetJailConfig(ctx context.Context, jail string) (string, string, error)

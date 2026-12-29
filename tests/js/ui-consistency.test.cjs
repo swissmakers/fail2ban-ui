@@ -25,6 +25,11 @@ test('a filled or framed button uses one of the shared button classes', () => {
   assert.deepEqual(wrong, []);
 });
 
+test('highlighted log text comes from the one shared helper', () => {
+  const places = Object.entries(sources).flatMap(([name, source]) => [...source.matchAll(/font-semibold text-yellow-300|text-yellow-300 font-semibold/g)].map(() => name));
+  assert.deepEqual(places, ['utils.js']);
+});
+
 test('every dialog uses the shared frame, with either a close button or Cancel', () => {
   const dialogs = template.split(/(?=<div id="\w+Modal" )/).slice(1);
   assert.equal(dialogs.length, 14);

@@ -49,7 +49,7 @@ The UI probes every enabled server every 45 seconds. Read-only users receive onl
 | Method and path | Description |
 |-----------------|-------------|
 | `GET /api/summary` | Dashboard summary: jails and counters; banned IP lists are loaded separately |
-| `GET /api/jails/:jail/banned` | Paginated banned-IP list for one jail (`limit`, `offset`, optional `q` search) |
+| `GET /api/jails/:jail/banned` | Paginated banned-IP list for one jail (`limit`, `offset`, optional `q` search; `limit` is 5 by default and 1000 at most) |
 | `GET /api/jails/manage` | List jails with their enabled/disabled state |
 | `POST /api/jails/manage` | Update the enabled/disabled state of a jail |
 | `POST /api/jails` | Create a jail; the operation fails with `messageKey: jails.errors.already_exists` if the name is taken |
@@ -99,7 +99,7 @@ A server that is unreachable is reported in `errors` and does not fail the reque
 | `DELETE /api/events/bans` | Delete all stored ban events |
 | `GET /api/events/bans/countries` | Distinct country codes present in the stored events; populates the country filter |
 | `GET /api/events/bans/stats` | Number of bans per server (`since`, `until` query parameters) |
-| `GET /api/events/bans/insights` | Ban insights: country distribution and recurring IPs (`since`, `until`, `minCount`, `limit` query parameters) |
+| `GET /api/events/bans/insights` | Ban insights: country distribution and recurring IPs (`since`, `until`, `minCount`, `limit` query parameters; `limit` is 50 by default and 1000 at most, `recurringTotal` is the full number of recurring IPs) |
 | `GET /api/events/bans/timeline` | Time-bucketed ban/unban counts for the insights timeline |
 | `GET /api/events/bans/ips` | Per-IP ban aggregates for a time range |
 | `GET /api/events/bans/ips/activity` | Per-IP activity periods, for the insights activity view |
@@ -156,7 +156,7 @@ When the SMTP connection uses login credentials without TLS to a non-local relay
 | `GET /api/filters` | List available filters |
 | `GET /api/filters/:filter/content` | Read filter file content |
 | `POST /api/filters` | Create a filter; the operation fails with `messageKey: filters.errors.already_exists` if the name is taken |
-| `POST /api/filters/test` | Test a filter regex against log lines |
+| `POST /api/filters/test` | Test a filter regex against log lines. Send `"verbose": true` to list the IP and time of every match; the response repeats `verbose`, and `false` means that the agent is too old |
 | `DELETE /api/filters/:filter` | Delete a filter |
 
 ### Service control

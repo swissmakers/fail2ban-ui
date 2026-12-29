@@ -6,6 +6,21 @@ This document describes the shortest path to a running instance and points to th
 
 Fail2ban-UI targets Linux hosts. Typical environments are RHEL, Rocky Linux, AlmaLinux, Debian, Ubuntu, and container runtimes in general.
 
+## Packages
+
+Signed RPM and DEB packages for Enterprise Linux 9 and 10, Debian 12 and 13 and Ubuntu 24.04 are in the repository <https://repo.swissmakers.ch/fail2ban-ui/>, for x86_64 and ARM. The page has the commands for each system. The same files are attached to the [GitHub releases](https://github.com/swissmakers/fail2ban-ui/releases).
+
+After the installation:
+
+```bash
+sudo systemctl enable --now fail2ban-ui
+```
+
+* The settings are in `/etc/fail2ban-ui/fail2ban-ui.env`, the database and SSH keys in `/var/lib/fail2ban-ui`.
+* The package only answers on `127.0.0.1:8080`, because Fail2ban-UI has no login until OIDC is configured. Change `BIND_ADDRESS` after you set up OIDC or a reverse proxy with a login.
+* Fail2ban is not installed automatically. For a local instance install it first, on Enterprise Linux from EPEL.
+* Removing the package keeps `/var/lib/fail2ban-ui` and does not touch Fail2ban.
+
 ## Container deployment
 
 ### Option A: Pre-built image

@@ -1,0 +1,50 @@
+# Fail2ban UI - A Swiss made, management interface for Fail2ban.
+#
+# Copyright (C) 2026 Swissmakers GmbH (https://swissmakers.ch)
+# Licensed under the GNU Affero General Public License, Version 3 (AGPL-3.0)
+#
+# RPM and DEB package of Fail2ban-UI, built by packaging/build.sh. The binary is static, so one package per format and
+# architecture fits every supported distribution
+
+name: fail2ban-ui
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: none
+release: "1"
+section: admin
+maintainer: Swissmakers GmbH <info@swissmakers.ch>
+vendor: Swissmakers GmbH
+homepage: https://github.com/swissmakers/fail2ban-ui
+license: AGPL-3.0-only
+description: |
+  Management platform for Fail2ban on one or more Linux hosts
+  Review bans, search and unban IP addresses, manage jails and filters, and
+  receive notifications for local, SSH-connected and agent-connected hosts.
+
+contents:
+  - src: dist/linux-${ARCH}/fail2ban-ui
+    dst: /usr/bin/fail2ban-ui
+    expand: true
+    file_info: { mode: 0755 }
+  - src: packaging/fail2ban-ui.service
+    dst: /usr/lib/systemd/system/fail2ban-ui.service
+    file_info: { mode: 0644 }
+  # Can hold the callback and OIDC secrets
+  - src: packaging/fail2ban-ui.env
+    dst: /etc/fail2ban-ui/fail2ban-ui.env
+    type: config|noreplace
+    file_info: { mode: 0640 }
+  - src: LICENSE
+    dst: /usr/share/doc/fail2ban-ui/copyright
+    file_info: { mode: 0644 }
+
+# The ban action on a local Fail2ban host reports with curl and jq
+depends: [curl, jq]
+# Only suggested. dnf removes a recommended package together with this one, and that would switch off the protection
+suggests: [fail2ban]
+
+scripts:
+  postinstall: packaging/postinstall.sh
+  preremove: packaging/preremove.sh
+  postremove: packaging/postremove.sh

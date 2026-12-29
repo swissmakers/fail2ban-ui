@@ -1226,7 +1226,7 @@ func buildModernEmailBody(title, intro string, details []emailDetail, whoisHTML,
     .email-log-stack { background:#0f172a; border-radius:12px; padding:16px; }
     .email-log-line { font-family:"SFMono-Regular","Consolas","Liberation Mono","Courier New",monospace; font-size:12px; line-height:1.6; color:#cbd5f5; padding:8px 12px; border-radius:8px; margin:0 0 6px; background:rgba(255,255,255,0.05); }
     .email-log-line:last-child { margin-bottom:0; }
-    .email-log-line-alert { background:rgba(248,113,113,0.25); color:#ffffff; border:1px solid rgba(248,113,113,0.5); }
+    .email-log-line-alert { color:#fde047; font-weight:600; }
     .email-muted { color:#9ca3af; font-size:13px; line-height:1.6; }
     .email-footer { border-top:1px solid #e5e7eb; padding:24px 28px; font-size:12px; color:#6b7280; text-align:center; background:#fafbfc; }
     .email-footer-text { margin:0 0 8px; }

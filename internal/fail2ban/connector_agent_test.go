@@ -317,18 +317,58 @@ func TestAgentConnectorTestFilterParsesErrorPayload(t *testing.T) {
 	}
 	ac := c.(*AgentConnector)
 
-	output, filterPath, err := ac.TestFilter(context.Background(), "sshd", []string{"foo"}, "")
+	result, err := ac.TestFilter(context.Background(), "sshd", []string{"foo"}, "", false)
 	if err == nil {
 		t.Fatal("expected error, got nil")
 	}
 	if !strings.Contains(err.Error(), "regex failed") {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if output != "fail2ban-regex output" {
-		t.Fatalf("unexpected output: %q", output)
+	if result.Output != "fail2ban-regex output" {
+		t.Fatalf("unexpected output: %q", result.Output)
 	}
-	if filterPath != "/tmp/filter.conf" {
-		t.Fatalf("unexpected filter path: %q", filterPath)
+	if result.FilterPath != "/tmp/filter.conf" {
+		t.Fatalf("unexpected filter path: %q", result.FilterPath)
+	}
+}
+
+// Agents up to 1.1.0 ignore the option, which the result has to show.
+func TestAgentConnectorTestFilterVerbose(t *testing.T) {
+	for _, tc := range []struct {
+		name                string
+		request, knowsField bool
+	}{
+		{"new agent", true, true},
+		{"older agent", true, false},
+		{"not requested", false, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var sent map[string]any
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/v1/filters/test" {
+					_, _ = w.Write([]byte(`{"ok":true}`))
+					return
+				}
+				_ = json.NewDecoder(r.Body).Decode(&sent)
+				reply := map[string]any{"output": "Lines: 1 lines", "filterPath": "/etc/fail2ban/filter.d/sshd.conf"}
+				if tc.knowsField {
+					reply["verbose"] = sent["verbose"] == true
+				}
+				_ = json.NewEncoder(w).Encode(reply)
+			}))
+			defer srv.Close()
+			c, err := NewAgentConnector(shared.Fail2banServer{ID: "s1", Name: "agent", Type: "agent", AgentURL: srv.URL, AgentSecret: "secret123"})
+			if err != nil {
+				t.Fatalf("new connector: %v", err)
+			}
+			result, err := c.TestFilter(context.Background(), "sshd", []string{"foo"}, "", tc.request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (sent["verbose"] == true) != tc.request || result.Verbose != (tc.request && tc.knowsField) {
+				t.Fatalf("sent %v, result %+v", sent, result)
+			}
+		})
 	}
 }
 

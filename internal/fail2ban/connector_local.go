@@ -208,8 +208,9 @@ func (lc *LocalConnector) GetFilters(ctx context.Context) ([]string, error) {
 	return DiscoverFiltersFromFiles(lc.configPath())
 }
 
-func (lc *LocalConnector) TestFilter(ctx context.Context, filterName string, logLines []string, filterContent string) (string, string, error) {
-	return TestFilterLocal(ctx, filterName, logLines, filterContent, lc.configPath())
+func (lc *LocalConnector) TestFilter(ctx context.Context, filterName string, logLines []string, filterContent string, verbose bool) (FilterTestResult, error) {
+	output, filterPath, err := TestFilterLocal(ctx, filterName, logLines, filterContent, lc.configPath(), verbose)
+	return FilterTestResult{Output: output, FilterPath: filterPath, Verbose: verbose}, err
 }
 
 func (lc *LocalConnector) GetJailConfig(ctx context.Context, jail string) (string, string, error) {

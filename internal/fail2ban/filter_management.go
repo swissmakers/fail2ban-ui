@@ -366,7 +366,17 @@ func resolveFilterIncludesWith(filterContent string, currentFilterName string, r
 //  Filter Testing
 // =========================================================================
 
-func TestFilterLocal(ctx context.Context, filterName string, logLines []string, filterContent string, configPath string) (string, string, error) {
+type FilterTestResult struct {
+	Output     string
+	FilterPath string
+	// Whether the output lists the IP and time of every match. Stays false on agents that do not know the option.
+	Verbose bool
+}
+
+// Makes fail2ban-regex list the IP and time of every match
+const filterTestVerboseFlag = "-v"
+
+func TestFilterLocal(ctx context.Context, filterName string, logLines []string, filterContent string, configPath string, verbose bool) (string, string, error) {
 	cleaned := normalizeLogLines(logLines)
 	if len(cleaned) == 0 {
 		return "No log lines provided.\n", "", nil
@@ -442,7 +452,11 @@ func TestFilterLocal(ctx context.Context, filterName string, logLines []string, 
 		return "", filterPath, fmt.Errorf("failed to write to temporary log file: %w", err)
 	}
 
-	cmd := exec.CommandContext(ctx, "fail2ban-regex", tmpFile.Name(), filterPath)
+	args := []string{tmpFile.Name(), filterPath}
+	if verbose {
+		args = append([]string{filterTestVerboseFlag}, args...)
+	}
+	cmd := exec.CommandContext(ctx, "fail2ban-regex", args...)
 	out, err := cmd.CombinedOutput()
 	output := string(out)
 

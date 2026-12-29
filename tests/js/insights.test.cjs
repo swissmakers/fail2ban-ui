@@ -13,7 +13,7 @@ function harness() {
   const rendered = [];
   const toasts = [];
   const context = vm.createContext({
-    console: { error() {} }, document: { getElementById: () => null, addEventListener() {} }, window: { addEventListener() {} },
+    RECURRING_IPS_LIMIT: 1000, console: { error() {} }, document: { getElementById: () => null, addEventListener() {} }, window: { addEventListener() {} },
     appPath: url => url, t: (key, fallback) => fallback, showToast: message => toasts.push(message),
     fetch: url => new Promise((resolve, reject) => requests.push({ url, resolve, reject })),
     readJsonResponse: data => data, normalizeInsights: data => data,
@@ -38,7 +38,7 @@ const lists = requests => requests.filter(request => /insights|stats/.test(reque
 test('the lists of the insights use both ends of the chosen range', () => {
   const requests = harness().load('2026-12-19T10:00:00Z', '2026-12-20T10:00:00Z');
   assert.deepEqual(requests.map(request => request.url), ['insights', 'stats', 'timeline'].map(name =>
-    '/api/events/bans/' + name + '?since=2026-12-19T10%3A00%3A00.000Z&until=2026-12-20T10%3A00%3A00.000Z'));
+    '/api/events/bans/' + name + '?since=2026-12-19T10%3A00%3A00.000Z&until=2026-12-20T10%3A00%3A00.000Z' + (name === 'insights' ? '&limit=1000' : '')));
 });
 
 test('a late answer for the range before does not replace the current lists', async () => {

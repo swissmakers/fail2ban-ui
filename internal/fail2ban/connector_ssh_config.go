@@ -254,14 +254,14 @@ func (sc *SSHConnector) remoteFilterIncludeReader(ctx context.Context, filterDPa
 	}
 }
 
-func (sc *SSHConnector) TestFilter(ctx context.Context, filterName string, logLines []string, filterContent string) (string, string, error) {
+func (sc *SSHConnector) TestFilter(ctx context.Context, filterName string, logLines []string, filterContent string, verbose bool) (FilterTestResult, error) {
 	cleaned := normalizeLogLines(logLines)
 	if len(cleaned) == 0 {
-		return "No log lines provided.\n", "", nil
+		return FilterTestResult{Output: "No log lines provided.\n", Verbose: verbose}, nil
 	}
 	filterName = strings.TrimSpace(filterName)
 	if err := ValidateFilterName(filterName); err != nil {
-		return "", "", err
+		return FilterTestResult{}, err
 	}
 	fail2banPath := sc.getFail2banPath(ctx)
 	localPath := filepath.Join(FilterDir(fail2banPath), filterName+".local")
@@ -275,10 +275,8 @@ func (sc *SSHConnector) TestFilter(ctx context.Context, filterName string, logLi
 		if !strings.HasSuffix(resolvedContent, "\n") {
 			resolvedContent += "\n"
 		}
-		prologue = fmt.Sprintf(`TMPFILTER=$(mktemp /tmp/fail2ban-filter-XXXXXX.conf)
-trap 'rm -f "$TMPFILTER"' EXIT
-echo '%s' | base64 -d > "$TMPFILTER"
-FILTER_PATH="$TMPFILTER"`, base64.StdEncoding.EncodeToString([]byte(resolvedContent)))
+		prologue = fmt.Sprintf(`FILTER_PATH="$TEST_DIR/filter.conf"
+echo '%s' | base64 -d > "$FILTER_PATH"`, base64.StdEncoding.EncodeToString([]byte(resolvedContent)))
 	} else {
 		prologue = fmt.Sprintf(`LOCAL_PATH=%[1]s
 CONF_PATH=%[2]s
@@ -292,25 +290,30 @@ else
 fi`, shellQuote(localPath), shellQuote(confPath))
 	}
 
+	regexCommand := "fail2ban-regex"
+	if verbose {
+		regexCommand += " " + filterTestVerboseFlag
+	}
+	// BusyBox mktemp (Alpine) only accepts names that end with the X, so the files get their endings inside a directory.
 	script := fmt.Sprintf(`set -e
+TEST_DIR=$(mktemp -d /tmp/fail2ban-test-XXXXXX)
+trap 'rm -rf "$TEST_DIR"' EXIT
 %[1]s
 echo "%[2]s$FILTER_PATH"
-TMPFILE=$(mktemp /tmp/fail2ban-test-XXXXXX.log)
-trap 'rm -f "$TMPFILE" ${TMPFILTER:+"$TMPFILTER"}' EXIT
-printf '%%s' '%[3]s' | base64 -d > "$TMPFILE"
-fail2ban-regex "$TMPFILE" "$FILTER_PATH" || true
-`, prologue, filterPathMarker, base64.StdEncoding.EncodeToString([]byte(logContent)))
+printf '%%s' '%[3]s' | base64 -d > "$TEST_DIR/test.log"
+%[4]s "$TEST_DIR/test.log" "$FILTER_PATH" || true
+`, prologue, filterPathMarker, base64.StdEncoding.EncodeToString([]byte(logContent)), regexCommand)
 
 	out, err := sc.runRemoteCommand(ctx, []string{script})
 	if err != nil {
-		return "", "", err
+		return FilterTestResult{}, err
 	}
 
 	output, filterPath := splitFilterTestOutput(out)
 	if filterPath == "" {
 		filterPath = confPath
 	}
-	return output, filterPath, nil
+	return FilterTestResult{Output: output, FilterPath: filterPath, Verbose: verbose}, nil
 }
 
 // Splits the marker line carrying the resolved filter path from the fail2ban-regex output

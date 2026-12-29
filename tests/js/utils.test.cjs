@@ -169,6 +169,19 @@ test('renderEventStateLabel uses one tint per state and translated, escaped text
   assert.match(display.renderEventStateLabel('toString', '<b>'), /bg-red-100 text-red-800">&lt;b&gt;</);
 });
 
+test('suspicious log lines are highlighted and the text of the log stays the same', () => {
+  const logs = ['192.0.2.1 "GET / HTTP/1.1" 200 17', '192.0.2.1 "GET /<b>.env HTTP/1.1" 404 153', '192.0.2.1 "GET /admin HTTP/1.1" 403 153', ''].join('\n');
+  const result = display.buildHighlightedLogsHtml(logs, '192.0.2.1');
+  assert.equal(result.highlighted, true);
+  const lines = result.html.split('\n');
+  assert.equal(lines.length, 4, 'every log line stays on its own line');
+  assert.doesNotMatch(lines[0], /<span/);
+  assert.equal(lines[1], display.highlightLogText('192.0.2.1 "GET /<b>.env HTTP/1.1" 404 153'));
+  assert.match(lines[1], /^<span class="font-semibold text-yellow-300">.*&lt;b&gt;/);
+  assert.match(lines[2], /^<span/);
+  assert.equal(display.buildHighlightedLogsHtml('Accepted publickey from 192.0.2.1', '192.0.2.1').highlighted, false);
+});
+
 test('renderIcon references one sprite symbol and hides it from assistive technology', () => {
   assert.equal(display.renderIcon('x'), '<svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>');
   assert.equal(display.renderIcon('menu', 'icon-lg text-white'), '<svg class="icon icon-lg text-white" aria-hidden="true" focusable="false"><use href="#icon-menu"></use></svg>');

@@ -20,6 +20,9 @@ function normalizeInsights(data) {
   if (!Array.isArray(normalized.recurring)) {
     normalized.recurring = [];
   }
+  if (typeof normalized.recurringTotal !== 'number') {
+    normalized.recurringTotal = normalized.recurring.length;
+  }
   return normalized;
 }
 
@@ -237,21 +240,21 @@ function isSuspiciousLogLine(line, ip) {
   return (hasBadStatus || hasIndicator) && !ip;
 }
 
-// Builds escaped log HTML with suspicious lines wrapped in .logs-highlighted-line.
+// The one look for highlighted text in the dark log boxes.
+function highlightLogText(text) {
+  return '<span class="font-semibold text-yellow-300">' + escapeHtml(text) + '</span>';
+}
+
+// Builds escaped log HTML with suspicious lines highlighted.
 // Returns {html, highlighted} so callers can fall back to plain text.
 function buildHighlightedLogsHtml(logs, ip) {
   var logLines = (logs || '').split('\n');
-  var html = '';
   var highlighted = false;
-  for (var i = 0; i < logLines.length; i++) {
-    var safeLine = escapeHtml(logLines[i] || '');
-    if (isSuspiciousLogLine(logLines[i], ip)) {
-      highlighted = true;
-      html += '<span class="logs-highlighted-line">' + safeLine + '</span>';
-    } else {
-      html += safeLine + '\n';
-    }
-  }
+  var html = logLines.map(function(line) {
+    if (!isSuspiciousLogLine(line, ip)) return escapeHtml(line);
+    highlighted = true;
+    return highlightLogText(line);
+  }).join('\n');
   return { html: html, highlighted: highlighted };
 }
 
