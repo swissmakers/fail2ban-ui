@@ -21,6 +21,7 @@ for ARCH in amd64 arm64; do
     export ARCH
     CGO_ENABLED=0 GOOS=linux GOARCH=$ARCH go build -trimpath -buildvcs=false -ldflags='-s -w' \
         -o "dist/linux-$ARCH/fail2ban-ui" ./cmd/server/main.go
-    for format in rpm deb; do go run "$NFPM" package --config packaging/nfpm.yaml --packager $format --target dist/; done
+    # nfpm can need a newer Go than the one go.mod names, which only applies to the binary above
+    for format in rpm deb; do GOTOOLCHAIN=auto go run "$NFPM" package --config packaging/nfpm.yaml --packager $format --target dist/; done
 done
 ls -1 dist/*.rpm dist/*.deb
