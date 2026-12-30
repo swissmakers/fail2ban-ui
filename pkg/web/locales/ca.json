@@ -867,5 +867,16 @@
   "toast.unban.burst_title": "{count} IP desblocades",
   "toast.unban.done": "IP desblocada",
   "toast.unban.from": "desblocada a",
-  "webhook.text.test": "Aquest és un missatge de prova de Fail2ban-UI."
+  "webhook.text.test": "Aquest és un missatge de prova de Fail2ban-UI.",
+  "settings.advanced.openwrt.note": "Fail2ban-UI es connecta per SSH a OpenWrt i actualitza els conjunts nftables de banIP.",
+  "settings.advanced.openwrt.host": "Amfitrió",
+  "settings.advanced.openwrt.port": "Port",
+  "settings.advanced.openwrt.username": "Usuari SSH",
+  "settings.advanced.openwrt.password": "Contrasenya SSH",
+  "settings.advanced.openwrt.key": "Ruta de la clau SSH",
+  "settings.advanced.openwrt.key_hint": "Ruta absoluta a una clau privada en aquest amfitrió. Només cal si no hi ha contrasenya.",
+  "settings.advanced.openwrt.nft_set_v4": "Conjunt nft IPv4",
+  "settings.advanced.openwrt.nft_set_v6": "Conjunt nft IPv6",
+  "settings.advanced.openwrt.host_key": "Empremta de la clau de l'amfitrió",
+  "settings.advanced.openwrt.host_key_hint": "Obligatori (SHA256:... o clau pública completa) per verificar la clau SSH de l'encaminador."
 }

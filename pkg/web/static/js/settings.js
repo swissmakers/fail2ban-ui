@@ -420,6 +420,7 @@ function settingsBlockVisibility(values) {
     // because manual blocks use it too.
     advancedActionsOptions: values.advancedActionsEnabled,
     advancedMikrotikFields: values.advancedIntegration === 'mikrotik',
+    advancedOpenWrtFields: values.advancedIntegration === 'openwrt',
     advancedPfSenseFields: values.advancedIntegration === 'pfsense',
     advancedOPNsenseFields: values.advancedIntegration === 'opnsense',
     advancedUniFiFields: values.advancedIntegration === 'unifi'
@@ -637,6 +638,15 @@ function applyAdvancedActionsSettings(cfg) {
   if (mkList) mkList.value = mk.addressList || 'fail2ban-permanent';
   const mkHostKey = document.getElementById('mikrotikHostKey');
   if (mkHostKey) mkHostKey.value = mk.hostKeyFingerprint || '';
+  const bi = cfg.openwrt || {};
+  const biHost = document.getElementById('openwrtHost'); if (biHost) biHost.value = bi.host || '';
+  const biPort = document.getElementById('openwrtPort'); if (biPort) biPort.value = bi.port || 22;
+  const biUser = document.getElementById('openwrtUsername'); if (biUser) biUser.value = bi.username || '';
+  const biPass = document.getElementById('openwrtPassword'); if (biPass) biPass.value = bi.password || '';
+  const biKey = document.getElementById('openwrtSSHKey'); if (biKey) biKey.value = bi.sshKeyPath || '';
+  const biSetV4 = document.getElementById('openwrtNFTSetV4'); if (biSetV4) biSetV4.value = bi.nftSetV4 || 'blocklist.v4';
+  const biSetV6 = document.getElementById('openwrtNFTSetV6'); if (biSetV6) biSetV6.value = bi.nftSetV6 || 'blocklist.v6';
+  const biHostKey = document.getElementById('openwrtHostKey'); if (biHostKey) biHostKey.value = bi.hostKeyFingerprint || '';
 
   const pf = cfg.pfSense || {};
   const pfURL = document.getElementById('pfSenseBaseURL');
@@ -686,6 +696,16 @@ function collectAdvancedActionsSettings() {
       sshKeyPath: document.getElementById('mikrotikSSHKey').value.trim(),
       addressList: document.getElementById('mikrotikList').value.trim() || 'fail2ban-permanent',
       hostKeyFingerprint: (document.getElementById('mikrotikHostKey') ? document.getElementById('mikrotikHostKey').value.trim() : ''),
+    },
+    openwrt: {
+      host: document.getElementById('openwrtHost') ? document.getElementById('openwrtHost').value.trim() : '',
+      port: document.getElementById('openwrtPort') ? (parseInt(document.getElementById('openwrtPort').value, 10) || 22) : 22,
+      username: document.getElementById('openwrtUsername') ? document.getElementById('openwrtUsername').value.trim() : '',
+      password: document.getElementById('openwrtPassword') ? document.getElementById('openwrtPassword').value : '',
+      sshKeyPath: document.getElementById('openwrtSSHKey') ? document.getElementById('openwrtSSHKey').value.trim() : '',
+      nftSetV4: document.getElementById('openwrtNFTSetV4') ? (document.getElementById('openwrtNFTSetV4').value.trim() || 'blocklist.v4') : 'blocklist.v4',
+      nftSetV6: document.getElementById('openwrtNFTSetV6') ? (document.getElementById('openwrtNFTSetV6').value.trim() || 'blocklist.v6') : 'blocklist.v6',
+      hostKeyFingerprint: document.getElementById('openwrtHostKey') ? document.getElementById('openwrtHostKey').value.trim() : '',
     },
     pfSense: {
       baseUrl: document.getElementById('pfSenseBaseURL').value.trim(),

@@ -17,7 +17,6 @@
 package integrations
 
 import (
-	"crypto/subtle"
 	"fmt"
 	"net"
 	"os"
@@ -138,7 +137,7 @@ func (m *mikrotikIntegration) runCommand(req Request, command string) error {
 		port = 22
 	}
 
-	hostKeyCallback, err := mikrotikHostKeyCallback(cfg.HostKeyFingerprint)
+	hostKeyCallback, err := pinnedHostKeyCallback("mikrotik", cfg.HostKeyFingerprint, true)
 	if err != nil {
 		return err
 	}
@@ -187,30 +186,3 @@ func (m *mikrotikIntegration) runCommand(req Request, command string) error {
 }
 
 // When fingerprint is empty, host-key verification is skipped. When set, it accepts either an SSH SHA256 fingerprint ("SHA256:...") or full public-key line and verifies the presented key against it.
-func mikrotikHostKeyCallback(fingerprint string) (ssh.HostKeyCallback, error) {
-	trimmed := strings.TrimSpace(fingerprint)
-	if trimmed == "" {
-		return ssh.InsecureIgnoreHostKey(), nil
-	}
-
-	// Full authorized-keys / known_hosts public-key line.
-	if pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(trimmed)); err == nil {
-		want := pubKey.Marshal()
-		return func(hostname string, remote net.Addr, key ssh.PublicKey) error {
-			if subtle.ConstantTimeCompare(key.Marshal(), want) == 1 {
-				return nil
-			}
-			return fmt.Errorf("mikrotik host key mismatch for %s (presented %s)", hostname, ssh.FingerprintSHA256(key))
-		}, nil
-	}
-
-	// SHA256 fingerprint form, with or without the "SHA256:" prefix.
-	wantFP := strings.TrimPrefix(trimmed, "SHA256:")
-	return func(hostname string, remote net.Addr, key ssh.PublicKey) error {
-		gotFP := strings.TrimPrefix(ssh.FingerprintSHA256(key), "SHA256:")
-		if subtle.ConstantTimeCompare([]byte(gotFP), []byte(wantFP)) == 1 {
-			return nil
-		}
-		return fmt.Errorf("mikrotik host key fingerprint mismatch for %s: presented SHA256:%s", hostname, gotFP)
-	}, nil
-}

@@ -867,5 +867,16 @@
   "toast.unban.burst_title": "{count} IP débloquées",
   "toast.unban.done": "IP débloquée",
   "toast.unban.from": "débloquée dans",
-  "webhook.text.test": "Ceci est un message de test de Fail2ban-UI."
+  "webhook.text.test": "Ceci est un message de test de Fail2ban-UI.",
+  "settings.advanced.openwrt.note": "Fail2ban-UI se connecte en SSH à OpenWrt et met à jour les ensembles nftables banIP.",
+  "settings.advanced.openwrt.host": "Hôte",
+  "settings.advanced.openwrt.port": "Port",
+  "settings.advanced.openwrt.username": "Nom d'utilisateur SSH",
+  "settings.advanced.openwrt.password": "Mot de passe SSH",
+  "settings.advanced.openwrt.key": "Chemin de la clé SSH",
+  "settings.advanced.openwrt.key_hint": "Chemin absolu d'une clé privée sur cet hôte. Requis sans mot de passe.",
+  "settings.advanced.openwrt.nft_set_v4": "Ensemble nft IPv4",
+  "settings.advanced.openwrt.nft_set_v6": "Ensemble nft IPv6",
+  "settings.advanced.openwrt.host_key": "Empreinte de la clé d'hôte",
+  "settings.advanced.openwrt.host_key_hint": "Obligatoire (SHA256:... ou clé publique complète) pour vérifier la clé SSH du routeur."
 }

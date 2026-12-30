@@ -250,6 +250,15 @@ func validateAdvancedActionsSettings(cfg *config.AdvancedActionsConfig) error {
 	if cfg.Mikrotik.SSHKeyPath != "" {
 		cfg.Mikrotik.SSHKeyPath = filepath.Clean(cfg.Mikrotik.SSHKeyPath)
 	}
+	cfg.OpenWrt.Host = strings.TrimSpace(cfg.OpenWrt.Host)
+	cfg.OpenWrt.Username = strings.TrimSpace(cfg.OpenWrt.Username)
+	cfg.OpenWrt.HostKeyFingerprint = strings.TrimSpace(cfg.OpenWrt.HostKeyFingerprint)
+	cfg.OpenWrt.NFTSetV4 = strings.TrimSpace(cfg.OpenWrt.NFTSetV4)
+	cfg.OpenWrt.NFTSetV6 = strings.TrimSpace(cfg.OpenWrt.NFTSetV6)
+	cfg.OpenWrt.SSHKeyPath = strings.TrimSpace(cfg.OpenWrt.SSHKeyPath)
+	if cfg.OpenWrt.SSHKeyPath != "" {
+		cfg.OpenWrt.SSHKeyPath = filepath.Clean(cfg.OpenWrt.SSHKeyPath)
+	}
 
 	if cfg.PfSense.BaseURL != "" {
 		if err := integrations.ValidateOutboundURL(cfg.PfSense.BaseURL, "pfSense base URL"); err != nil {
@@ -301,6 +310,27 @@ func validateAdvancedActionsSettings(cfg *config.AdvancedActionsConfig) error {
 	}
 	if err := shared.ValidatePort(cfg.Mikrotik.Port); err != nil {
 		return fmt.Errorf("mikrotik port: %w", err)
+	}
+	if cfg.OpenWrt.Host != "" {
+		if err := shared.ValidateHost(cfg.OpenWrt.Host); err != nil {
+			return fmt.Errorf("openwrt host: %w", err)
+		}
+	}
+	if cfg.OpenWrt.NFTSetV4 != "" {
+		if err := integrations.ValidateIdentifier(cfg.OpenWrt.NFTSetV4, "openwrt nftSetV4"); err != nil {
+			return err
+		}
+	}
+	if cfg.OpenWrt.NFTSetV6 != "" {
+		if err := integrations.ValidateIdentifier(cfg.OpenWrt.NFTSetV6, "openwrt nftSetV6"); err != nil {
+			return err
+		}
+	}
+	if err := shared.ValidateAbsolutePath(cfg.OpenWrt.SSHKeyPath, "openwrt sshKeyPath"); err != nil {
+		return err
+	}
+	if err := shared.ValidatePort(cfg.OpenWrt.Port); err != nil {
+		return fmt.Errorf("openwrt port: %w", err)
 	}
 	return nil
 }

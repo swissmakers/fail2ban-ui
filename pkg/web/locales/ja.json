@@ -867,5 +867,16 @@
   "toast.unban.burst_title": "{count}件のIPのブロック解除",
   "toast.unban.done": "IPのブロックを解除しました",
   "toast.unban.from": "でブロック解除",
-  "webhook.text.test": "これは Fail2ban-UI からのテストメッセージです。"
+  "webhook.text.test": "これは Fail2ban-UI からのテストメッセージです。",
+  "settings.advanced.openwrt.note": "Fail2ban-UI は SSH で OpenWrt に接続し、banIP の nftables セットを更新します。",
+  "settings.advanced.openwrt.host": "ホスト",
+  "settings.advanced.openwrt.port": "ポート",
+  "settings.advanced.openwrt.username": "SSH ユーザー名",
+  "settings.advanced.openwrt.password": "SSH パスワード",
+  "settings.advanced.openwrt.key": "SSH 鍵のパス",
+  "settings.advanced.openwrt.key_hint": "このホスト上の秘密鍵の絶対パスです。パスワードがない場合に必要です。",
+  "settings.advanced.openwrt.nft_set_v4": "IPv4 nft セット",
+  "settings.advanced.openwrt.nft_set_v6": "IPv6 nft セット",
+  "settings.advanced.openwrt.host_key": "ホスト鍵のフィンガープリント",
+  "settings.advanced.openwrt.host_key_hint": "必須（SHA256:... または公開鍵全体）：ルーターの SSH ホスト鍵を検証します。"
 }

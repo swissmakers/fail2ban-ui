@@ -175,3 +175,7 @@ Not in a position to sponsor? Reporting a reproducible bug, improving the docs o
 ## License
 
 AGPL-3.0. See [LICENSE](LICENSE).
+
+## OpenWrt integration
+
+- **OpenWrt (`openwrt`)**: Requires `banIP` installed on OpenWrt. Pushes permanent bans and unbans over SSH, updating `/etc/banip/banip.blocklist` and `inet banIP` nftables sets (set names differ by release: e.g. `blocklistv4` on OpenWrt 23.05 vs `blocklist.v4` on 24.10). Requires SSH host-key verification (SHA256 fingerprint or authorized public key) and key or password auth.
