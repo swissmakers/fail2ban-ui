@@ -23,6 +23,8 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"strings"
+	"time"
 
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -151,17 +153,29 @@ func runAdvancedIntegrationAction(ctx context.Context, action, ip string, settin
 		}
 		details["action"] = action
 		detailsBytes, _ := json.Marshal(details)
+		resolvedServerID := strings.TrimSpace(serverID)
+		if resolvedServerID == "" {
+			lookupCtx, lookupCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			if existing, ok, err := storage.GetPermanentBlock(lookupCtx, ip, cfg.Integration); err == nil && ok && strings.TrimSpace(existing.ServerID) != "" {
+				resolvedServerID = strings.TrimSpace(existing.ServerID)
+			} else {
+				resolvedServerID = "local"
+			}
+			lookupCancel()
+		}
 		rec := storage.PermanentBlockRecord{
 			IP:          ip,
 			Integration: cfg.Integration,
 			Status:      status,
 			Message:     message,
-			ServerID:    serverID,
+			ServerID:    resolvedServerID,
 			Details:     string(detailsBytes),
 		}
-		if err2 := storage.UpsertPermanentBlock(ctx, rec); err2 != nil {
+		persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		if err2 := storage.UpsertPermanentBlock(persistCtx, rec); err2 != nil {
 			log.Printf("WARNING: Failed to record permanent block entry: %v", err2)
 		}
+		cancel()
 	}
 
 	return err
